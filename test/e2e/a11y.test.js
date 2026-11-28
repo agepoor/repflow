@@ -104,10 +104,10 @@ async function everyScreen(page, check) {
     await check(page, '#edSheet');
     await sh.locator('.shhead .go').click();
   }
-  await page.locator('#e2List .sc.rest').first().click();
+  await page.locator('#e2List .olr').first().click();
   await check(page, '#edSheet');
   await page.locator('#edSheet .shhead .go').click();
-  await page.locator('#e2List .olins').first().click();
+  await page.locator('#e2List .oladd').first().click();
   await check(page, '#edSheet');
   await page.locator('#edSheet .shhead .go').click();
   // More settings, with the icons open
