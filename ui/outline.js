@@ -5,7 +5,8 @@ import { does } from './actions.js';
 import { bDur, seqSteps } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { BT, addBlock, blockCard, cur, dur, summary } from './editor.js';
+import { BT, addBlock, cur, dur, durIn, playCombo, setB, setRun, summary } from './editor.js';
+import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
 import { S } from './storage.js';
 
@@ -81,6 +82,10 @@ function renderOutline() {
     );
   e2List.innerHTML = rows.join('');
   light();
+  // the open step's summary line follows its changes
+  const b = SHEET && SHEET.kind === 'step' && cur.blocks.find((x) => x.id === SHEET.id),
+    sum = document.getElementById('shSum');
+  if (b && sum) sum.textContent = SH.sumLine(b);
 }
 
 /* the timeline: every part to scale, a part without a fixed length as a short striped piece */
@@ -168,7 +173,7 @@ function sheetHtml(s) {
   const head = (title) =>
     `<div class="shhead"><h2 id="edSheetT">${esc(title)}</h2><button class="go" ${does('click:edSheetClose')}>Done</button></div>`;
   const b = s.id && cur.blocks.find((x) => x.id === s.id);
-  if (s.kind === 'step' && b) return head(BT[b.type][1]) + blockCard(b, cur.blocks.indexOf(b));
+  if (s.kind === 'step' && b) return SH.stepSheet(b);
   if (s.kind === 'after' && b)
     return (
       head(`Rest after ${b.name}`) +
@@ -198,6 +203,7 @@ function sheetHtml(s) {
 }
 function openSheet(kind, x, opener) {
   SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null, at: kind === 'add' ? x : null };
+  SH.resetSheets();
   if (opener) OPENER = opener;
   edSheet.innerHTML = sheetHtml(SHEET);
   if (!edSheet.open) edSheet.showModal();
@@ -209,11 +215,18 @@ function refreshSheet() {
   if (!SHEET || !edSheet.open) return;
   const html = sheetHtml(SHEET);
   if (!html) return edSheet.close();
-  // focus stays on the same field or button (Move up keeps focus while the step moves), found by its id or name
+  // focus stays on the same field or button (Move up keeps focus while the step moves), found by its id or name. By id
+  // with getElementById: a block's id can start with a digit, which a CSS selector (#9u…) can't
   const a = document.activeElement,
-    f = a && edSheet.contains(a) && (a.id ? '#' + a.id : a.title ? `[title="${a.title}"]` : null);
+    inside = a && edSheet.contains(a),
+    id = inside && a.id,
+    title = inside && !a.id && a.title;
   edSheet.innerHTML = html;
-  const back = f && edSheet.querySelector(f);
+  const back = id
+    ? document.getElementById(id)
+    : title
+      ? [...edSheet.querySelectorAll('[title]')].find((e) => e.title === title)
+      : null;
   if (back) back.focus();
 }
 function closeSheet() {
@@ -258,7 +271,115 @@ function e2More(on = true) {
     e2MoreBtn.focus();
   } else scrollTo(0, 0);
 }
+/* the step sheets' own controls (ui/sheets.js): change the step, draw the sheet again, put focus where it belongs */
+const blk = (id) => cur.blocks.find((x) => x.id === id);
+function again(focusId) {
+  refreshSheet();
+  const f = focusId && document.getElementById(focusId);
+  if (f) f.focus();
+}
+const SHEET_ACTS = {
+  chipEdit: (el, e, id, field, i) => again(SH.chipEdit(blk(id), field, i)),
+  chipSet: (el, e, id, field, i) => setB(id, field, SH.chipSet(blk(id), field, i, el.value)),
+  chipDone: (el, e, id, field, i) => again(SH.chipDone(blk(id), field, i)),
+  // Enter in a chip's field: OK
+  chipKey: (el, e, id, field, i) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    again(SH.chipDone(blk(id), field, i));
+  },
+  chipDel: (el, e, id, field, i) => {
+    setB(id, field, SH.chipDel(blk(id), field, i));
+    again(`${id}-${field}-add`);
+  },
+  chipAdd: (el, e, id, field) => again(SH.chipAdd(blk(id), field)),
+  hearOne: (el, e, id) => playCombo(id, Math.floor(Math.random() * SH.items(blk(id), 'combos').length)),
+  seqOpen: (el, e, id, i) => {
+    SH.seqOpen(i);
+    again(`${id}-sq${i}c`);
+  },
+  seqKind: (el, e, id, i, kind) => {
+    const each = +blk(id).work > 0 ? +blk(id).work : 3;
+    setB(
+      id,
+      'steps',
+      SH.seqEdit(blk(id), (L) => {
+        L[i].kind = kind;
+        if (kind === 'own' && !L[i].dur) L[i].dur = each;
+      }),
+    );
+    again(`${id}-sq${i}-${kind}`);
+  },
+  // an emptied move stays until focus leaves it (removing it while typing would move the rows under the cursor)
+  seqText: (el, e, id, i) => {
+    const L = SH.seqLines(blk(id));
+    if (!el.value.trim() && L[i] && L[i].kind !== 'own') return;
+    setB(
+      id,
+      'steps',
+      SH.seqEdit(blk(id), (L) => (L[i].t = el.value.trim())),
+    );
+  },
+  seqBlur: (el, e, id, i) => {
+    if (el.value.trim() || (SH.seqLines(blk(id))[i] || {}).kind === 'own') return;
+    setB(
+      id,
+      'steps',
+      SH.seqEdit(blk(id), (L) => L.splice(i, 1)),
+    );
+    SH.seqOpen(null);
+    refreshSheet();
+  },
+  seqDur: (el, e, id, i) =>
+    durIn(el, (s) =>
+      setB(
+        id,
+        'steps',
+        SH.seqEdit(blk(id), (L) => (L[i].dur = s)),
+      ),
+    ),
+  seqMove: (el, e, id, i) => {
+    setB(
+      id,
+      'steps',
+      SH.seqEdit(blk(id), (L) => L.splice(i - 1, 0, L.splice(i, 1)[0])),
+    );
+    SH.seqOpen(null);
+    SH.seqOpen(i - 1);
+    again(`${id}-sq${i - 1}c`);
+  },
+  seqDel: (el, e, id, i) => {
+    setB(
+      id,
+      'steps',
+      SH.seqEdit(blk(id), (L) => L.splice(i, 1)),
+    );
+    SH.seqOpen(null);
+    again(`${id}-sq-add`);
+  },
+  seqAdd: (el, e, id) => {
+    const n = SH.seqLines(blk(id)).length;
+    setB(
+      id,
+      'steps',
+      SH.seqEdit(blk(id), (L) => L.push({ t: `Move ${n + 1}`, kind: 'same' })),
+    );
+    again(`${id}-sq${n}t`);
+    const f = document.getElementById(`${id}-sq${n}t`);
+    if (f) f.select();
+  },
+  // a choice: the sheet is drawn again with the new choice, which keeps focus
+  e2Set: (el, e, id, k, v) => {
+    setB(id, k, v);
+    again(`${id}-${k}-${v}`);
+  },
+  e2Runs: (el, e, id, v) => {
+    setRun(id, v);
+    again(`${id}-runs-${v}`);
+  },
+};
 export {
+  SHEET_ACTS,
   newEd,
   edMode,
   renderOutline,

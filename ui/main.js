@@ -112,7 +112,7 @@ import {
   toggleArch,
 } from './views.js';
 import { openWeek, wkMode } from './week.js';
-import { closeSheet, copyTo, e2Add, e2More, e2Rounds, openSheet, tlKey, tlPick } from './outline.js';
+import { SHEET_ACTS, closeSheet, copyTo, e2Add, e2More, e2Rounds, openSheet, tlKey, tlPick } from './outline.js';
 
 // On an old address the app forwards itself to punchpace.app (ui/move.js). Start-up waits for that, and stops if the
 // page is leaving, so nothing is shown or synced in between.
@@ -207,6 +207,7 @@ acts({
     closeSheet();
   },
   edSheet: (el, e, kind, x) => openSheet(kind, x, el),
+  ...SHEET_ACTS,
   tlPick: (el, e) => tlPick(el, e),
   tlKey: (el, e) => tlKey(el, e),
   // a report link: filled in as it's tapped, so it has the errors up to now (the link then opens as usual)

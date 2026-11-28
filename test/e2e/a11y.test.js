@@ -94,12 +94,22 @@ async function everyScreen(page, check) {
   await expect(page.locator('#edNew')).toBeVisible();
   await page.locator('#e2Tl').click();
   await check(page, '#edit');
-  await page.locator('#e2List .olrow:not(.prep)').first().click();
+  // a sheet of each kind of step, with its folded parts and a chip or a move's time choices open
+  for (const row of await page.locator('#e2List .olrow:not(.prep)').all()) {
+    await row.click();
+    const sh = page.locator('#edSheet');
+    for (const d of await sh.locator('details').all()) await d.locator('summary').click();
+    const chip = sh.locator('.chips .chip:not(.add), .seqrow .chip').first();
+    if (await chip.count()) await chip.click();
+    await check(page, '#edSheet');
+    await sh.locator('.shhead .go').click();
+  }
+  await page.locator('#e2List .sc.rest').first().click();
   await check(page, '#edSheet');
-  await page.locator('#edSheet').getByRole('button', { name: 'Done' }).click();
+  await page.locator('#edSheet .shhead .go').click();
   await page.locator('#e2List .olins').first().click();
   await check(page, '#edSheet');
-  await page.locator('#edSheet').getByRole('button', { name: 'Done' }).click();
+  await page.locator('#edSheet .shhead .go').click();
 
   await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
