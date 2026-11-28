@@ -110,6 +110,11 @@ async function everyScreen(page, check) {
   await page.locator('#e2List .olins').first().click();
   await check(page, '#edSheet');
   await page.locator('#edSheet .shhead .go').click();
+  // More settings, with the icons open
+  await page.getByRole('button', { name: /More settings/ }).click();
+  await page.locator('#eIconBtn').click();
+  await check(page, '#edit');
+  await page.getByRole('button', { name: 'Workout' }).click();
 
   await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
