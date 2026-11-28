@@ -85,6 +85,22 @@ async function everyScreen(page, check) {
   for (const d of await page.locator('#edit details').all()) await d.locator('summary').click();
   await check(page, '#edit');
 
+  // the new editor (Settings → Try the new editor, #152): the outline under its timeline, a step's sheet, adding a step
+  await page.locator('#edit').getByTitle('Back').click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('checkbox', { name: 'Try the new editor' }).check();
+  await page.locator('#set').getByRole('button', { name: 'Back' }).click();
+  await page.locator('#list button.info', { hasText: 'Tap test' }).click();
+  await expect(page.locator('#edNew')).toBeVisible();
+  await page.locator('#e2Tl').click();
+  await check(page, '#edit');
+  await page.locator('#e2List .olrow:not(.prep)').first().click();
+  await check(page, '#edSheet');
+  await page.locator('#edSheet').getByRole('button', { name: 'Done' }).click();
+  await page.locator('#e2List .olins').first().click();
+  await check(page, '#edSheet');
+  await page.locator('#edSheet').getByRole('button', { name: 'Done' }).click();
+
   await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   await check(page, '#run');
@@ -317,4 +333,11 @@ test('reduce motion: nothing flashes or pops', async ({ page }) => {
     return [document.getElementById('big'), card, badge].map((e) => getComputedStyle(e).animationName);
   });
   expect(animations).toEqual(['none', 'none', 'none']);
+  // the new editor's picked timeline part grows at once (#152)
+  const grow = await page.evaluate(() => {
+    const seg = Object.assign(document.createElement('span'), { className: 'tls on' });
+    document.getElementById('e2Tl').append(seg);
+    return getComputedStyle(seg).transitionDuration;
+  });
+  expect(grow).toBe('0s');
 });

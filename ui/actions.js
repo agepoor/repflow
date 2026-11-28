@@ -7,7 +7,7 @@
    ancestors run from the inside out; an action that returns false stops the ones further out (instead of
    stopPropagation, which in the capture phase would also stop the element's own listeners). */
 const ACTS = {};
-const EVENTS = ['click', 'input', 'change', 'blur', 'toggle'];
+const EVENTS = ['click', 'input', 'change', 'blur', 'toggle', 'keydown'];
 
 /* register actions: fn(el, event, ...args) */
 export function acts(o) {

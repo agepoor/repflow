@@ -27,6 +27,7 @@ const FILES = [
   'ui/html.js',
   'ui/main.js',
   'ui/move.js',
+  'ui/outline.js',
   'ui/runner.js',
   'ui/settings.js',
   'ui/sound.js',

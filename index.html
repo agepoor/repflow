@@ -182,7 +182,55 @@
             </button>
           </div>
         </header>
-        <div class="card">
+        <!-- the new editor (Settings → Try the new editor, ui/outline.js): the workout as an outline under a timeline;
+             More settings shows the card below, the old editor's settings -->
+        <div id="edNew" class="e2">
+          <div class="row e2top">
+            <input id="e2Name" aria-label="Routine name" placeholder="Routine name" data-on="input:e2Name" />
+            <button
+              class="ib"
+              id="e2MoreBtn"
+              data-on="click:e2More"
+              aria-label="More settings: icon, colour, days, sound, tracking"
+              title="More settings"
+            >
+              <i data-ic="sliders"></i>
+            </button>
+          </div>
+          <div class="tl">
+            <div class="tlhead"><b id="e2Tot"></b><span id="e2Shape" class="muted fs-sm"></span></div>
+            <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
+            <div
+              id="e2Tl"
+              class="tlbar"
+              role="slider"
+              tabindex="0"
+              aria-label="Timeline: choose a part to see where it is"
+              data-on="click:tlPick keydown:tlKey"
+            ></div>
+            <p id="e2Cap" class="tlcap"></p>
+          </div>
+          <div id="e2List" class="ol"></div>
+          <div class="row">
+            <button class="ib" data-on="click:edSheet" data-args='["add"]'><i data-ic="plus"></i>Add step</button>
+          </div>
+          <div class="e2sec">
+            <label for="e2Sec">Count length (s) <span class="dh">· for steps without their own</span></label>
+            <input
+              id="e2Sec"
+              type="number"
+              min="0.05"
+              max="10"
+              step="0.05"
+              data-on="input:e2Copy"
+              data-args='["eSec"]'
+            />
+          </div>
+        </div>
+        <button class="ghost ib e2back" data-on="click:e2More" data-args="[false]">
+          <i data-ic="back"></i>Workout
+        </button>
+        <div class="card ed1 edset">
           <div class="row" style="flex-wrap: nowrap; align-items: stretch">
             <button id="eIconBtn" class="iconpick" data-on="click:toggleIconGrid" title="Icon"></button>
             <input id="eName" style="font-size: var(--fs-xl); font-weight: 700" placeholder="Routine name" />
@@ -312,9 +360,9 @@
           </div>
           <label class="mt-3" for="eNotes">Notes</label><textarea id="eNotes" rows="2"></textarea>
         </div>
-        <div class="card" id="eStruct"></div>
-        <div id="blocks"></div>
-        <div class="row">
+        <div class="card ed1" id="eStruct"></div>
+        <div id="blocks" class="ed1"></div>
+        <div class="row ed1">
           <span class="muted">Add block:</span>
           <button class="ib" data-on="click:addBlock" data-args='["reps"]'><i data-ic="hash"></i>Reps / counts</button>
           <button class="ib" data-on="click:addBlock" data-args='["timed"]'><i data-ic="timer"></i>Timed</button>
@@ -324,6 +372,8 @@
           </button>
           <button class="ib" data-on="click:addBlock" data-args='["rest"]'><i data-ic="moon"></i>Rest</button>
         </div>
+        <!-- the new editor's sheet: a step, a rest, get ready, or adding a step (ui/outline.js) -->
+        <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
       </section>
 
       <!-- SETTINGS -->
