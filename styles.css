@@ -842,7 +842,35 @@ label .dh.bad {
   display: flex;
   gap: var(--space-2);
   align-items: center;
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-1);
+}
+/* a block's summary line (#48) folds and unfolds its settings; the chevron points up while they're open */
+.bfold {
+  width: 100%;
+  padding: var(--space-1);
+  text-align: left;
+  white-space: normal; /* a long summary wraps on a narrow screen */
+  font-size: var(--fs-sm);
+}
+.bfold[aria-expanded='true'] {
+  margin-bottom: var(--space-2);
+}
+.bfold .ic {
+  flex: none;
+  transition: transform var(--duration-fast);
+}
+.bfold[aria-expanded='true'] .ic {
+  transform: rotate(180deg);
+}
+/* between two blocks: Add block here, which opens the block types in place (button.bins: wins over .ib's inline-flex) */
+button.bins {
+  display: flex;
+  width: fit-content;
+  margin: calc(-1 * var(--space-1)) auto var(--space-2);
+  font-size: var(--fs-sm);
+}
+.binsrow {
+  border-style: dashed;
 }
 .block .head input {
   font-weight: 600;

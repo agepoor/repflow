@@ -45,6 +45,36 @@ test('make a routine, run it, open the app offline', async ({ page, context }) =
   await context.setOffline(false);
 });
 
+test('editor: a block folds to its summary line, and a block can be added between two', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.getByRole('button', { name: 'Timed' }).click();
+  await page.getByRole('button', { name: 'Rest' }).click();
+  const names = () => page.locator('#blocks .block .head input').evaluateAll((l) => l.map((e) => e.value));
+  expect(await names()).toEqual(['Work', 'Rest']);
+
+  // fold the first block: its settings hide, its name and time stay
+  const work = page.locator('#blocks .block').first();
+  const fold = work.locator('.bfold');
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await expect(fold).toHaveText('0:30');
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(work.locator('.bbody')).toBeHidden();
+  await expect(work.locator('.head input')).toHaveValue('Work');
+
+  // add a sequence between the two blocks: it lands in the middle and gets the focus
+  await page.getByRole('button', { name: 'Add block here' }).click();
+  const here = page.getByRole('group', { name: 'Add a block here' });
+  await here.getByRole('button', { name: 'Sequence' }).click();
+  await expect(here).toHaveCount(0);
+  expect(await names()).toEqual(['Work', 'Sequence', 'Rest']);
+  await expect(page.locator('#blocks .block').nth(1).locator('.bfold')).toBeFocused();
+  await expect(page.locator('#blocks .block').nth(1).locator('.bfold')).toHaveText('4 steps · 0:16 + 1 tap');
+  await expect(fold).toHaveAttribute('aria-expanded', 'false'); // the first block stays folded
+  await expect(page.getByRole('button', { name: 'Add block here' })).toHaveCount(2);
+});
+
 test('Settings shows the version and commit', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();

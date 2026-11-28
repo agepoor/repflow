@@ -4,6 +4,7 @@ import { sndCopy } from '../core/routine.js';
 import { acts, initActions, plainActs } from './actions.js';
 import {
   addBlock,
+  addHere,
   closeEditor,
   cur,
   deleteRoutine,
@@ -12,6 +13,7 @@ import {
   durOut,
   durStep,
   editOn,
+  foldBlock,
   mv,
   newRoutine,
   openEditor,
@@ -118,6 +120,7 @@ if (await forwardFromOldAddress()) await new Promise(() => {});
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
   addBlock,
+  addHere,
   addToday,
   copyReport,
   askSwitch,
@@ -129,6 +132,7 @@ plainActs({
   dup,
   endLive,
   exportAll,
+  foldBlock,
   jump,
   keepNewAcct,
   linkProv,

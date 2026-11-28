@@ -137,6 +137,9 @@ const BT = {
   rest: [svgi('moon', 18), 'Rest', 'green'],
 };
 let EDBACK = 'lib'; // where the editor's Back goes: home, or the week it was opened from
+/* folded blocks show only their summary line; kept for this session by block id, not saved with the routine */
+const SHUT = new Set();
+let ADDAT = -1; // where the "Add block here" picker is open: the index the new block goes to (-1: closed)
 function newRoutine() {
   EDBACK = 'lib';
   cur = {
@@ -231,6 +234,7 @@ function pickIcon(n) {
 }
 function fillEditor() {
   cur = norm(mig(cur));
+  ADDAT = -1;
   renderIconPick();
   eName.value = cur.name;
   eRounds.value = cur.rounds;
@@ -302,11 +306,13 @@ function renderBlocks() {
      <label class="mt-3" for="${b.id}-steps">Steps — one per line</label><textarea id="${b.id}-steps" rows="6" placeholder="Ready @tap&#10;Step one&#10;Hold @10" ${does('input:setBV', b.id, 'steps')}>${esc(b.steps)}</textarea><div class="cuecount" id="sq-${b.id}">${seqInfo(b)}</div><div id="vf-${b.id}">${vfNote(b)}</div>
      ${info(b.id + '-how', 'How it works', `<p><b class="text">Steps</b> run once, top to bottom; each is spoken and shown as you type it. The block lasts as long as its steps together.</p><p><b class="text">Own time:</b> end a line with <code>@6</code> (6 s), <code>@1.5</code> (1.5 s), <code>@1:30</code> (1 min 30 s) or <code>@tap</code> (waits for a tap). Other lines get the Time per step. A line with only a time (<code>@2</code>) is a silent pause.</p><p><b class="text">Beeps:</b> one at the start of each step; countdown beeps only on steps of 10 s or longer.</p><p class="m-0"><b class="text">Rest after block:</b> starts after the last step.</p>`)}`;
       if (b.type === 'rest') f = `<div class="grid">${dur(b.id, 'work', b.work, 'Rest', 1)}</div>`;
-      return `<div class="card block" style="border-left-color:${COLORS[col]}"><div class="head"><span style="color:${COLORS[col]};display:flex">${ic}</span>
+      const open = !SHUT.has(b.id);
+      return `${i ? addSlot(i) : ''}<div class="card block" style="border-left-color:${COLORS[col]}"><div class="head"><span style="color:${COLORS[col]};display:flex">${ic}</span>
     <input value="${esc(b.name)}" aria-label="Block name" ${does('input:setBV', b.id, 'name')}>
     <button class="icon ghost" ${does('click:mv', i, -1)} title="Move up">${svgi('up', 18)}</button><button class="icon ghost" ${does('click:mv', i, 1)} title="Move down">${svgi('down', 18)}</button>
     <button class="icon ghost" ${does('click:dup', i)} title="Duplicate">${svgi('copy', 17)}</button><button class="icon ghost danger" ${does('click:rm', i)} title="Remove">${svgi('x', 18)}</button></div>
-    ${f}<div class="grid mt-3"><div class="span-all"><label for="${b.id}-runs">Runs in</label><select class="w-auto" id="${b.id}-runs" ${does('change:setRunV', b.id)}>${[
+    <button type="button" class="ghost ib bfold" id="${b.id}-fold" aria-expanded="${open}" aria-controls="${b.id}-body" ${does('click:foldBlock', b.id)}>${svgi('down', 16)}<span id="${b.id}-line">${esc(bLine(b))}</span></button>
+    <div class="bbody" id="${b.id}-body" ${open ? '' : 'hidden'}>${f}<div class="grid mt-3"><div class="span-all"><label for="${b.id}-runs">Runs in</label><select class="w-auto" id="${b.id}-runs" ${does('change:setRunV', b.id)}>${[
       ['all', 'Every round'],
       ['first', 'First round only (warm-up)'],
       ['last', 'Last round only (finisher)'],
@@ -315,10 +321,64 @@ function renderBlocks() {
         ([v, l]) =>
           `<option value="${v}" ${(b.firstOnly ? 'first' : b.lastOnly ? 'last' : 'all') === v ? 'selected' : ''}>${l}</option>`,
       )
-      .join('')}</select></div></div></div>`;
+      .join('')}</select></div></div></div></div>`;
     })
     .join('');
   summary();
+}
+/* a block's summary line, shown folded and open: what it holds, how long it takes, when it runs */
+function bLine(b) {
+  const d = bDur(b, cur),
+    p = [],
+    n = (k, w) => `${k} ${w}${k !== 1 ? 's' : ''}`;
+  if (b.type === 'reps') p.push(n(Math.max(1, b.reps | 0), 'rep'));
+  if (b.type === 'seq') p.push(n(seqSteps(b).length, 'step'));
+  if (b.type === 'boxing')
+    p.push(
+      n(
+        (b.combos || '')
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean).length,
+        'combo',
+      ),
+    );
+  const tp = b.type === 'seq' ? seqSteps(b).filter((x) => x.tap).length : 0;
+  p.push(d == null ? 'tap to count' : mmss(d) + (tp ? ` + ${n(tp, 'tap')}` : ''));
+  if (b.restAfter > 0 && b.type !== 'rest') p.push(`rest after ${mmss(b.restAfter)}`);
+  if (b.firstOnly) p.push('first round only');
+  else if (b.lastOnly) p.push('last round only');
+  return p.join(' · ');
+}
+/* fold or unfold a block in place, so focus stays on its summary line */
+function foldBlock(id) {
+  const btn = document.getElementById(id + '-fold'),
+    body = document.getElementById(id + '-body');
+  if (!btn || !body) return;
+  const open = SHUT.has(id);
+  if (open) SHUT.delete(id);
+  else SHUT.add(id);
+  btn.setAttribute('aria-expanded', String(open));
+  body.hidden = !open;
+}
+/* between two blocks: a button that opens the block types right there, to add a block at that place */
+function addSlot(i) {
+  if (ADDAT !== i)
+    return `<button type="button" class="ghost ib bins" ${does('click:addHere', i)}>${svgi('plus', 16)}Add block here</button>`;
+  return `<div class="card row binsrow" role="group" aria-label="Add a block here"><span class="muted">Add here:</span>${Object.entries(
+    BT,
+  )
+    .map(([t, [ic, l]]) => `<button class="ib" ${does('click:addBlock', t, i)}>${ic}${l}</button>`)
+    .join(
+      '',
+    )}<button class="icon ghost" title="Cancel" aria-label="Cancel" ${does('click:addHere', -1)}>${svgi('x', 18)}</button></div>`;
+}
+function addHere(i) {
+  const was = ADDAT;
+  ADDAT = i;
+  renderBlocks();
+  const el = i >= 0 ? blocks.querySelector('.binsrow button') : blocks.querySelector(`.bins[data-args="[${was}]"]`);
+  if (el) el.focus();
 }
 /* editor: the voice can't keep up with this block (estimated for this device's voice): what happens instead; for combos, as chosen under Calls */
 function repsVoice(b) {
@@ -489,7 +549,7 @@ function setRun(id, v) {
   b.lastOnly = v === 'last';
   summary();
 }
-function addBlock(t) {
+function addBlock(t, at) {
   const base = { id: uid(), type: t, lastOnly: false, restAfter: 0 };
   const d = {
     reps: { name: 'Burpees', reps: 10, counts: 12, mode: 'guided', repPause: 0, cues: '', display: 'both' },
@@ -498,21 +558,35 @@ function addBlock(t) {
     seq: { name: 'Sequence', work: 3, steps: 'Ready @tap\nStep one\nStep two\nHold @10' },
     rest: { name: 'Rest', work: 30 },
   }[t];
-  cur.blocks.push({ ...base, ...d });
+  const nb = { ...base, ...d };
+  if (at >= 0 && at <= cur.blocks.length) cur.blocks.splice(at, 0, nb);
+  else cur.blocks.push(nb);
+  ADDAT = -1;
   renderBlocks();
+  // added between blocks: focus moves to the new block (its summary line), so the keyboard carries on from there
+  const el = at >= 0 && document.getElementById(nb.id + '-fold');
+  if (el) {
+    el.focus({ preventScroll: true });
+    el.closest('.block').scrollIntoView({ block: 'nearest' });
+  }
 }
 function mv(i, d) {
   const j = i + d;
   if (j < 0 || j >= cur.blocks.length) return;
   [cur.blocks[i], cur.blocks[j]] = [cur.blocks[j], cur.blocks[i]];
+  ADDAT = -1;
   renderBlocks();
 }
 function dup(i) {
-  cur.blocks.splice(i + 1, 0, { ...cur.blocks[i], id: uid() });
+  const id = uid();
+  if (SHUT.has(cur.blocks[i].id)) SHUT.add(id);
+  cur.blocks.splice(i + 1, 0, { ...cur.blocks[i], id });
+  ADDAT = -1;
   renderBlocks();
 }
 function rm(i) {
   cur.blocks.splice(i, 1);
+  ADDAT = -1;
   renderBlocks();
 }
 function readHead() {
@@ -594,6 +668,10 @@ function summary() {
   const st = build(cur);
   const t = st.reduce((a, s) => a + (s.dur || 0), 0);
   const reps = st.filter((s) => s.type === 'reps').reduce((a, s) => a + s.reps, 0);
+  cur.blocks.forEach((b) => {
+    const e = document.getElementById(b.id + '-line');
+    if (e) e.textContent = bLine(b);
+  }); // a routine's count length changes its blocks' times
   const sm = document.getElementById('eSummary');
   if (sm) sm.textContent = `Total ≈ ${fmt(t)}${reps ? ` · ${reps} reps` : ''} · ${st.length} steps`;
 }
@@ -740,6 +818,8 @@ export {
   setB,
   setRun,
   addBlock,
+  addHere,
+  foldBlock,
   mv,
   dup,
   rm,
