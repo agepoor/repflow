@@ -30,6 +30,7 @@ const FILES = [
   'ui/outline.js',
   'ui/runner.js',
   'ui/settings.js',
+  'ui/sheets.js',
   'ui/sound.js',
   'ui/storage.js',
   'ui/sync.js',

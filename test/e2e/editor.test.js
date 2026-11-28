@@ -22,7 +22,7 @@ async function addStep(page, kind) {
   await edit(page).getByRole('button', { name: 'Add step' }).click();
   await sheet(page).getByRole('button', { name: kind, exact: true }).click();
   await expect(sheet(page).locator('#edSheetT')).toHaveText(kind);
-  await sheet(page).getByRole('button', { name: 'Done' }).click();
+  await sheet(page).locator('.shhead .go').click();
   await expect(sheet(page)).not.toBeVisible();
 }
 
@@ -66,15 +66,15 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await addStep(page, 'Timed');
   await addStep(page, 'Timed');
   await page.locator('#e2List .olrow:not(.prep)').first().click();
-  await sheet(page).getByLabel('Rest after block').fill('0:15');
-  await sheet(page).getByRole('button', { name: 'Done' }).click();
+  await sheet(page).getByLabel('Rest after').fill('0:15');
+  await sheet(page).locator('.shhead .go').click();
   const chip = page.locator('#e2List .sc.rest');
   await expect(chip).toHaveText('Rest 0:15');
   const before = await page.locator('#e2Tot').textContent();
   await chip.click();
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Rest after Work');
   await sheet(page).getByLabel('Rest', { exact: false }).first().fill('0:30');
-  await sheet(page).getByRole('button', { name: 'Done' }).click();
+  await sheet(page).locator('.shhead .go').click();
   await expect(chip).toHaveText('Rest 0:30');
   await expect(page.locator('#e2Tot')).not.toHaveText(before);
   await expect(chip).toBeFocused();
@@ -90,12 +90,12 @@ test('task 6: move a step up, and remove one', async ({ page }) => {
   const names = () => page.locator('#e2List .olrow:not(.prep) b').allTextContents();
   expect(await names()).toEqual(['Work', 'Sequence', 'Shadow boxing']);
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
-  await sheet(page).getByTitle('Move up').click();
-  await expect(sheet(page).getByTitle('Move up')).toBeFocused();
-  await sheet(page).getByRole('button', { name: 'Done' }).click();
+  await sheet(page).getByRole('button', { name: 'Move up' }).click();
+  await expect(sheet(page).getByRole('button', { name: 'Move up' })).toBeFocused();
+  await sheet(page).locator('.shhead .go').click();
   expect(await names()).toEqual(['Work', 'Shadow boxing', 'Sequence']);
   await page.locator('#e2List .olrow', { hasText: 'Work' }).click();
-  await sheet(page).getByTitle('Remove').click();
+  await sheet(page).getByRole('button', { name: 'Remove', exact: true }).click();
   await expect(sheet(page)).not.toBeVisible();
   expect(await names()).toEqual(['Shadow boxing', 'Sequence']);
 });
@@ -148,4 +148,88 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   await page.keyboard.press('Escape');
   await expect(sheet(page)).not.toBeVisible();
   await expect(row).toBeFocused();
+});
+
+test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
+  await setNewEditor(page, true);
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Task four');
+  await addStep(page, 'Sequence');
+  await addStep(page, 'Timed');
+  await page.getByRole('button', { name: 'One round more' }).click();
+  await page.locator('#e2List .olrow', { hasText: 'Sequence' }).click();
+  await sheet(page).getByLabel('Step name').fill('Warm-up');
+  await sheet(page).getByRole('radio', { name: 'Round 1' }).click();
+  await expect(sheet(page).getByRole('radio', { name: 'Round 1' })).toBeFocused();
+  await expect(sheet(page).locator('#shSum')).toContainText('round 1 only');
+  await sheet(page).locator('.shhead .go').click();
+  await expect(page.locator('#e2List .olrow', { hasText: 'Warm-up' })).toContainText('round 1 only');
+  // the timeline shows it once: round 1 has the warm-up, round 2 doesn't
+  await page.locator('#e2Tl').focus();
+  await page.keyboard.press('End');
+  await expect(page.locator('#e2Cap')).toContainText('Round 2 · Work');
+  await page.locator('#edit').getByTitle('Back').click();
+  const r = await stored(page, 'Task four');
+  expect(r.blocks[0]).toMatchObject({ name: 'Warm-up', firstOnly: true });
+});
+
+test('each kind of step saves what its sheet changes, in the routine format as before', async ({ page }) => {
+  await setNewEditor(page, true);
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Every sheet');
+  const open = async (kind) => {
+    await edit(page).getByRole('button', { name: 'Add step' }).click();
+    await sheet(page).getByRole('button', { name: kind, exact: true }).click();
+  };
+  const done = () => sheet(page).locator('.shhead .go').click();
+
+  await open('Reps / counts');
+  await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
+  await sheet(page).getByRole('radio', { name: 'Tap to count' }).click();
+  await sheet(page).getByRole('button', { name: '+ Word' }).click();
+  await page.keyboard.type('down');
+  await page.keyboard.press('Enter');
+  await sheet(page).getByRole('button', { name: '+ Word' }).click();
+  await page.keyboard.type('up');
+  await sheet(page).getByRole('button', { name: 'OK' }).click();
+  await sheet(page).getByLabel('Show').selectOption('cue');
+  await sheet(page).getByText('Timing').click();
+  await sheet(page).getByLabel('Breather between reps (s)').fill('1.5');
+  await done();
+
+  await open('Timed');
+  await sheet(page).getByLabel('Duration').fill('0:45');
+  await sheet(page).getByLabel('Said at the start').fill('Elbows under shoulders');
+  await sheet(page).getByRole('radio', { name: 'Last round' }).click();
+  await done();
+
+  await open('Sequence');
+  await sheet(page).getByLabel('Move 2', { exact: true }).fill('Arm circles');
+  await sheet(page)
+    .getByRole('button', { name: /Time for move 3/ })
+    .click();
+  await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
+  await sheet(page).getByRole('button', { name: '+ Move' }).click();
+  await page.keyboard.type('Jumping jacks');
+  await done();
+
+  await open('Boxing combos');
+  await sheet(page).locator('.chips .chip').first().click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('1-6-3-2');
+  await page.keyboard.press('Enter');
+  await sheet(page).locator('.chips .chip', { hasText: '2-3-2' }).click();
+  await sheet(page).getByRole('button', { name: 'Remove this combo' }).click();
+  await sheet(page).getByLabel('Order').selectOption('sequence');
+  await sheet(page).getByLabel('Calls').selectOption('tones');
+  await sheet(page).getByText('Timing').click();
+  await sheet(page).getByLabel('Repeat each call ×').fill('2');
+  await done();
+
+  await page.locator('#edit').getByTitle('Back').click();
+  const [reps, timed, seq, box] = (await stored(page, 'Every sheet')).blocks;
+  expect(reps).toMatchObject({ reps: 8, mode: 'tap', cues: 'down, up', display: 'cue', repPause: 1.5 });
+  expect(timed).toMatchObject({ work: 45, cue: 'Elbows under shoulders', lastOnly: true });
+  expect(seq.steps).toBe('Ready @tap\nArm circles\nStep two @tap\nHold @10\nJumping jacks');
+  expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
 });

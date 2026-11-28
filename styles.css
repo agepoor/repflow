@@ -2453,6 +2453,201 @@ dialog.sheet > p {
   justify-content: flex-start;
   gap: var(--space-3);
 }
+/* the step sheets (ui/sheets.js): name on top, then the step's parts, each group spaced by one rule */
+.shname {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  background: none;
+  border-color: transparent;
+  padding-left: 0;
+}
+.shname:focus {
+  border-color: var(--border-control);
+  padding-left: var(--space-2);
+}
+.shsum {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.shbody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.shbody .grid {
+  margin: 0;
+}
+.lbl2 {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.shgrp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.shrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.shrow .lbl2 {
+  margin: 0;
+}
+.hear {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+/* a choice of two or three: buttons side by side, the chosen one outlined */
+.seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+.seg button {
+  padding: 0 var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  background: none;
+  border-color: var(--border-control);
+}
+.seg button.on {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip {
+  min-height: var(--size-target);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  border-color: transparent;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.chip.on,
+.chip.own {
+  border-color: var(--border-control);
+}
+.chip.on {
+  border-color: var(--accent);
+}
+.chip.add {
+  align-self: flex-start;
+  background: none;
+  border: 1px dashed var(--border-control);
+  color: var(--accent-text);
+}
+.chiped {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.chiped label {
+  margin: 0;
+}
+.chiped .row {
+  flex-wrap: nowrap;
+}
+.chiped input {
+  flex: 1;
+  min-width: 0;
+}
+.chiped button {
+  flex: none;
+}
+.shlines {
+  display: flex;
+  flex-direction: column;
+}
+.shline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  border-top: 1px solid var(--border);
+}
+.shline label {
+  flex: 1;
+  margin: 0;
+  color: var(--text);
+}
+.shline select {
+  width: auto;
+  max-width: 60%;
+}
+.shlines details.info {
+  border-top: 1px solid var(--border);
+  margin: 0;
+}
+.seqrows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.seqrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.seqrow input {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+.seqrow .chip {
+  flex: none;
+  min-width: 64px;
+  background: none;
+  color: var(--text-muted);
+}
+.seqrow .chip.own {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 600;
+}
+.seqopt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.seqopt .seg button.on {
+  background: var(--surface);
+}
+.shfoot {
+  display: flex;
+  flex-wrap: wrap; /* large text: Duplicate and Remove move to a line of their own */
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.shfoot > button:not(.ib) {
+  width: var(--size-target);
+  padding: 0;
+  justify-content: center;
+}
 /* reduce motion: the picked timeline part grows at once */
 @media (prefers-reduced-motion: reduce) {
   .tls,

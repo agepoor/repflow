@@ -770,4 +770,9 @@ export {
   blockCard,
   dur,
   durSet,
+  num,
+  cueInfo,
+  seqInfo,
+  poolPreview,
+  vfNote,
 };
