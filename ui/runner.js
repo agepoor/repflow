@@ -11,12 +11,12 @@ import {
   secondCues,
   unbox,
 } from '../core/engine.js';
-import { iconKey, mig, norm, uid } from '../core/routine.js';
+import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
 import { build, callTxt, moves, rTot, spoken, stepLen } from '../core/steps.js';
 import { fmt } from '../core/time.js';
 import { cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
-import { COLORS, esc, svgi, tint } from './html.js';
+import { COLORS, NEWER, esc, svgi, tint, toast } from './html.js';
 import {
   BGT,
   SAYB,
@@ -270,6 +270,7 @@ function startRun(id, test) {
   // test = test run from the editor: plays normally, never logged
   const r = R.find((r) => r.id === id);
   if (!r) return;
+  if (isNewer(r)) return toast(NEWER); // its steps may be ones this version can't play
   remember(); // Stop returns focus to the Start that was used
   if (!replaceOk(r)) return; // one workout at a time
   ac();
