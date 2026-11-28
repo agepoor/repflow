@@ -28,7 +28,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 ## What it does
 
 - **Guides you by voice:** it counts, times and calls out each step, so you never have to look.
-- **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like.
+- **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like. In the editor, fold a block to one line with its time, and add a block anywhere between two others.
 - **Plans your day:** routines show up on the days and times of day you choose, with a gentle hint about what's next.
 - **Keeps track:** workouts are logged, with streaks and a week overview.
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
