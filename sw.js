@@ -17,6 +17,7 @@ const FILES = [
   'core/schedule.js',
   'core/steps.js',
   'core/time.js',
+  'core/timeline.js',
   'core/voice.js',
   'core/windows.js',
   'ui/actions.js',
