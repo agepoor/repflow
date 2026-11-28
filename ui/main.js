@@ -9,6 +9,7 @@ import {
   deleteRoutine,
   dup,
   durIn,
+  durSet,
   durOut,
   durStep,
   editOn,
@@ -111,6 +112,7 @@ import {
   toggleArch,
 } from './views.js';
 import { openWeek, wkMode } from './week.js';
+import { closeSheet, copyTo, e2Add, e2More, e2Rounds, openSheet, tlKey, tlPick } from './outline.js';
 
 // On an old address the app forwards itself to punchpace.app (ui/move.js). Start-up waits for that, and stops if the
 // page is leaving, so nothing is shown or synced in between.
@@ -118,6 +120,10 @@ if (await forwardFromOldAddress()) await new Promise(() => {});
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
   addBlock,
+  e2Add,
+  e2More,
+  e2Rounds,
+  edSheetClose: closeSheet,
   addToday,
   copyReport,
   askSwitch,
@@ -187,6 +193,22 @@ acts({
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
   setRunV: (el, e, id) => setRun(id, val(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
+  // the new editor (ui/outline.js)
+  e2Name: (el) => (eName.value = el.value),
+  e2Copy: (el, e, id) => copyTo(id, el.value),
+  e2Dur: (el, e, id) =>
+    durIn(el, (s) => {
+      const src = document.getElementById(id);
+      durSet(src, s);
+      src.dispatchEvent(new Event('input', { bubbles: true }));
+    }),
+  e2NoRest: (el, e, id) => {
+    setB(id, 'restAfter', 0);
+    closeSheet();
+  },
+  edSheet: (el, e, kind, x) => openSheet(kind, x, el),
+  tlPick: (el, e) => tlPick(el, e),
+  tlKey: (el, e) => tlKey(el, e),
   // a report link: filled in as it's tapped, so it has the errors up to now (the link then opens as usual)
   fillReport: (el, e, kind) => fillReport(el, kind),
   setGuideChk: (el) => setGuide(el.checked),

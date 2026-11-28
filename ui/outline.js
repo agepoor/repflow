@@ -1,0 +1,274 @@
+/* The new editor's main screen (issue 152), behind Settings → Try the new editor: the routine as a flat outline under a
+   timeline drawn to scale. It edits the same routine as the old editor (ui/editor.js) and reads and writes its fields:
+   the routine settings stay in the old card, shown by More settings, and a step opens its old fields in a sheet. */
+import { does } from './actions.js';
+import { bDur, seqSteps } from '../core/routine.js';
+import { mmss } from '../core/time.js';
+import { timeline, tlTotal } from '../core/timeline.js';
+import { BT, addBlock, blockCard, cur, dur, summary } from './editor.js';
+import { COLORS, esc, svgi } from './html.js';
+import { S } from './storage.js';
+
+const newEd = () => !!S.newEd;
+let SEL = -1; // the timeline part that's picked, -1: none
+let PARTS = [];
+let SHEET = null; // what the sheet shows: { kind, id, at }
+let OPENER = null; // where focus goes back to when the sheet closes
+
+/* the editor in the new or the old layout, from the setting; More settings starts closed */
+function edMode() {
+  edit.classList.toggle('ed2', newEd());
+  edit.classList.remove('more');
+  SEL = -1;
+}
+
+const ICON = { reps: 'hash', timed: 'timer', seq: 'steps', boxing: 'glove', rest: 'moon' };
+const time = (s) => (s == null ? 'tap' : mmss(s));
+const runs = (b) => (b.firstOnly ? ' · round 1 only' : b.lastOnly ? ' · last round only' : '');
+// what a step does, in a few words, under its name
+function about(b) {
+  const n = (txt, sep) => (txt || '').split(sep).filter((x) => x.trim()).length;
+  if (b.type === 'reps') return `${b.reps} × ${b.counts}${b.mode === 'tap' ? ' · tap to count' : ''}`;
+  if (b.type === 'boxing') return `${n(b.combos, '\n')} combos`;
+  if (b.type === 'seq') {
+    const L = seqSteps(b);
+    return `${L.length} move${L.length !== 1 ? 's' : ''}${L.some((x) => x.tap) ? ' · taps' : ''}`;
+  }
+  return 'Timed';
+}
+// which outline row a timeline part lights up
+const keyOf = (p) => (p.bid ? 'b:' + p.bid : p.after ? 'a:' + p.after : p.kind);
+
+/* fills in the outline and the timeline from the routine being edited */
+function renderOutline() {
+  if (!cur || !newEd()) return;
+  if (document.activeElement !== e2Name) e2Name.value = cur.name;
+  if (document.activeElement !== e2Sec) e2Sec.value = cur.sec || 1;
+  renderTimeline();
+  const n = Math.max(1, cur.rounds | 0);
+  const rows = [
+    `<button class="olrow prep" data-k="prep" ${does('click:edSheet', 'prep')}><span class="grow">Get ready</span><span class="tnum">${mmss(cur.prep)}</span></button>`,
+    `<div class="olrounds"><h3 id="e2Rounds">${n} round${n !== 1 ? 's' : ''}</h3><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div>`,
+  ];
+  if (!cur.blocks.length) rows.push('<p class="muted fs-sm">No steps yet. Add one below.</p>');
+  cur.blocks.forEach((b, i) => {
+    if (i > 0)
+      rows.push(
+        `<button class="olins" aria-label="Add a step after ${esc(cur.blocks[i - 1].name)}" ${does('click:edSheet', 'add', i)}>${svgi('plus', 14)}</button>`,
+      );
+    if (b.type === 'rest')
+      rows.push(
+        `<div class="olrest"><button class="sc rest" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}>${esc(b.name || 'Rest')} ${mmss(b.work)}${runs(b)}</button></div>`,
+      );
+    else
+      rows.push(
+        `<button class="olrow" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}><span class="olic" style="color:${COLORS[BT[b.type][2]]}">${svgi(ICON[b.type], 20)}</span><span class="grow"><b>${esc(b.name)}</b><span class="muted fs-sm">${about(b)}${runs(b)}</span></span><span class="tnum">${time(bDur(b, cur))}</span></button>`,
+      );
+    if (b.restAfter > 0 && b.type !== 'rest')
+      rows.push(
+        `<div class="olrest"><button class="sc rest" data-k="a:${b.id}" aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}" ${does('click:edSheet', 'after', b.id)}>Rest ${mmss(b.restAfter)}</button></div>`,
+      );
+  });
+  if (n > 1)
+    rows.push(
+      `<div class="olend"><button class="sc rrest" data-k="round" ${does('click:edSheet', 'round')}>Rest between rounds ${mmss(cur.rest)}</button><span class="grow"></span><span class="olthen"><label for="e2Hold">then</label><select id="e2Hold" ${does('change:e2Copy', 'eHold')}>${[
+        ['', 'go on'],
+        ['rounds', 'wait for a tap'],
+        ['blocks', 'tap before every step'],
+      ]
+        .map(([v, l]) => `<option value="${v}" ${(cur.hold || '') === v ? 'selected' : ''}>${l}</option>`)
+        .join('')}</select></span></div>`,
+    );
+  e2List.innerHTML = rows.join('');
+  light();
+}
+
+/* the timeline: every part to scale, a part without a fixed length as a short striped piece */
+function renderTimeline() {
+  PARTS = timeline(cur);
+  if (SEL >= PARTS.length) SEL = -1;
+  const t = tlTotal(PARTS),
+    n = Math.max(1, cur.rounds | 0);
+  e2Tot.textContent = `≈ ${mmss(t.time)}${t.taps ? ` + ${t.taps} tap${t.taps > 1 ? 's' : ''}` : ''}`;
+  e2Shape.textContent = `${n} round${n !== 1 ? 's' : ''} · ${cur.blocks.filter((b) => b.type !== 'rest').length} steps`;
+  const unit = Math.max(t.time / 40, 1),
+    len = (p) => (p.dur == null ? unit : p.dur),
+    all = PARTS.reduce((a, p) => a + len(p), 0) || 1;
+  let at = 0;
+  const pos = PARTS.map((p) => {
+    const x = { left: (at / all) * 100, w: (len(p) / all) * 100 };
+    at += len(p);
+    return x;
+  });
+  e2Tl.innerHTML = PARTS.map(
+    (p, i) =>
+      `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" style="left:${pos[i].left}%;width:${pos[i].w}%${p.kind === 'work' && p.bid ? `;--c:${COLORS[BT[cur.blocks.find((b) => b.id === p.bid).type][2]]}` : ''}"></span>`,
+  ).join('');
+  const marks = [];
+  if (n > 1)
+    PARTS.forEach((p, i) => {
+      if (p.round > 1 && (i === 0 || PARTS[i - 1].round !== p.round) && p.kind !== 'round')
+        marks.push(`<span style="left:${pos[i].left}%">${p.round}</span>`);
+    });
+  e2Marks.innerHTML = marks.join('');
+  e2Tl.setAttribute('aria-valuemin', '0');
+  e2Tl.setAttribute('aria-valuemax', String(Math.max(0, PARTS.length - 1)));
+}
+// what a part is, for the line under the timeline and for a screen reader
+function caption(p) {
+  if (!p) return 'Tap the timeline to find a part below.';
+  const r = Math.max(1, cur.rounds | 0) > 1 ? `Round ${p.round} · ` : '';
+  if (p.kind === 'wait') return `${r}waits for a tap`;
+  const what = p.after ? `Rest after ${(cur.blocks.find((b) => b.id === p.after) || {}).name}` : p.label;
+  const when = p.dur == null ? 'as long as it takes' : `${mmss(p.start)}–${mmss(p.start + p.dur)}`;
+  return `${r}${what} · ${when}${p.taps ? ` + ${p.taps} tap${p.taps > 1 ? 's' : ''}` : ''}`;
+}
+/* the picked part grows, the line under it says what and when, and its row in the outline lights up */
+function light() {
+  const p = PARTS[SEL];
+  e2Tl.querySelectorAll('.tls').forEach((e, i) => {
+    e.classList.toggle('on', i === SEL);
+    e.classList.toggle('same', !!p && i !== SEL && keyOf(PARTS[i]) === keyOf(p));
+  });
+  e2Cap.textContent = caption(p);
+  e2Tl.setAttribute('aria-valuenow', String(Math.max(0, SEL)));
+  e2Tl.setAttribute('aria-valuetext', caption(p));
+  e2List.querySelectorAll('[data-k]').forEach((e) => e.classList.toggle('lit', !!p && e.dataset.k === keyOf(p)));
+}
+function tlPick(el, e) {
+  const seg = e.target.closest('.tls');
+  if (seg) SEL = +seg.dataset.i;
+  else {
+    // a tap between two thin parts: the nearest one
+    const x = e.clientX;
+    let best = -1,
+      d = Infinity;
+    e2Tl.querySelectorAll('.tls').forEach((s, i) => {
+      const r = s.getBoundingClientRect(),
+        dd = Math.abs(x - (r.left + r.right) / 2);
+      if (dd < d) [best, d] = [i, dd];
+    });
+    SEL = best;
+  }
+  light();
+}
+// arrow keys go through the parts, as on any slider
+function tlKey(el, e) {
+  const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+  if (k) SEL = Math.min(PARTS.length - 1, Math.max(0, SEL + k));
+  else if (e.key === 'Home') SEL = 0;
+  else if (e.key === 'End') SEL = PARTS.length - 1;
+  else return;
+  e.preventDefault();
+  light();
+}
+
+/* the sheet: one step's fields, the rest after a step, get ready, rest between rounds, or which kind of step to add */
+function sheetHtml(s) {
+  const head = (title) =>
+    `<div class="shhead"><h2 id="edSheetT">${esc(title)}</h2><button class="go" ${does('click:edSheetClose')}>Done</button></div>`;
+  const b = s.id && cur.blocks.find((x) => x.id === s.id);
+  if (s.kind === 'step' && b) return head(BT[b.type][1]) + blockCard(b, cur.blocks.indexOf(b));
+  if (s.kind === 'after' && b)
+    return (
+      head(`Rest after ${b.name}`) +
+      `<div class="grid">${dur(b.id, 'restAfter', b.restAfter, 'Rest')}</div><p class="muted fs-sm">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p><button class="danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button>`
+    );
+  if (s.kind === 'prep' || s.kind === 'round') {
+    const [title, src, note] =
+      s.kind === 'prep'
+        ? ['Get ready', ePrep, 'Before the first step. 0:00: no get ready.']
+        : ['Rest between rounds', eRest, 'After every round but the last.'];
+    return (
+      head(title) +
+      `<div><label for="e2Dur">${title} <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div><p class="muted fs-sm">${note}</p>`
+    );
+  }
+  if (s.kind === 'add')
+    return (
+      head('Add a step') +
+      `<div class="addk">${Object.entries(BT)
+        .map(
+          ([t, [ic, name, col]]) =>
+            `<button class="ib" ${does('click:e2Add', t, s.at == null ? null : s.at)}><span style="color:${COLORS[col]};display:flex">${ic}</span>${name}</button>`,
+        )
+        .join('')}</div>`
+    );
+  return '';
+}
+function openSheet(kind, x, opener) {
+  SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null, at: kind === 'add' ? x : null };
+  if (opener) OPENER = opener;
+  edSheet.innerHTML = sheetHtml(SHEET);
+  if (!edSheet.open) edSheet.showModal();
+  const first = edSheet.querySelector('input, select, textarea');
+  (first || edSheet.querySelector('button')).focus();
+}
+/* after a change that redraws the step (a move, a mode change): the same sheet again, or closed when its step is gone */
+function refreshSheet() {
+  if (!SHEET || !edSheet.open) return;
+  const html = sheetHtml(SHEET);
+  if (!html) return edSheet.close();
+  // focus stays on the same field or button (Move up keeps focus while the step moves), found by its id or name
+  const a = document.activeElement,
+    f = a && edSheet.contains(a) && (a.id ? '#' + a.id : a.title ? `[title="${a.title}"]` : null);
+  edSheet.innerHTML = html;
+  const back = f && edSheet.querySelector(f);
+  if (back) back.focus();
+}
+function closeSheet() {
+  if (edSheet.open) edSheet.close();
+}
+// the dialog's own close (Done, Esc, Back): the outline again, and focus back where the sheet was opened from
+edSheet.addEventListener('close', () => {
+  SHEET = null;
+  edSheet.innerHTML = '';
+  renderOutline();
+  const k = OPENER && OPENER.dataset && OPENER.dataset.k;
+  const again = (k && e2List.querySelector(`[data-k="${k}"]`)) || (OPENER && OPENER.isConnected && OPENER);
+  OPENER = null;
+  if (again) again.focus();
+});
+// a tap on the dimmed backdrop closes the sheet, like Done
+edSheet.addEventListener('click', (e) => {
+  if (e.target === edSheet) closeSheet();
+});
+// Back on the phone leaves the editor: the sheet (in the top layer, over every view) goes with it
+addEventListener('popstate', closeSheet);
+
+/* changes the new screen makes to the old editor's fields, which keep the routine settings (and trigger the summary,
+   the autosave and everything else that listens to them) */
+function copyTo(id, v) {
+  const el = document.getElementById(id);
+  el.value = v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function e2Rounds(d) {
+  copyTo('eRounds', Math.max(1, (+eRounds.value || 1) + d));
+  e2List.querySelector('.olrounds button:last-child').focus();
+}
+function e2Add(t, at) {
+  const id = addBlock(t, at == null ? undefined : at);
+  openSheet('step', id);
+}
+function e2More(on = true) {
+  edit.classList.toggle('more', on !== false);
+  if (on === false) {
+    summary();
+    e2MoreBtn.focus();
+  } else scrollTo(0, 0);
+}
+export {
+  newEd,
+  edMode,
+  renderOutline,
+  refreshSheet,
+  openSheet,
+  closeSheet,
+  tlPick,
+  tlKey,
+  copyTo,
+  e2Rounds,
+  e2Add,
+  e2More,
+};

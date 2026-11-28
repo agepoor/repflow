@@ -2161,6 +2161,305 @@ pre.report {
   font: inherit;
   margin-left: 0;
 }
+/* The new editor (#152, ui/outline.js), behind Settings → Try the new editor. #edit.ed2 swaps the old layout (.ed1) for
+   the outline (#edNew); .more shows the old routine card again as More settings, with a way back to the workout. */
+#edit:not(.ed2) .e2,
+#edit:not(.ed2) .e2back,
+#edit.ed2 .ed1,
+#edit.ed2.more #edNew,
+#edit.ed2:not(.more) .e2back {
+  display: none;
+}
+#edit.ed2.more .edset {
+  display: block;
+}
+.e2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.e2top {
+  flex-wrap: nowrap;
+  align-items: stretch;
+}
+.e2top input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: var(--fs-xl);
+}
+.e2top button {
+  flex: none;
+  width: var(--size-target);
+  padding: 0;
+  justify-content: center;
+}
+.e2back {
+  margin-bottom: var(--space-3);
+}
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.tlhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.tlhead b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-lg);
+}
+.tlmarks {
+  position: relative;
+  height: 1.2em;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+.tlmarks span {
+  position: absolute;
+  padding-left: var(--space-1);
+  border-left: 1px solid var(--border-control);
+}
+/* the timeline is one control, 44px tall: a tap picks the nearest part, arrow keys step through them */
+.tlbar {
+  position: relative;
+  height: var(--size-target);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.tlbar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tls {
+  position: absolute;
+  top: 50%;
+  height: 14px;
+  transform: translateY(-50%);
+  box-sizing: border-box;
+  border: 1px solid var(--bg); /* a thin gap between parts */
+  border-radius: var(--radius-sm);
+  background: var(--c, var(--routine-blue));
+  transition: height var(--duration-base);
+}
+.tls.prep {
+  background: color-mix(in srgb, var(--step-prep) 70%, var(--bg));
+}
+.tls.rest {
+  background: color-mix(in srgb, var(--step-rest) 60%, var(--bg));
+}
+.tls.round {
+  background: color-mix(in srgb, var(--step-rest) 35%, var(--bg));
+}
+/* no fixed length (a wait for a tap, reps counted by tapping): a short striped piece */
+.tls.open,
+.tls.wait {
+  background: repeating-linear-gradient(135deg, var(--c, var(--text-muted)) 0 3px, transparent 3px 6px);
+}
+.tls.same {
+  height: 22px;
+}
+.tls.on {
+  height: 32px;
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 3px var(--text);
+}
+.tlcap {
+  margin: 0;
+  min-height: 1.4em;
+  font-size: var(--fs-sm);
+}
+.ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.olrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2);
+  text-align: left;
+  background: none;
+  border-color: transparent;
+  color: var(--text);
+  transition: background var(--duration-base);
+}
+.olrow .grow {
+  display: flex;
+  flex-direction: column;
+}
+.olrow b {
+  font-weight: 600;
+}
+.olrow.prep {
+  min-height: var(--size-target);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.olrow.lit,
+.ol .sc.lit {
+  background: var(--surface);
+  border-color: var(--border-control);
+}
+.olic {
+  display: flex;
+  flex: none;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.tnum {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.olrounds {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.olrounds h3 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-lg);
+}
+.olrounds button {
+  width: var(--size-target);
+  padding: 0;
+}
+.olrest {
+  padding-left: calc(20px + var(--space-3) + var(--space-2));
+}
+.ol .sc {
+  min-height: var(--size-target);
+  cursor: pointer;
+}
+/* + between two steps: looks small, takes taps across the whole gap */
+.olins {
+  position: relative;
+  align-self: center;
+  width: 28px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: none;
+  border: 1px dashed var(--border-control);
+  color: var(--accent-text);
+}
+.olins::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+.olend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+.olthen {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.olend label {
+  margin: 0;
+}
+.olend select {
+  width: auto;
+}
+.e2sec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.e2sec input {
+  width: 96px;
+}
+/* the sheet: from the bottom on a phone, over the dimmed outline */
+dialog.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 640px;
+  max-height: 90vh;
+  margin: auto auto 0;
+  padding: var(--space-2) var(--space-4) var(--space-6);
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  overflow-y: auto;
+}
+dialog.sheet::backdrop {
+  background: var(--scrim);
+}
+.shhead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 var(--space-3);
+}
+.shhead h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-xl);
+}
+.shhead .go {
+  padding: 0 var(--space-4);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  background: none;
+  font-weight: 600;
+}
+dialog.sheet .card.block {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+dialog.sheet > p {
+  margin: var(--space-2) 0 var(--space-3);
+}
+.addk {
+  display: grid;
+  gap: var(--space-2);
+}
+.addk button {
+  justify-content: flex-start;
+  gap: var(--space-3);
+}
+/* reduce motion: the picked timeline part grows at once */
+@media (prefers-reduced-motion: reduce) {
+  .tls,
+  .olrow {
+    transition: none;
+  }
+}
 /* small utilities for styles that repeat in the HTML templates. They stand in for inline styles, so like those they win
    over the component rules (!important) */
 .text {

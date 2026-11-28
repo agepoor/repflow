@@ -30,7 +30,8 @@ function openSettings() {
   setTimeout(vdShow);
   devForm.innerHTML = `<div class="span-all"><label>Volume</label>${volCtl('inline')}</div>
   <div class="tg"><label class="chk"><input type="checkbox" ${S.vibrate ? 'checked' : ''} ${does('change:setOptChk', 'vibrate')}> Vibrate (Android)</label>
-  <label class="chk"><input type="checkbox" ${S.wake ? 'checked' : ''} ${does('change:setOptChk', 'wake')}> Keep screen on</label></div>`;
+  <label class="chk"><input type="checkbox" ${S.wake ? 'checked' : ''} ${does('change:setOptChk', 'wake')}> Keep screen on</label>
+  <label class="chk"><input type="checkbox" ${S.newEd ? 'checked' : ''} ${does('change:setOptChk', 'newEd')}> Try the new editor</label></div>`;
   setForm.innerHTML = sndForm(S, 'S');
   volShow();
   renderParts();
