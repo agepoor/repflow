@@ -48,7 +48,7 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
   await addStep(page, 'Reps / counts');
   await page.getByRole('button', { name: 'One round more' }).click();
   await page.getByRole('button', { name: 'One round more' }).click();
-  await expect(page.locator('#e2Rounds')).toHaveText('3 rounds');
+  await expect(page.locator('#e2Rounds')).toHaveText('3');
   // Get ready 0:10, then 3 × (Work 0:30 + Burpees 10 × 12 at 1 s), rest between rounds 1:00 twice
   await expect(page.locator('#e2Tot')).toHaveText(
     `≈ ${Math.floor((10 + 3 * 150 + 120) / 60)}:${String((10 + 3 * 150 + 120) % 60).padStart(2, '0')}`,
@@ -70,7 +70,7 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await page.locator('#e2List .olrow:not(.prep)').first().click();
   await sheet(page).getByLabel('Rest after').fill('0:15');
   await sheet(page).locator('.shhead .go').click();
-  const chip = page.locator('#e2List .sc.rest');
+  const chip = page.locator('#e2List .olr:not(.none)').first();
   await expect(chip).toHaveText('Rest 0:15');
   const before = await page.locator('#e2Tot').textContent();
   await chip.click();
@@ -115,8 +115,8 @@ test('a routine edited in the new editor opens the same in the old one, and the 
   await page.locator('#edit').getByTitle('Back').click();
   await setNewEditor(page, true);
   await page.locator('#list button.info', { hasText: 'Both ways' }).click();
-  await expect(page.locator('#e2List .olrow:not(.prep)')).toHaveCount(1);
-  await expect(page.locator('#e2List .sc.rest')).toHaveText('Rest 0:30');
+  await expect(page.locator('#e2List .olrow:not(.prep):not(.olrb)')).toHaveCount(1);
+  await expect(page.locator('#e2List .olrb')).toContainText('0:30');
   // More settings: the routine settings, and back to the workout
   await page.getByRole('button', { name: /More settings/ }).click();
   await expect(page.locator('#e2SetT')).toBeFocused();

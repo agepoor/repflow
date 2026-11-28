@@ -2336,9 +2336,95 @@ pre.report {
   font-size: var(--fs-sm);
 }
 .olrow.lit,
-.ol .sc.lit {
-  background: var(--surface);
+.ol .lit {
+  background: var(--surface-raised);
   border-color: var(--border-control);
+}
+/* Get ready and the rounds: two rows above the steps, lined up with them */
+.olhead {
+  display: flex;
+  flex-direction: column;
+}
+.olrounds {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: var(--space-2);
+}
+.olrounds h3 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-lg);
+}
+/* − number +: the same stepper wherever a count changes */
+.stepper {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+}
+.stepper button {
+  width: var(--size-target);
+  padding: 0;
+  border: none;
+}
+.stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* the steps, in one card: a row per step, and between steps one strip of the same height for its rest and + */
+.olcard {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.olcard .olrow {
+  margin: 0;
+}
+.olrb {
+  min-height: var(--size-target);
+  color: var(--step-rest-text);
+}
+.olrb .olic {
+  color: var(--step-rest-text);
+}
+.olgap {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-target);
+  /* the rest lines up with the step names: row padding, icon and gap */
+  padding-left: calc(var(--space-2) + 20px + var(--space-3) - var(--space-2));
+}
+.olgap:last-child .oladd {
+  /* after the last step: Add step below the card does the same */
+  visibility: hidden;
+}
+.olr {
+  min-height: var(--size-target);
+  padding: 0 var(--space-2);
+  background: none;
+  border-color: transparent;
+  font-size: var(--fs-sm);
+  color: var(--step-rest-text);
+}
+.olr.none {
+  color: var(--text-muted);
+}
+.oladd {
+  flex: none;
+  width: var(--size-target);
+  padding: 0;
+  color: var(--accent-text);
+}
+.olempty {
+  margin: var(--space-3) var(--space-2);
 }
 .olic {
   display: flex;
@@ -2352,60 +2438,11 @@ pre.report {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.olrounds {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border);
-}
-.olrounds h3 {
-  flex: 1;
-  margin: 0;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--fs-lg);
-}
-.olrounds button {
-  width: var(--size-target);
-  padding: 0;
-}
-.olrest {
-  padding-left: calc(20px + var(--space-3) + var(--space-2));
-}
-.ol .sc {
-  min-height: var(--size-target);
-  cursor: pointer;
-}
-/* + between two steps: looks small, takes taps across the whole gap */
-.olins {
-  position: relative;
-  align-self: center;
-  width: 28px;
-  height: 20px;
-  min-height: 0;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-pill);
-  background: none;
-  border: 1px dashed var(--border-control);
-  color: var(--accent-text);
-}
-.olins::after {
-  content: '';
-  position: absolute;
-  inset: -12px -8px;
-}
 .olend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-1);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--border);
 }
 .olthen {
   display: inline-flex;
@@ -2415,8 +2452,12 @@ pre.report {
 .olend label {
   margin: 0;
 }
+.olthen {
+  padding-left: var(--space-2); /* in line with the rest above it when it wraps */
+}
 .olend select {
   width: auto;
+  min-width: 0;
 }
 .e2sec {
   display: flex;
