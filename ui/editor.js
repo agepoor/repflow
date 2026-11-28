@@ -8,6 +8,7 @@ import {
   inRound,
   logMode,
   CV,
+  isNewer,
   mig,
   norm,
   seqSteps,
@@ -18,7 +19,7 @@ import { build, callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/s
 import { durStepSize, durWords, fmt, fmtDur, mmss, parseDur } from '../core/time.js';
 import { rk, vSlow } from '../core/voice.js';
 import { openWeek } from './week.js';
-import { COLORS, esc, info, svgi, toneColor } from './html.js';
+import { COLORS, NEWER, esc, info, svgi, toast, toneColor } from './html.js';
 import { boxRate, startRun } from './runner.js';
 import {
   SAYB,
@@ -45,14 +46,14 @@ import { ROUTING, partTxt, partsOn, renderList, show } from './views.js';
 let autoT = null;
 const editOn = () => document.getElementById('edit').classList.contains('on');
 function queueAutosave() {
-  if (!cur || !editOn()) return;
+  if (!cur || !editOn() || isNewer(cur)) return;
   clearTimeout(autoT);
   autoT = setTimeout(autosave, 600);
 }
 function autosave() {
   clearTimeout(autoT);
   autoT = null;
-  if (!cur || !editOn()) return;
+  if (!cur || !editOn() || isNewer(cur)) return;
   readHead();
   const c = JSON.parse(JSON.stringify(cur));
   delete c._new;
@@ -123,6 +124,7 @@ function dur(id, k, v, lbl, min = 0) {
   return `<div><label for="${id}-${k}">${lbl} <span class="dh"></span></label><div class="durw"><input id="${id}-${k}" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="${min}" data-v="${v}" value="${fmtDur(v)}" ${does('input:durInB blur:durOut', id, k)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>`;
 }
 function toggleArchiveCur() {
+  if (isNewer(cur)) return toast(NEWER);
   readHead();
   if (cur.archived) delete cur.archived;
   else cur.archived = true;
@@ -255,6 +257,9 @@ function pickIcon(n) {
 }
 function fillEditor() {
   cur = norm(mig(cur));
+  // from a newer version of the app: shown, not edited (both editors)
+  edit.classList.toggle('ro', isNewer(cur));
+  if (isNewer(cur)) return renderRO();
   renderIconPick();
   eName.value = cur.name;
   eRounds.value = cur.rounds;
@@ -275,6 +280,15 @@ function fillEditor() {
   renderSnd();
   edMode();
   renderBlocks();
+}
+/* a routine from a newer version, read-only: its name, its steps by name, and how to get the app that can change it */
+function renderRO() {
+  edRO.innerHTML = `<h3 class="m-0">${esc(cur.name || 'Routine')}</h3><p>${NEWER}</p><ul>${(Array.isArray(cur.blocks)
+    ? cur.blocks
+    : []
+  )
+    .map((b) => `<li>${esc((b && b.name) || 'Step')}</li>`)
+    .join('')}</ul>`;
 }
 function num(id, k, v, lbl, step = 1, min = 0) {
   return `<div><label for="${id}-${k}">${lbl}</label><input id="${id}-${k}" type="number" step="${step}" min="${min}" value="${v}" ${does('input:setBN', id, k)}></div>`;
@@ -636,6 +650,13 @@ function summary() {
 function saveRoutine(start) {
   clearTimeout(autoT);
   autoT = null;
+  // a routine from a newer version: read-only, so leaving writes nothing, and it can't start here
+  if (isNewer(cur)) {
+    if (start) return toast(NEWER);
+    if (EDBACK === 'week' && !ROUTING) openWeek();
+    else show('lib');
+    return;
+  }
   readHead();
   delete cur._new;
   putR(cur);

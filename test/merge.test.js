@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changed, docOf, itemsOf, merge, newer, norm, print, runWins } from '../core/merge.js';
+import { CV } from '../core/routine.js';
 
 const NOW = new Date(2026, 10, 19, 12, 0).getTime();
 beforeEach(() => vi.useFakeTimers({ now: NOW }));
@@ -289,5 +290,26 @@ describe('runWins: a write of the running workout only replaces a version its de
   });
   it('nothing to write', () => {
     expect(runWins(run('pc', 1), null, 0)).toBe(false);
+  });
+});
+
+describe('a routine from a newer version of the app (issue 155)', () => {
+  it('comes through a merge exactly as the account has it, so this device never uploads it again', () => {
+    const later = {
+      id: 'n1',
+      name: 'Later',
+      cv: CV + 1,
+      rounds: 2,
+      rest: 0,
+      prep: 0,
+      upd: 5,
+      blocks: [{ id: 'b', type: 'sets' }],
+    };
+    const account = itemsOf({ routines: [later] });
+    const synced = { 'r/n1': print(account['r/n1']) };
+    const local = { routines: [{ id: 'mine', name: 'Mine', cv: CV, rounds: 1, rest: 0, prep: 0, upd: 3, blocks: [] }] };
+    const m = merge(local, docOf(account), ['n1']);
+    expect(m.routines.find((r) => r.id === 'n1')).toEqual(later);
+    expect(changed(itemsOf(m), synced)).not.toContain('r/n1');
   });
 });

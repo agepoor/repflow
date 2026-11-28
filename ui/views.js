@@ -1,6 +1,6 @@
 /* Home screen, routing between views, parts of the day (Settings) and drag to reorder. */
 import { does } from './actions.js';
-import { iconKey } from '../core/routine.js';
+import { iconKey, isNewer } from '../core/routine.js';
 import {
   DN,
   PARTS,
@@ -20,7 +20,7 @@ import { dk, fmt, hhmm } from '../core/time.js';
 import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
 import { openHist, updHistBtn } from './history.js';
 import { openWeek, renderWeek } from './week.js';
-import { COLORS, esc, nsTag, svgi, tint } from './html.js';
+import { COLORS, NEWER, esc, nsTag, svgi, tint, toast } from './html.js';
 import { MINI, X, liveCard, liveIn, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings } from './settings.js';
 import { buzz } from './sound.js';
@@ -86,7 +86,7 @@ function show(v) {
   }
 }
 function saveDraft() {
-  if (cur && document.getElementById('edit').classList.contains('on')) {
+  if (cur && !isNewer(cur) && document.getElementById('edit').classList.contains('on')) {
     if (autoT) autosave();
     try {
       readHead();
@@ -324,6 +324,7 @@ function toggleArch() {
 function skipToday(id, on) {
   const r = R.find((r) => r.id === id);
   if (!r) return;
+  if (isNewer(r)) return toast(NEWER);
   setDay(r, 'skip', on);
   persist();
   renderList();
@@ -333,6 +334,7 @@ const scrollMotion = () => (matchMedia('(prefers-reduced-motion: reduce)').match
 function addToday(id, on) {
   const r = R.find((r) => r.id === id);
   if (!r) return;
+  if (isNewer(r)) return toast(NEWER);
   setDay(r, 'add', on);
   persist();
   renderList();
@@ -346,6 +348,7 @@ function addToday(id, on) {
 function setArchived(id, v) {
   const r = R.find((r) => r.id === id);
   if (!r) return;
+  if (isNewer(r)) return toast(NEWER);
   if (v) r.archived = true;
   else delete r.archived;
   persist();
