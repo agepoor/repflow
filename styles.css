@@ -2170,8 +2170,36 @@ pre.report {
 #edit.ed2:not(.more) .e2back {
   display: none;
 }
-#edit.ed2.more .edset {
-  display: block;
+#edit.ed2:not(.more) #e2Set {
+  display: none;
+}
+.e2set h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: var(--fs-xl);
+}
+.e2set .card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+.e2set .card .sech,
+.e2set .card label,
+.e2set .card .mt-3 {
+  margin: 0 !important;
+}
+.e2set :is(#eDaysW, #eWhenW, #eSndW, #eLogW, #eNotesW) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.e2icon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .e2 {
   display: flex;

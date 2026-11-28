@@ -20,7 +20,25 @@ let OPENER = null; // where focus goes back to when the sheet closes
 function edMode() {
   edit.classList.toggle('ed2', newEd());
   edit.classList.remove('more');
+  placeSettings(newEd());
   SEL = -1;
+}
+/* More settings (issue 154) holds the old card's fields for what you set once, moved into its groups while the new
+   editor is on and back when it's off: one field per setting, with its listeners, hints and saving as they are */
+const SLOTS = ['eIconBtn', 'iconGrid', 'eColorPick', 'eDaysW', 'eWhenW', 'eSndW', 'eSndBox', 'eLogW', 'eNotesW'];
+const HOME = new Map(); // where each one sits in the old card: a marker left there
+function placeSettings(on) {
+  for (const id of SLOTS) {
+    const el = document.getElementById(id);
+    if (on) {
+      if (!HOME.has(id)) {
+        const m = document.createComment(id);
+        el.before(m);
+        HOME.set(id, m);
+      }
+      e2Set.querySelector(`[data-slot="${id}"]`).append(el);
+    } else if (HOME.has(id)) HOME.get(id).after(el);
+  }
 }
 
 const ICON = { reps: 'hash', timed: 'timer', seq: 'steps', boxing: 'glove', rest: 'moon' };
@@ -269,7 +287,12 @@ function e2More(on = true) {
   if (on === false) {
     summary();
     e2MoreBtn.focus();
-  } else scrollTo(0, 0);
+  } else {
+    e2Arch.innerHTML = svgi(cur.archived ? 'unarchive' : 'archive', 18) + (cur.archived ? 'Unarchive' : 'Archive');
+    e2Arch.hidden = !!cur._new;
+    scrollTo(0, 0);
+    e2SetT.focus();
+  }
 }
 /* the step sheets' own controls (ui/sheets.js): change the step, draw the sheet again, put focus where it belongs */
 const blk = (id) => cur.blocks.find((x) => x.id === id);

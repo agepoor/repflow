@@ -24,6 +24,8 @@ async function addStep(page, kind) {
   await expect(sheet(page).locator('#edSheetT')).toHaveText(kind);
   await sheet(page).locator('.shhead .go').click();
   await expect(sheet(page)).not.toBeVisible();
+  // focus is back on Add step once the sheet has closed
+  await expect(edit(page).getByRole('button', { name: 'Add step' })).toBeFocused();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -117,7 +119,8 @@ test('a routine edited in the new editor opens the same in the old one, and the 
   await expect(page.locator('#e2List .sc.rest')).toHaveText('Rest 0:30');
   // More settings: the routine settings, and back to the workout
   await page.getByRole('button', { name: /More settings/ }).click();
-  await expect(page.locator('#eName')).toBeVisible();
+  await expect(page.locator('#e2SetT')).toBeFocused();
+  await expect(page.locator('#e2Set').getByLabel('Logging')).toBeVisible();
   await page.getByRole('button', { name: 'Workout' }).click();
   await expect(page.locator('#edNew')).toBeVisible();
   await expect(page.locator('#e2MoreBtn')).toBeFocused();
@@ -164,6 +167,8 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
   await expect(sheet(page).locator('#shSum')).toContainText('round 1 only');
   await sheet(page).locator('.shhead .go').click();
   await expect(page.locator('#e2List .olrow', { hasText: 'Warm-up' })).toContainText('round 1 only');
+  // focus is back on the row once the sheet has closed (the dialog's close event comes a moment after Done)
+  await expect(page.locator('#e2List .olrow', { hasText: 'Warm-up' })).toBeFocused();
   // the timeline shows it once: round 1 has the warm-up, round 2 doesn't
   await page.locator('#e2Tl').focus();
   await page.keyboard.press('End');
@@ -232,4 +237,35 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   expect(timed).toMatchObject({ work: 45, cue: 'Elbows under shoulders', lastOnly: true });
   expect(seq.steps).toBe('Ready @tap\nArm circles\nStep two @tap\nHold @10\nJumping jacks');
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
+});
+
+test('task 5: days, part of day, colour, icon, sound, tracking and notes are in More settings, and saved', async ({
+  page,
+}) => {
+  await setNewEditor(page, true);
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Task five');
+  await addStep(page, 'Timed');
+  await page.getByRole('button', { name: /More settings/ }).click();
+  const more = page.locator('#e2Set');
+  await more.getByTitle('Mon').click();
+  await more.getByTitle('Thu').click();
+  await more.getByRole('button', { name: 'Evening' }).click();
+  await more.getByRole('radio', { name: 'blue' }).click();
+  await more.getByRole('button', { name: 'Icon' }).click();
+  await more.locator('#iconGrid button').nth(4).click();
+  await more.getByLabel('Logging').selectOption('log');
+  await more.getByLabel('Notes').fill('Hands up');
+  await more.getByLabel('Sound & voice').selectOption('own');
+  await expect(page.locator('#eSndBox')).toBeVisible();
+  await page.getByRole('button', { name: 'Workout' }).click();
+  await page.locator('#edit').getByTitle('Back').click();
+  const r = await stored(page, 'Task five');
+  expect(r).toMatchObject({ days: [1, 4], when: 'pm', color: 'blue', icon: 'glove', streak: false, notes: 'Hands up' });
+  expect(r.snd).toBeTruthy();
+  // switched off again, the old editor has every one of them back in its card
+  await setNewEditor(page, false);
+  await page.locator('#list button.info', { hasText: 'Task five' }).click();
+  await expect(page.locator('#edit .edset #eDays')).toBeVisible();
+  await expect(page.locator('#edit .edset #eNotes')).toHaveValue('Hands up');
 });

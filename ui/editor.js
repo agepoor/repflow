@@ -214,6 +214,29 @@ function toggleDay(x) {
   renderDays();
   queueAutosave();
 }
+// what each routine icon shows, for a screen reader
+const ICON_NAMES = {
+  activity: 'Pulse',
+  wind: 'Wind',
+  zap: 'Lightning',
+  flame: 'Flame',
+  glove: 'Boxing glove',
+  dumbbell: 'Dumbbell',
+  timer: 'Stopwatch',
+  heart: 'Heart',
+  target: 'Target',
+  trending: 'Rising line',
+  mountain: 'Mountain',
+  repeat: 'Repeat',
+  star: 'Star',
+  basketball: 'Basketball',
+  soccer: 'Football',
+  volleyball: 'Volleyball',
+  tennis: 'Tennis ball',
+  medball: 'Medicine ball',
+  juggle: 'Juggling balls',
+  bounce: 'Bouncing ball',
+};
 function renderIconPick() {
   queueAutosave();
   const k = iconKey(cur),
@@ -222,7 +245,7 @@ function renderIconPick() {
   eIconBtn.style.color = c;
   iconGrid.innerHTML = ROUTINE_ICONS.map(
     (n) =>
-      `<button class="${n === k ? 'on' : ''}" style="${n === k ? `color:${c};border-color:${c}` : ''}" ${does('click:pickIcon', n)}>${svgi(n, 22)}</button>`,
+      `<button class="${n === k ? 'on' : ''}" aria-label="${ICON_NAMES[n] || n}" aria-pressed="${n === k}" style="${n === k ? `color:${c};border-color:${c}` : ''}" ${does('click:pickIcon', n)}>${svgi(n, 22)}</button>`,
   ).join('');
 }
 function pickIcon(n) {
