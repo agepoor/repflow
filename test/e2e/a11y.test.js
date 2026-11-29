@@ -102,14 +102,14 @@ async function everyScreen(page, check) {
     const chip = sh.locator('.chips .chip:not(.add), .seqrow .chip').first();
     if (await chip.count()) await chip.click();
     await check(page, '#edSheet');
-    await sh.locator('.shhead .go').click();
+    await sh.locator('.shhead .shclose').click();
   }
   await page.locator('#e2List .olrow.prep').click();
   await check(page, '#edSheet');
-  await page.locator('#edSheet .shhead .go').click();
+  await page.locator('#edSheet .shhead .shclose').click();
   await page.locator('#edit').getByRole('button', { name: 'Add step' }).click();
   await check(page, '#edSheet');
-  await page.locator('#edSheet .shhead .go').click();
+  await page.locator('#edSheet .shhead .shclose').click();
   // More settings, with the icons open
   await page.getByRole('button', { name: /More settings/ }).click();
   await page.locator('#eIconBtn').click();

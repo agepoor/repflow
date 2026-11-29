@@ -113,7 +113,7 @@ function seqText(L) {
 function stepSheet(b) {
   const i = cur.blocks.indexOf(b),
     [ic, kind, col] = BT[b.type];
-  const head = `<div class="shhead"><h2 id="edSheetT" class="sr">${esc(kind)}</h2><span class="olic" style="color:${COLORS[col]}">${ic}</span><input id="${b.id}-name" class="shname" aria-label="Step name" value="${esc(b.name)}" ${does('input:setBV', b.id, 'name')}><button class="go" ${does('click:edSheetClose')}>Done</button></div><p class="shsum" id="shSum">${sumLine(b)}</p>`;
+  const head = `<div class="shhead"><h2 id="edSheetT" class="sr">${esc(kind)}</h2><span class="olic" style="color:${COLORS[col]}">${ic}</span><input id="${b.id}-name" class="shname" aria-label="Step name" value="${esc(b.name)}" ${does('input:setBV', b.id, 'name')}><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div><p class="shsum" id="shSum">${sumLine(b)}</p>`;
   const rest = b.type !== 'rest' ? dur(b.id, 'restAfter', b.restAfter, 'Rest after') : '';
   const rsec = `Routine (${cur.sec || 1} s)`;
   let body = '';
