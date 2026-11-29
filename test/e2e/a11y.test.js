@@ -351,6 +351,62 @@ test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
     expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
   }));
 
+// The new editor's outline from top to bottom, each gap by what the two things are to each other (issue 169): sections
+// 24, Get ready and the rounds 20 (two groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end
+// and Add step 12 below them
+test("the new editor's outline is spaced by what things are to each other", async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    localStorage.setItem('rf2_set', JSON.stringify({ newEd: true }));
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([
+        {
+          id: 'sp',
+          name: 'Spacing',
+          cv: 3,
+          rounds: 2,
+          rest: 30,
+          prep: 10,
+          blocks: [
+            { id: 'a', type: 'timed', name: 'A', work: 30 },
+            { id: 'b', type: 'timed', name: 'B', work: 30, restAfter: 10 },
+            { id: 'c', type: 'timed', name: 'C', work: 30 },
+          ],
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.locator('#list button.info', { hasText: 'Spacing' }).click();
+  const gaps = await page.evaluate(() => {
+    const q = (s) => document.querySelector(s).getBoundingClientRect();
+    const tiles = [...document.querySelectorAll('#e2List .olcard .olrow')].map((e) => e.getBoundingClientRect());
+    const gap = (a, b) => Math.round(b.top - a.bottom);
+    const addRow = document.querySelector('#e2List .olgroup > .row').getBoundingClientRect();
+    return {
+      'name → timeline': gap(q('#edNew .e2top'), q('#edNew .tl')),
+      'timeline → Get ready': gap(q('#edNew .tl'), q('#e2List .olrow.prep')),
+      'Get ready → Rounds': gap(q('#e2List .olrow.prep'), q('#e2List .olrounds')),
+      'Rounds → first step': gap(q('#e2List .olrounds'), tiles[0]),
+      'step → step': gap(tiles[0], tiles[1]),
+      'last step → round end': gap(tiles[tiles.length - 1], q('#e2List .olend')),
+      'round end → Add step': gap(q('#e2List .olend'), addRow),
+      'Add step → count length': gap(addRow, q('#edNew .e2sec')),
+    };
+  });
+  expect(gaps).toEqual({
+    'name → timeline': 24,
+    'timeline → Get ready': 24,
+    'Get ready → Rounds': 20,
+    'Rounds → first step': 8,
+    'step → step': 8,
+    'last step → round end': 12,
+    'round end → Add step': 12,
+    'Add step → count length': 24,
+  });
+});
+
 test('Settings: every card spaces its parts with one rule', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();

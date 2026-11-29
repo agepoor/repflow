@@ -65,9 +65,13 @@ function renderOutline() {
   if (document.activeElement !== e2Sec) e2Sec.value = cur.sec || 1;
   renderTimeline();
   const n = Math.max(1, cur.rounds | 0);
+  // spaced by what things are to each other (design/README.md): Get ready, then the rounds as one group: their heading
+  // 8px above the steps, the round's end and Add step 12px below them
   const rows = [
-    `<div class="olhead"><button class="olrow prep" data-k="prep" ${does('click:edSheet', 'prep')}><span class="olic">${svgi('timer', 18)}</span><span class="grow">Get ready</span><span class="tnum">${mmss(cur.prep)}</span></button><div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div></div>`,
+    `<button class="olrow prep" data-k="prep" ${does('click:edSheet', 'prep')}><span class="olic">${svgi('timer', 18)}</span><span class="grow">Get ready</span><span class="tnum">${mmss(cur.prep)}</span></button>`,
   ];
+  const head = `<div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div>`;
+  const group = [];
   // each step a tile edged in its timeline colour; a rest only where there is one, small, between two tiles
   const list = [];
   if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one below.</p>');
@@ -85,9 +89,9 @@ function renderOutline() {
         `<button class="olr" data-k="a:${b.id}" aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}" ${does('click:edSheet', 'after', b.id)}>${svgi('moon', 14)}Rest ${mmss(b.restAfter)}</button>`,
       );
   });
-  rows.push(`<div class="olcard">${list.join('')}</div>`);
+  group.push(`<div class="olset">${head}<div class="olcard">${list.join('')}</div></div>`);
   if (n > 1)
-    rows.push(
+    group.push(
       `<div class="olend"><button class="olr" data-k="round" ${does('click:edSheet', 'round')}>${svgi('moon', 14)}Rest between rounds ${mmss(cur.rest)}</button><span class="olthen"><label for="e2Hold">then</label><select id="e2Hold" ${does('change:e2Copy', 'eHold')}>${[
         ['', 'go on'],
         ['rounds', 'wait for a tap'],
@@ -96,6 +100,10 @@ function renderOutline() {
         .map(([v, l]) => `<option value="${v}" ${(cur.hold || '') === v ? 'selected' : ''}>${l}</option>`)
         .join('')}</select></span></div>`,
     );
+  group.push(
+    `<div class="row"><button class="ib" data-k="add" ${does('click:edSheet', 'add')}>${svgi('plus', 18)}Add step</button></div>`,
+  );
+  rows.push(`<div class="olgroup">${group.join('')}</div>`);
   e2List.innerHTML = rows.join('');
   light();
   // the open step's summary line follows its changes
@@ -111,7 +119,8 @@ function renderTimeline() {
   const t = tlTotal(PARTS),
     n = Math.max(1, cur.rounds | 0);
   e2Tot.textContent = `≈ ${mmss(t.time)}${t.taps ? ` + ${t.taps} tap${t.taps > 1 ? 's' : ''}` : ''}`;
-  e2Shape.textContent = `${n} round${n !== 1 ? 's' : ''} · ${cur.blocks.filter((b) => b.type !== 'rest').length} steps`;
+  const steps = cur.blocks.filter((b) => b.type !== 'rest').length;
+  e2Shape.textContent = `${n} round${n !== 1 ? 's' : ''} · ${steps} step${steps !== 1 ? 's' : ''}`;
   const unit = Math.max(t.time / 40, 1),
     len = (p) => (p.dur == null ? unit : p.dur),
     all = PARTS.reduce((a, p) => a + len(p), 0) || 1;
