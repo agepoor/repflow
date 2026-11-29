@@ -41,6 +41,8 @@ function placeSettings(on) {
   }
 }
 
+// what happens after each round (the routine's Continue setting), as said under Rest between rounds
+const HOLD = { '': 'Go on', rounds: 'Wait for a tap', blocks: 'Tap before every step' };
 const ICON = { reps: 'hash', timed: 'timer', seq: 'steps', boxing: 'glove', rest: 'moon' };
 const time = (s) => (s == null ? 'tap' : mmss(s));
 const runs = (b) => (b.firstOnly ? ' · round 1 only' : b.lastOnly ? ' · last round only' : '');
@@ -92,16 +94,11 @@ function renderOutline() {
   group.push(`<div class="olset">${head}<div class="olcard">${list.join('')}</div></div>`);
   if (n > 1)
     group.push(
-      `<div class="olend"><button class="olr" data-k="round" ${does('click:edSheet', 'round')}>${svgi('moon', 14)}Rest between rounds ${mmss(cur.rest)}</button><span class="olthen"><label for="e2Hold">then</label><select id="e2Hold" ${does('change:e2Copy', 'eHold')}>${[
-        ['', 'go on'],
-        ['rounds', 'wait for a tap'],
-        ['blocks', 'tap before every step'],
-      ]
-        .map(([v, l]) => `<option value="${v}" ${(cur.hold || '') === v ? 'selected' : ''}>${l}</option>`)
-        .join('')}</select></span></div>`,
+      `<button class="olrow olrend" data-k="round" ${does('click:edSheet', 'round')}><span class="olic">${svgi('moon', 18)}</span><span class="grow">Rest between rounds<span class="fs-sm">then ${HOLD[cur.hold || ''].toLowerCase()}</span></span><span class="tnum">${mmss(cur.rest)}</span></button>`,
     );
+  // the list ends in the same shape as its steps: a dashed tile to add one
   group.push(
-    `<div class="row"><button class="ib" data-k="add" ${does('click:edSheet', 'add')}>${svgi('plus', 18)}Add step</button></div>`,
+    `<button class="olrow oladdtile" data-k="add" ${does('click:edSheet', 'add')}><span class="olic">${svgi('plus', 18)}</span><span class="grow">Add step</span></button>`,
   );
   rows.push(`<div class="olgroup">${group.join('')}</div>`);
   e2List.innerHTML = rows.join('');
@@ -211,7 +208,18 @@ function sheetHtml(s) {
         : ['Rest between rounds', eRest, 'After every round but the last.'];
     return (
       head(title) +
-      `<div><label for="e2Dur">${title} <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div><p class="muted fs-sm">${note}</p>`
+      `<div class="shbody"><div><label for="e2Dur">Length <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div><p class="muted fs-sm m-0 mt-1">${note}</p></div>${
+        s.kind === 'round'
+          ? `<div><span class="lbl2" id="e2HoldL">Then</span><div class="seg seg3" role="radiogroup" aria-labelledby="e2HoldL">${Object.entries(
+              HOLD,
+            )
+              .map(
+                ([v, l]) =>
+                  `<button type="button" role="radio" id="e2hold-${v || 'go'}" aria-checked="${(cur.hold || '') === v}" class="${(cur.hold || '') === v ? 'on' : ''}" ${does('click:e2HoldSet', v)}>${l}</button>`,
+              )
+              .join('')}</div></div>`
+          : ''
+      }</div>`
     );
   }
   if (s.kind === 'add')
@@ -286,6 +294,13 @@ function e2Rounds(d) {
   // focus stays on the button used, or on + when − can't go lower
   const [minus, plus] = e2List.querySelectorAll('.olrounds button');
   (d < 0 && !minus.disabled ? minus : plus).focus();
+}
+// what happens after each round, from the Rest between rounds sheet: the choice keeps focus as the sheet is drawn again
+function e2HoldSet(v) {
+  copyTo('eHold', v);
+  refreshSheet();
+  const f = document.getElementById('e2hold-' + (v || 'go'));
+  if (f) f.focus();
 }
 function e2Add(t, at) {
   const id = addBlock(t, at == null ? undefined : at);
@@ -424,4 +439,5 @@ export {
   e2Rounds,
   e2Add,
   e2More,
+  e2HoldSet,
 };

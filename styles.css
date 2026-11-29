@@ -2511,38 +2511,39 @@ pre.report {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.olend {
-  display: flex;
+/* the round's end and Add step close the list in the same shape as its steps: dashed tiles, the round's end in the
+   rest colour (its rest and what happens next), Add step in the accent colour */
+.olcard ~ .olrend,
+.olrend {
+  min-height: var(--size-target);
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed color-mix(in srgb, var(--step-rest) 50%, transparent);
+  border-radius: var(--radius-md);
+  color: var(--step-rest-text);
+  font-size: var(--fs-sm);
+}
+.olrend .grow {
+  flex-direction: row;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+  column-gap: var(--space-2);
 }
-.olthen {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
+.olrend .grow .fs-sm {
+  color: var(--text-muted);
 }
-.olend .olr {
-  margin: 0;
+.olrend.lit {
+  border-style: solid;
+  border-color: var(--step-rest);
 }
-.olend label {
-  margin: 0;
+.oladdtile {
+  min-height: var(--size-target);
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed var(--border-control);
+  border-radius: var(--radius-md);
+  color: var(--accent-text);
+  font-weight: 600;
 }
-.olthen {
-  padding-left: var(--space-2); /* in line with the rest above it when it wraps */
-}
-.olend select {
-  width: auto;
-  min-width: 0;
-}
-.e2sec {
-  display: flex;
-  flex-direction: column;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-.e2sec input {
-  width: 96px;
+.oladdtile:hover {
+  border-color: var(--accent);
 }
 /* the sheet: from the bottom on a phone, over the dimmed outline */
 dialog.sheet {
@@ -2561,6 +2562,18 @@ dialog.sheet {
 }
 dialog.sheet::backdrop {
   background: var(--scrim);
+}
+/* wider than a phone: a dialog in the middle of the screen, rounded all round, instead of a sheet hanging off the
+   bottom edge (a side panel on wide screens comes with #156) */
+@media (min-width: 40em) {
+  dialog.sheet {
+    max-width: 560px;
+    max-height: 85vh;
+    margin: auto;
+    border-bottom: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding-bottom: var(--space-4);
+  }
 }
 .shhead {
   display: flex;
@@ -2821,6 +2834,9 @@ dialog.sheet > p {
 }
 .m-0 {
   margin: 0 !important;
+}
+.mt-1 {
+  margin-top: var(--space-1) !important;
 }
 .mt-3 {
   margin-top: var(--space-3) !important;

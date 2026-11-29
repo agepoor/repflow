@@ -95,7 +95,7 @@ async function everyScreen(page, check) {
   await page.locator('#e2Tl').click();
   await check(page, '#edit');
   // a sheet of each kind of step, with its folded parts and a chip or a move's time choices open
-  for (const row of await page.locator('#e2List .olrow:not(.prep)').all()) {
+  for (const row of await page.locator('#e2List .olcard .olrow').all()) {
     await row.click();
     const sh = page.locator('#edSheet');
     for (const d of await sh.locator('details').all()) await d.locator('summary').click();
@@ -383,16 +383,15 @@ test("the new editor's outline is spaced by what things are to each other", asyn
     const q = (s) => document.querySelector(s).getBoundingClientRect();
     const tiles = [...document.querySelectorAll('#e2List .olcard .olrow')].map((e) => e.getBoundingClientRect());
     const gap = (a, b) => Math.round(b.top - a.bottom);
-    const addRow = document.querySelector('#e2List .olgroup > .row').getBoundingClientRect();
+    const addRow = q('#e2List .oladdtile');
     return {
       'name → timeline': gap(q('#edNew .e2top'), q('#edNew .tl')),
       'timeline → Get ready': gap(q('#edNew .tl'), q('#e2List .olrow.prep')),
       'Get ready → Rounds': gap(q('#e2List .olrow.prep'), q('#e2List .olrounds')),
       'Rounds → first step': gap(q('#e2List .olrounds'), tiles[0]),
       'step → step': gap(tiles[0], tiles[1]),
-      'last step → round end': gap(tiles[tiles.length - 1], q('#e2List .olend')),
-      'round end → Add step': gap(q('#e2List .olend'), addRow),
-      'Add step → count length': gap(addRow, q('#edNew .e2sec')),
+      'last step → round end': gap(tiles[tiles.length - 1], q('#e2List .olrend')),
+      'round end → Add step': gap(q('#e2List .olrend'), addRow),
     };
   });
   expect(gaps).toEqual({
@@ -403,7 +402,6 @@ test("the new editor's outline is spaced by what things are to each other", asyn
     'step → step': 8,
     'last step → round end': 12,
     'round end → Add step': 12,
-    'Add step → count length': 24,
   });
 });
 
