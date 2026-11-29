@@ -85,6 +85,9 @@ const COLORS = Object.fromEntries(
 const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
 // a move tone's tag colour: known moves by id, then the free ones in order (design/tokens.json theme.color.tone)
 const toneColor = (i) => `var(--tone-${i < MOVES.length ? MOVES[i] : 'free-' + (i - MOVES.length + 1)})`;
+/* a routine from a newer version of the app (core/routine.js isNewer, issue 155) can't be changed or started here */
+const NEWER =
+  'This routine comes from a newer version of PunchPace. Update the app to change or start it: close it and open it again.';
 function toast(msg, info) {
   let t = document.getElementById('toast');
   if (!t) {
@@ -114,4 +117,4 @@ function info(k, title, body) {
 function nsTag(t, title, s = 13) {
   return `<span class="nst" title="${title}">${svgi('nolog', s)}${t}</span>`;
 }
-export { svgi, COLORS, tint, toneColor, toast, esc, plural, infoToggle, info, nsTag };
+export { svgi, COLORS, tint, toneColor, toast, esc, plural, infoToggle, info, nsTag, NEWER };

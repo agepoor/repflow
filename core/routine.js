@@ -294,6 +294,13 @@ const MIGRATIONS = {
   },
 };
 /**
+ * A routine from a newer version of the app (cv above this app's CV, issue 155): this app may not know all of its
+ * fields, so it leaves it exactly as it is: no repairs, no edits, nothing written back
+ * @param {any} r
+ * @returns {boolean}
+ */
+const isNewer = (r) => !!r && typeof r === 'object' && +r.cv > CV;
+/**
  * @param {any} r a routine as stored, synced or imported, in any older format
  * @returns {any} the same in the current format (cv: CV); anything that isn't an object as it was
  */
@@ -316,7 +323,7 @@ const BDEF = {
  * @returns {Routine}
  */
 function norm(r) {
-  if (!r || typeof r !== 'object') return r;
+  if (!r || typeof r !== 'object' || isNewer(r)) return r;
   const seen = new Set();
   let fixed = false;
   const blocks = (Array.isArray(r.blocks) ? r.blocks : [])
@@ -370,7 +377,7 @@ function canon(list) {
     have = new Set(list.map((r) => r.id));
   return list.map((r) => {
     const pid = P[r.name];
-    if (pid && r.id !== pid && !have.has(pid)) {
+    if (pid && r.id !== pid && !have.has(pid) && !isNewer(r)) {
       have.add(pid);
       return { ...r, id: pid };
     }
@@ -456,6 +463,7 @@ function logMode(r) {
 export {
   ROUTINE_ICONS,
   CV,
+  isNewer,
   iconKey,
   uid,
   PRESETS,

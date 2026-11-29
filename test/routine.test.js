@@ -6,6 +6,7 @@ import {
   bDur,
   canon,
   holdMode,
+  isNewer,
   inRound,
   logMode,
   mig,
@@ -173,6 +174,45 @@ describe('canon: routines from storage or the account', () => {
       { id: 'copy', name: 'Burpee Tabata', rounds: 1, rest: 0, prep: 0, blocks: [] },
     ]);
     expect(list.map((r) => r.id)).toEqual(['p-tabata', 'copy']);
+  });
+});
+
+describe('a routine from a newer version of the app (issue 155)', () => {
+  // as a later app might write it: a higher cv, a block type and fields this version doesn't know
+  const later = () => ({
+    id: 'r1',
+    name: 'Burpee Tabata',
+    cv: CV + 1,
+    rounds: '3',
+    rest: 30,
+    prep: 10,
+    sets: [{ of: ['b1', 'b2'], n: 2 }],
+    blocks: [
+      { id: 'b1', type: 'sets', name: 'Twice' },
+      { id: 'b1', type: 'timed', work: 30, restBefore: 5 },
+    ],
+  });
+
+  it("isNewer: only a cv above this app's", () => {
+    expect(isNewer(later())).toBe(true);
+    expect(isNewer({ cv: CV })).toBe(false);
+    expect(isNewer({})).toBe(false);
+    expect(isNewer(null)).toBe(false);
+    expect(isNewer({ cv: String(CV + 1) })).toBe(true);
+  });
+
+  it('mig, norm and canon leave it exactly as it is: no repairs, no preset id, the same object', () => {
+    const r = later();
+    const copy = JSON.stringify(r);
+    expect(mig(r)).toBe(r);
+    expect(norm(r)).toBe(r);
+    const [c] = canon([r]);
+    expect(c).toBe(r);
+    expect(JSON.stringify(c)).toBe(copy);
+    // the same routine at this app's cv would be repaired: unknown block type, duplicate id, rounds as text
+    const [now] = canon([{ ...later(), cv: CV }]);
+    expect(now.blocks[0].type).toBe('timed');
+    expect(now.id).toBe('p-tabata');
   });
 });
 
