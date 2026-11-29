@@ -264,8 +264,8 @@ test('task 5: days, part of day, colour, icon, sound, tracking and notes are in 
   await more.getByTitle('Thu').click();
   await more.getByRole('button', { name: 'Evening' }).click();
   await more.getByRole('radio', { name: 'blue' }).click();
-  await more.getByRole('button', { name: 'Icon' }).click();
-  await more.locator('#iconGrid button').nth(4).click();
+  // every icon is there to pick, without opening anything first
+  await more.getByRole('group', { name: 'Icon' }).getByRole('button', { name: 'Boxing glove' }).click();
   await more.getByLabel('Logging').selectOption('log');
   await more.getByLabel('Notes').fill('Hands up');
   await more.getByLabel('Sound & voice').selectOption('own');
