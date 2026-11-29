@@ -110,9 +110,8 @@ async function everyScreen(page, check) {
   await page.locator('#edit').getByRole('button', { name: 'Add step' }).click();
   await check(page, '#edSheet');
   await page.locator('#edSheet .shhead .shclose').click();
-  // More settings, with the icons open
+  // More settings, with every icon shown
   await page.getByRole('button', { name: /More settings/ }).click();
-  await page.locator('#eIconBtn').click();
   await check(page, '#edit');
   await page.getByRole('button', { name: 'Workout' }).click();
 

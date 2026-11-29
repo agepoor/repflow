@@ -225,11 +225,12 @@
           </div>
           <div class="card">
             <h3 class="sech">Look</h3>
-            <div class="e2icon">
+            <!-- every icon to choose from, like the colours (the old editor's button that opens them stays unused here) -->
+            <div>
               <span class="lbl2">Icon</span>
-              <div data-slot="eIconBtn"></div>
+              <div data-slot="iconGrid"></div>
             </div>
-            <div data-slot="iconGrid"></div>
+            <div data-slot="eIconBtn" hidden></div>
             <div>
               <span class="lbl2">Colour</span>
               <div data-slot="eColorPick"></div>
@@ -278,7 +279,7 @@
             <button id="eIconBtn" class="iconpick" data-on="click:toggleIconGrid" title="Icon"></button>
             <input id="eName" style="font-size: var(--fs-xl); font-weight: 700" placeholder="Routine name" />
           </div>
-          <div id="iconGrid" class="icongrid" hidden></div>
+          <div id="iconGrid" class="icongrid" role="group" aria-label="Icon" hidden></div>
           <input type="hidden" id="eColor" />
           <div class="swatches" id="eColorPick" role="radiogroup" aria-label="Color"></div>
           <div class="grid hgrid mt-3">
