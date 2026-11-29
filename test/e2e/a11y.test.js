@@ -247,6 +247,84 @@ test.describe('home on a 384px phone screen', () => {
 
 // Settings cards space their parts with one rule (#143, design/README.md): 8px under the heading, 20px (and a line)
 // before a group of its own (.sgrp), 12px between everything else. Every gap that doesn't fit, with the card it's in.
+// Every vertical gap between two stacked boxes on a screen (issue 169, design/README.md): one of the five gaps of the
+// spacing rule, a label 8px above its field, and nothing touching unless a line divides it. Lines of one text and
+// inline content flow with their text and don't count; side-by-side boxes aren't stacked.
+const spacingProblems = (page, scope) =>
+  page.evaluate((scope) => {
+    const OK = [4, 8, 12, 20, 24];
+    const out = [];
+    const TEXT = new Set(['B', 'SPAN', 'SMALL', 'STRONG', 'EM', 'I', 'BR', 'OUTPUT']);
+    const shown = (e) => {
+      const r = e.getBoundingClientRect(),
+        cs = getComputedStyle(e);
+      return (
+        r.height > 0 &&
+        cs.position !== 'absolute' &&
+        cs.position !== 'fixed' &&
+        cs.display !== 'contents' &&
+        e.tagName !== 'DIALOG'
+      );
+    };
+    const lab = (e) => {
+      const id = e.id ? '#' + e.id : '';
+      const cl =
+        typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\s+/).join('.') : '';
+      const t = e.textContent.trim().replace(/\s+/g, ' ').slice(0, 20);
+      return `${e.tagName.toLowerCase()}${id}${cl}${t ? ` "${t}"` : ''}`;
+    };
+    const edge = (e, side) => parseFloat(getComputedStyle(e)[`border${side}Width`]) > 0;
+    const field = (e) =>
+      e.matches('input, select, textarea, .durw, .days, .swatches, .seg, [role=radiogroup], [role=group]');
+    const stacked = (el) => {
+      const cs = getComputedStyle(el);
+      if (cs.display === 'flex' || cs.display === 'inline-flex') return cs.flexDirection.startsWith('column');
+      if (cs.display === 'grid') return true; // rows of a grid: each row's top against the one above
+      return cs.display === 'block' || cs.display === 'list-item' || cs.display === 'flow-root';
+    };
+    const walk = (el) => {
+      if (el.matches('svg, svg *, select, details:not([open]) > :not(summary)')) return;
+      const kids = [...el.children].filter(shown);
+      // in a block of text, inline elements (code, links, a bold word) flow with the text: not boxes to space
+      const boxes = kids.filter((k) => getComputedStyle(k).display !== 'inline');
+      if (stacked(el)) {
+        const kids =
+          getComputedStyle(el).display.includes('flex') || getComputedStyle(el).display.includes('grid')
+            ? [...el.children].filter(shown)
+            : boxes;
+        // a grid: compare row by row (the cells that start lowest in a row against the next row's top)
+        const rows = [];
+        kids.forEach((k) => {
+          const r = k.getBoundingClientRect();
+          const row = rows.find((x) => Math.abs(x.top - r.top) < 1);
+          if (row) {
+            row.bottom = Math.max(row.bottom, r.bottom);
+            row.els.push(k);
+          } else rows.push({ top: r.top, bottom: r.bottom, els: [k] });
+        });
+        rows.forEach((b, i) => {
+          const a = rows[i - 1];
+          if (!a) return;
+          const A = a.els[a.els.length - 1],
+            B = b.els[0];
+          if (b.top < a.bottom - 1) return; // side by side, not stacked
+          if (TEXT.has(A.tagName) && TEXT.has(B.tagName)) return; // lines of one text
+          const gap = Math.round((b.top - a.bottom) * 2) / 2;
+          const isLabel = A.tagName === 'LABEL' && !A.classList.contains('chk') && field(B);
+          if (isLabel) {
+            if (Math.abs(gap - 8) > 0.5) out.push(`${lab(A)} → ${lab(B)}: ${gap}px (a label sits 8px above its field)`);
+            return;
+          }
+          if (gap === 0 && (edge(A, 'Bottom') || edge(B, 'Top'))) return; // rows divided by a line
+          if (!OK.some((o) => Math.abs(gap - o) <= 0.5)) out.push(`${lab(A)} → ${lab(B)}: ${gap}px`);
+        });
+      }
+      kids.forEach(walk);
+    };
+    walk(document.querySelector(scope));
+    return out;
+  }, scope);
+
 const settingsGaps = (page) =>
   page.evaluate(() => {
     const out = [];
@@ -265,6 +343,13 @@ const settingsGaps = (page) =>
     }
     return out;
   });
+
+test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
+  everyScreen(page, async (page, scope) => {
+    // the run screen sizes to the screen's height; the new editor follows in its own change (issue 169)
+    if (scope === '#run' || scope === '#edSheet' || (await page.locator('#edit.ed2').count())) return;
+    expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
+  }));
 
 test('Settings: every card spaces its parts with one rule', async ({ page }) => {
   await page.goto('./');
