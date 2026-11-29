@@ -66,34 +66,29 @@ function renderOutline() {
   renderTimeline();
   const n = Math.max(1, cur.rounds | 0);
   const rows = [
-    `<div class="olhead"><button class="olrow prep" data-k="prep" ${does('click:edSheet', 'prep')}><span class="grow">Get ready</span><span class="tnum">${mmss(cur.prep)}</span></button><div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div></div>`,
+    `<div class="olhead"><button class="olrow prep" data-k="prep" ${does('click:edSheet', 'prep')}><span class="olic">${svgi('timer', 18)}</span><span class="grow">Get ready</span><span class="tnum">${mmss(cur.prep)}</span></button><div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div></div>`,
   ];
-  // the steps in one card; after each step one strip of the same height: its rest (or + Rest) and + to add a step there
+  // each step a tile edged in its timeline colour; a rest only where there is one, small, between two tiles
   const list = [];
   if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one below.</p>');
   cur.blocks.forEach((b) => {
     if (b.type === 'rest')
       list.push(
-        `<button class="olrow olrb" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}><span class="olic">${svgi('moon', 20)}</span><span class="grow">${esc(b.name || 'Rest')}<span class="muted fs-sm">${runs(b)}</span></span><span class="tnum">${mmss(b.work)}</span></button>`,
+        `<button class="olrow olrb" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}><span class="olic">${svgi('moon', 18)}</span><span class="grow">${esc(b.name || 'Rest')}<span class="muted fs-sm">${runs(b)}</span></span><span class="tnum">${mmss(b.work)}</span></button>`,
       );
     else
       list.push(
-        `<button class="olrow" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}><span class="olic" style="color:${COLORS[BT[b.type][2]]}">${svgi(ICON[b.type], 20)}</span><span class="grow"><b>${esc(b.name)}</b><span class="muted fs-sm">${about(b)}${runs(b)}</span></span><span class="tnum">${time(bDur(b, cur))}</span></button>`,
+        `<button class="olrow" data-k="b:${b.id}" style="--c:${COLORS[BT[b.type][2]]}" ${does('click:edSheet', 'step', b.id)}><span class="olic">${svgi(ICON[b.type], 20)}</span><span class="grow"><b>${esc(b.name)}</b><span class="muted fs-sm">${about(b)}${runs(b)}</span></span><span class="tnum">${time(bDur(b, cur))}</span></button>`,
       );
-    const rest =
-      b.type === 'rest'
-        ? '<span class="grow"></span>'
-        : b.restAfter > 0
-          ? `<button class="olr" data-k="a:${b.id}" aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}" ${does('click:edSheet', 'after', b.id)}>Rest ${mmss(b.restAfter)}</button><span class="grow"></span>`
-          : `<button class="olr none" aria-label="Add a rest after ${esc(b.name)}" ${does('click:edSheet', 'after', b.id)}>+ Rest</button><span class="grow"></span>`;
-    list.push(
-      `<div class="olgap">${rest}<button class="ghost oladd" aria-label="Add a step after ${esc(b.name)}" ${does('click:edSheet', 'add', cur.blocks.indexOf(b) + 1)}>${svgi('plus', 16)}</button></div>`,
-    );
+    if (b.type !== 'rest' && b.restAfter > 0)
+      list.push(
+        `<button class="olr" data-k="a:${b.id}" aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}" ${does('click:edSheet', 'after', b.id)}>${svgi('moon', 14)}Rest ${mmss(b.restAfter)}</button>`,
+      );
   });
   rows.push(`<div class="olcard">${list.join('')}</div>`);
   if (n > 1)
     rows.push(
-      `<div class="olend"><button class="olr" data-k="round" ${does('click:edSheet', 'round')}>Rest between rounds ${mmss(cur.rest)}</button><span class="olthen"><label for="e2Hold">then</label><select id="e2Hold" ${does('change:e2Copy', 'eHold')}>${[
+      `<div class="olend"><button class="olr" data-k="round" ${does('click:edSheet', 'round')}>${svgi('moon', 14)}Rest between rounds ${mmss(cur.rest)}</button><span class="olthen"><label for="e2Hold">then</label><select id="e2Hold" ${does('change:e2Copy', 'eHold')}>${[
         ['', 'go on'],
         ['rounds', 'wait for a tap'],
         ['blocks', 'tap before every step'],

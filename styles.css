@@ -2349,10 +2349,24 @@ pre.report {
 .olrow b {
   font-weight: 600;
 }
+/* Get ready: a quiet dashed tile in its timeline colour, like a Rest block */
 .olrow.prep {
   min-height: var(--size-target);
+  padding: var(--space-1) var(--space-3);
+  border: 1px dashed color-mix(in srgb, var(--step-prep) 50%, transparent);
+  border-radius: var(--radius-md);
   color: var(--text-muted);
   font-size: var(--fs-sm);
+}
+.olrow.prep .olic {
+  color: var(--step-prep);
+}
+.olrow.prep.lit {
+  border-style: solid;
+  border-color: var(--step-prep);
+}
+.olhead {
+  gap: var(--space-3);
 }
 .olrow.lit,
 .ol .lit {
@@ -2381,13 +2395,15 @@ pre.report {
 .stepper {
   display: flex;
   align-items: center;
-  border: 1px solid var(--border-control);
-  border-radius: var(--radius-md);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
 }
 .stepper button {
   width: var(--size-target);
   padding: 0;
   border: none;
+  border-radius: var(--radius-pill);
+  background: none;
 }
 .stepper output {
   min-width: 2ch;
@@ -2395,52 +2411,64 @@ pre.report {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* the steps, in one card: a row per step, and between steps one strip of the same height for its rest and + */
+/* the steps: each its own tile, edged in its colour on the timeline, so the list reads like the timeline on its side.
+   A rest shows only where there is one, small, on the line between two tiles */
 .olcard {
   display: flex;
   flex-direction: column;
-  padding: var(--space-1) var(--space-2);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  gap: var(--space-2);
 }
 .olcard .olrow {
   margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: inset 3px 0 0 var(--c, var(--border-control));
 }
-.olrb {
+.olcard .olrow .olic {
+  color: var(--c);
+}
+.olcard .olrow.lit {
+  background: var(--surface-raised);
+  border-color: var(--c, var(--border-control));
+}
+/* a Rest block: a quieter tile, dashed, in the rest colour */
+.olcard .olrb {
+  --c: var(--step-rest);
   min-height: var(--size-target);
+  background: none;
+  border-style: dashed;
+  box-shadow: none;
   color: var(--step-rest-text);
 }
-.olrb .olic {
+.olcard .olrb .olic {
   color: var(--step-rest-text);
 }
-.olgap {
-  display: flex;
-  align-items: center;
-  min-height: var(--size-target);
-  /* the rest lines up with the step names: row padding, icon and gap */
-  padding-left: calc(var(--space-2) + 20px + var(--space-3) - var(--space-2));
-}
-.olgap:last-child .oladd {
-  /* after the last step: Add step below the card does the same */
-  visibility: hidden;
-}
+/* a rest after a step: a short label on the line between two tiles, taking taps across the gap */
 .olr {
-  min-height: var(--size-target);
-  padding: 0 var(--space-2);
+  position: relative;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 0;
+  margin: calc(-1 * var(--space-1)) 0 calc(-1 * var(--space-1))
+    calc(var(--space-3) + 20px + var(--space-3) - var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
   background: none;
   border-color: transparent;
   font-size: var(--fs-sm);
   color: var(--step-rest-text);
 }
-.olr.none {
-  color: var(--text-muted);
+.olr::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((100% - var(--size-target)) / 2)) 0;
 }
-.oladd {
-  flex: none;
-  width: var(--size-target);
-  padding: 0;
-  color: var(--accent-text);
+.olr.lit {
+  background: color-mix(in srgb, var(--step-rest) 18%, transparent);
 }
 .olempty {
   margin: var(--space-3) var(--space-2);
@@ -2467,6 +2495,9 @@ pre.report {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+}
+.olend .olr {
+  margin: 0;
 }
 .olend label {
   margin: 0;

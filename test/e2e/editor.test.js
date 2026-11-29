@@ -70,7 +70,7 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await page.locator('#e2List .olrow:not(.prep)').first().click();
   await sheet(page).getByLabel('Rest after').fill('0:15');
   await sheet(page).locator('.shhead .go').click();
-  const chip = page.locator('#e2List .olr:not(.none)').first();
+  const chip = page.locator('#e2List .olr').first();
   await expect(chip).toHaveText('Rest 0:15');
   const before = await page.locator('#e2Tot').textContent();
   await chip.click();
