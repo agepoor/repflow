@@ -2349,7 +2349,18 @@ pre.report {
 .ol {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: var(--space-5); /* Get ready, then the rounds: two groups */
+}
+/* the rounds: their heading and steps (8 apart), then the round's end and Add step 12 below */
+.olgroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.olset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .olrow {
   display: flex;
@@ -2387,19 +2398,12 @@ pre.report {
   border-style: solid;
   border-color: var(--step-prep);
 }
-.olhead {
-  gap: var(--space-3);
-}
 .olrow.lit,
 .ol .lit {
   background: var(--surface-raised);
   border-color: var(--border-control);
 }
 /* Get ready and the rounds: two rows above the steps, lined up with them */
-.olhead {
-  display: flex;
-  flex-direction: column;
-}
 .olrounds {
   display: flex;
   align-items: center;
