@@ -121,7 +121,9 @@ import {
   e2More,
   e2Rounds,
   openSheet,
+  tlHover,
   tlKey,
+  tlLeave,
   tlPick,
 } from './outline.js';
 
@@ -222,6 +224,8 @@ acts({
   ...SHEET_ACTS,
   tlPick: (el, e) => tlPick(el, e),
   tlKey: (el, e) => tlKey(el, e),
+  tlHover: (el, e) => tlHover(el, e),
+  tlLeave: (el, e) => tlLeave(el, e),
   // a report link: filled in as it's tapped, so it has the errors up to now (the link then opens as usual)
   fillReport: (el, e, kind) => fillReport(el, kind),
   setGuideChk: (el) => setGuide(el.checked),

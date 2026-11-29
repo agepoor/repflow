@@ -143,13 +143,20 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   await expect(page.locator('#e2List .olrow', { hasText: 'Work' })).toHaveClass(/\blit\b/);
   // Esc unpicks it, and the line under the timeline says what to do again
   await page.keyboard.press('Escape');
-  await expect(page.locator('#e2Cap')).toHaveText('Tap the timeline to find a part below.');
+  await expect(page.locator('#e2Cap')).toHaveText('Tap a part of the timeline to open it.');
   await expect(page.locator('#e2List .olrow', { hasText: 'Work' })).not.toHaveClass(/\blit\b/);
+  // Enter opens the highlighted part's step; Esc closes it, with focus on its row (from nothing picked, the first
+  // arrow goes to Get ready, the second to Work)
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
   const row = page.locator('#e2List .olrow', { hasText: 'Work' });
-  for (let i = 0; i < 8 && !(await row.evaluate((e) => e === document.activeElement)); i++)
-    await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page).locator('.shname')).toHaveValue('Work');
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).not.toBeVisible();
   await expect(row).toBeFocused();
+  // and the row itself opens it too
   await page.keyboard.press('Enter');
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page).locator('input').first()).toBeFocused();
@@ -335,14 +342,39 @@ for (const [name, viewport] of [
     });
   });
 
-test('the timeline: a tap picks a part, a tap on the same part unpicks it', async ({ page }) => {
+test('the timeline: hovering a part highlights its step, a click opens it', async ({ page }) => {
   await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await addStep(page, 'Timed');
   const work = page.locator('#e2Tl .tls.work');
-  await work.click();
+  const row = page.locator('#e2List .olcard .olrow', { hasText: 'Work' });
+  await work.hover();
   await expect(page.locator('#e2Cap')).toHaveText('Work · 0:10–0:40');
+  await expect(row).toHaveClass(/\blit\b/);
+  // moving off the timeline: the highlight goes
+  await page.locator('#e2Name').hover();
+  await expect(row).not.toHaveClass(/\blit\b/);
+  await expect(page.locator('#e2Cap')).toHaveText('Tap a part of the timeline to open it.');
   await work.click();
-  await expect(page.locator('#e2Cap')).toHaveText('Tap the timeline to find a part below.');
-  await expect(work).not.toHaveClass(/\bon\b/);
+  await expect(sheet(page)).toBeVisible();
+  await expect(sheet(page).locator('.shname')).toHaveValue('Work');
+  await sheet(page).locator('.shhead .shclose').click();
+  await expect(row).toBeFocused();
+});
+
+test.describe('on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test('a click on the open part closes it again, and the panel shows its placeholder', async ({ page }) => {
+    await setNewEditor(page, true);
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await addStep(page, 'Timed');
+    const work = page.locator('#e2Tl .tls.work');
+    await work.click();
+    await expect(sheet(page)).toBeVisible();
+    await expect(page.locator('#e2Hint')).not.toBeVisible();
+    await work.click();
+    await expect(sheet(page)).not.toBeVisible();
+    await expect(page.locator('#e2Hint')).toBeVisible();
+    await expect(page.locator('#e2Hint')).toHaveText('Tap a step, a rest or a part of the timeline to change it here.');
+  });
 });

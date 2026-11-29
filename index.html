@@ -207,8 +207,8 @@
               class="tlbar"
               role="slider"
               tabindex="0"
-              aria-label="Timeline: choose a part to see where it is"
-              data-on="click:tlPick keydown:tlKey"
+              aria-label="Timeline: choose a part, Enter opens it"
+              data-on="click:tlPick keydown:tlKey pointerover:tlHover pointerleave:tlLeave"
             ></div>
             <p id="e2Cap" class="tlcap"></p>
           </div>
@@ -419,7 +419,7 @@
           <button class="ib" data-on="click:addBlock" data-args='["rest"]'><i data-ic="moon"></i>Rest</button>
         </div>
         <!-- wide screens: the panel beside the outline, before anything is opened in it (issue 156) -->
-        <p id="e2Hint" class="e2hint">Tap a step, a rest or the sliders to change it here.</p>
+        <p id="e2Hint" class="e2hint">Tap a step, a rest or a part of the timeline to change it here.</p>
         <!-- the new editor's sheet: a step, a rest, get ready, or adding a step (ui/outline.js) -->
         <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
       </section>
