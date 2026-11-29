@@ -269,3 +269,63 @@ test('task 5: days, part of day, colour, icon, sound, tracking and notes are in 
   await expect(page.locator('#edit .edset #eDays')).toBeVisible();
   await expect(page.locator('#edit .edset #eNotes')).toHaveValue('Hands up');
 });
+
+// Wide screens (issue 156): what you open shows in a panel beside the outline instead of a sheet over it
+const wideRoutine = (page) =>
+  page.evaluate(() => {
+    localStorage.setItem('rf2_set', JSON.stringify({ newEd: true }));
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([
+        {
+          id: 'w',
+          name: 'Wide',
+          cv: 3,
+          rounds: 2,
+          rest: 30,
+          prep: 10,
+          blocks: [
+            { id: 'a', type: 'timed', name: 'Plank', work: 45, restAfter: 10 },
+            { id: 'b', type: 'reps', name: 'Push-ups', reps: 10, counts: 2, mode: 'guided' },
+          ],
+        },
+      ]),
+    );
+  });
+const box = (loc) => loc.evaluate((e) => e.getBoundingClientRect().toJSON());
+
+for (const [name, viewport] of [
+  ['a computer', { width: 1280, height: 800 }],
+  ['a phone turned sideways', { width: 844, height: 390 }],
+])
+  test.describe(`on ${name}`, () => {
+    test.use({ viewport });
+
+    test('a step opens in a panel beside the outline; another step takes its place, Esc closes it', async ({
+      page,
+    }) => {
+      await wideRoutine(page);
+      await page.reload();
+      await page.locator('#list button.info', { hasText: 'Wide' }).click();
+      const plank = page.locator('#e2List .olcard .olrow', { hasText: 'Plank' });
+      await plank.click();
+      await expect(sheet(page)).toBeVisible();
+      expect(await sheet(page).evaluate((e) => e.matches(':modal'))).toBe(false);
+      const [list, panel] = [await box(page.locator('#e2List')), await box(sheet(page))];
+      expect(panel.left).toBeGreaterThanOrEqual(list.right);
+      await expect(plank).toHaveAttribute('aria-current', 'true');
+      // the outline stays usable: another step just takes the panel's place
+      await page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' }).click();
+      await expect(sheet(page).locator('.shname')).toHaveValue('Push-ups');
+      await expect(plank).not.toHaveAttribute('aria-current', 'true');
+      await page.keyboard.press('Escape');
+      await expect(sheet(page)).not.toBeVisible();
+      await expect(page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' })).toBeFocused();
+      // More settings in the panel too, and nothing sideways
+      await page.getByRole('button', { name: /More settings/ }).click();
+      await expect(page.locator('#e2Set')).toBeVisible();
+      await expect(page.locator('#e2List')).toBeVisible();
+      expect((await box(page.locator('#e2Set'))).left).toBeGreaterThanOrEqual(list.right);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+  });

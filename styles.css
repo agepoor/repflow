@@ -2611,6 +2611,74 @@ dialog.sheet > p {
   justify-content: flex-start;
   gap: var(--space-3);
 }
+/* wide screens (issue 156): two columns. The name and the timeline across the top, the outline on the left, and on the
+   right a panel with what's open (a step's sheet, opened in place rather than over the page, or More settings), or a
+   hint when nothing is. The panel stays in view and scrolls on its own. In em, so larger text keeps the phone layout */
+.e2hint {
+  display: none;
+}
+@media (min-width: 48em) {
+  #edit.ed2.on:not(.ro) {
+    display: grid;
+    max-width: 75rem;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
+    column-gap: var(--space-6);
+    row-gap: var(--space-6);
+    align-items: start;
+  }
+  #edit.ed2 > header {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
+  #edit.ed2 #edNew,
+  #edit.ed2.more #edNew {
+    display: contents;
+  }
+  #edit.ed2 #edNew > :not(#e2List) {
+    grid-column: 1 / -1;
+  }
+  #edit.ed2 #e2List {
+    grid-column: 1;
+  }
+  #edit.ed2 > :is(#edSheet[open], #e2Set, .e2hint) {
+    grid-column: 2;
+    grid-row: 4;
+    position: sticky;
+    top: var(--space-4);
+    max-height: calc(100vh - 2 * var(--space-4));
+    overflow-y: auto;
+  }
+  #edit.ed2 > .e2hint {
+    display: block;
+    margin: 0;
+    padding: var(--space-5);
+    border: 1px dashed var(--border-control);
+    border-radius: var(--radius-lg);
+    color: var(--text-muted);
+  }
+  #edit.ed2:is(.more, :has(#edSheet[open])) > .e2hint {
+    display: none;
+  }
+  #edit.ed2 > #edSheet[open] {
+    inset: auto;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0 var(--space-4) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+  }
+}
+/* a sheet's fields two to a row at most, also in the panel; one when larger text leaves no room */
+.shbody .grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+}
+/* the row whose sheet is open in the panel beside it */
+.ol .olrow.open {
+  background: var(--surface-raised);
+  border-color: var(--c, var(--accent));
+  border-style: solid;
+}
 /* the step sheets (ui/sheets.js): name on top, then the step's parts, each group spaced by one rule */
 .shname {
   flex: 1;

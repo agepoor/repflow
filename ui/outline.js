@@ -11,6 +11,10 @@ import { COLORS, esc, svgi } from './html.js';
 import { S } from './storage.js';
 
 const newEd = () => !!S.newEd;
+/* wide enough for two columns (issue 156): what you open shows in a panel beside the outline instead of a sheet over
+   it. In em, so a larger text size keeps the phone layout longer */
+const WIDE = matchMedia('(min-width: 48em)');
+const wide = () => WIDE.matches && newEd();
 let SEL = -1; // the timeline part that's picked, -1: none
 let PARTS = [];
 let SHEET = null; // what the sheet shows: { kind, id, at }
@@ -161,6 +165,25 @@ function light() {
   e2Tl.setAttribute('aria-valuenow', String(Math.max(0, SEL)));
   e2Tl.setAttribute('aria-valuetext', caption(p));
   e2List.querySelectorAll('[data-k]').forEach((e) => e.classList.toggle('lit', !!p && e.dataset.k === keyOf(p)));
+  markOpen();
+}
+// the row whose sheet is open: on a wide screen it sits beside it in the panel, so the row shows which one it is
+function markOpen() {
+  const k = !SHEET
+    ? ''
+    : SHEET.kind === 'step'
+      ? 'b:' + SHEET.id
+      : SHEET.kind === 'after'
+        ? 'a:' + SHEET.id
+        : SHEET.kind === 'add' && SHEET.at == null
+          ? 'add'
+          : SHEET.kind;
+  e2List.querySelectorAll('[data-k]').forEach((e) => {
+    const on = !!k && e.dataset.k === k;
+    e.classList.toggle('open', on);
+    if (on) e.setAttribute('aria-current', 'true');
+    else e.removeAttribute('aria-current');
+  });
 }
 function tlPick(el, e) {
   const seg = e.target.closest('.tls');
@@ -239,7 +262,12 @@ function openSheet(kind, x, opener) {
   SH.resetSheets();
   if (opener) OPENER = opener;
   edSheet.innerHTML = sheetHtml(SHEET);
-  if (!edSheet.open) edSheet.showModal();
+  if (wide()) {
+    // the panel: More settings makes way for it, and another step just takes its place
+    edit.classList.remove('more');
+    if (!edSheet.open) edSheet.show();
+  } else if (!edSheet.open) edSheet.showModal();
+  markOpen();
   const first = edSheet.querySelector('input, select, textarea');
   (first || edSheet.querySelector('button')).focus();
 }
@@ -279,6 +307,21 @@ edSheet.addEventListener('close', () => {
 edSheet.addEventListener('click', (e) => {
   if (e.target === edSheet) closeSheet();
 });
+// Esc closes the panel too (a modal sheet does that by itself)
+edSheet.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !edSheet.matches(':modal')) {
+    e.preventDefault();
+    closeSheet();
+  }
+});
+// turned or resized across the two layouts with something open: it opens again as a sheet or in the panel
+WIDE.addEventListener('change', () => {
+  if (!edSheet.open || !SHEET) return;
+  const s = SHEET,
+    o = OPENER;
+  edSheet.close();
+  openSheet(s.kind, s.kind === 'add' ? s.at : s.id, o);
+});
 // Back on the phone leaves the editor: the sheet (in the top layer, over every view) goes with it
 addEventListener('popstate', closeSheet);
 
@@ -307,6 +350,7 @@ function e2Add(t, at) {
   openSheet('step', id);
 }
 function e2More(on = true) {
+  if (on !== false && wide()) closeSheet(); // one thing in the panel at a time
   edit.classList.toggle('more', on !== false);
   if (on === false) {
     summary();
@@ -314,7 +358,7 @@ function e2More(on = true) {
   } else {
     e2Arch.innerHTML = svgi(cur.archived ? 'unarchive' : 'archive', 18) + (cur.archived ? 'Unarchive' : 'Archive');
     e2Arch.hidden = !!cur._new;
-    scrollTo(0, 0);
+    if (!wide()) scrollTo(0, 0);
     e2SetT.focus();
   }
 }

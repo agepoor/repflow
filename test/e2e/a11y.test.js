@@ -284,13 +284,15 @@ const spacingProblems = (page, scope) =>
     };
     const walk = (el) => {
       if (el.matches('svg, svg *, select, details:not([open]) > :not(summary)')) return;
-      const kids = [...el.children].filter(shown);
+      // a wrapper with display: contents lays out its children as the parent's (the new editor on a wide screen)
+      const flat = (e) => [...e.children].flatMap((k) => (getComputedStyle(k).display === 'contents' ? flat(k) : [k]));
+      const kids = flat(el).filter(shown);
       // in a block of text, inline elements (code, links, a bold word) flow with the text: not boxes to space
       const boxes = kids.filter((k) => getComputedStyle(k).display !== 'inline');
       if (stacked(el)) {
         const kids =
           getComputedStyle(el).display.includes('flex') || getComputedStyle(el).display.includes('grid')
-            ? [...el.children].filter(shown)
+            ? flat(el).filter(shown)
             : boxes;
         // a grid: compare row by row (the cells that start lowest in a row against the next row's top)
         const rows = [];
@@ -402,6 +404,24 @@ test("the new editor's outline is spaced by what things are to each other", asyn
     'step → step': 8,
     'last step → round end': 12,
     'round end → Add step': 12,
+  });
+});
+
+// The new editor on a wide screen (issue 156): the outline with a step open in the panel beside it, and More settings
+test.describe('the new editor on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test('tap areas, WCAG A/AA and the spacing rule, with the panel open', async ({ page }) => {
+    await page.goto('./');
+    await page.evaluate(() => localStorage.setItem('rf2_set', JSON.stringify({ newEd: true })));
+    await page.reload();
+    await page.locator('#list button.info').first().click();
+    await page.locator('#e2List .olcard .olrow').first().click();
+    await expect(page.locator('#edSheet')).toBeVisible();
+    await check(page, '#edit');
+    expect.soft(await spacingProblems(page, '#edit'), 'gaps with a step open').toEqual([]);
+    await page.getByRole('button', { name: /More settings/ }).click();
+    await check(page, '#edit');
+    expect.soft(await spacingProblems(page, '#edit'), 'gaps with More settings open').toEqual([]);
   });
 });
 
