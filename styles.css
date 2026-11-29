@@ -1185,6 +1185,10 @@ details.info .body {
 details.info .body p {
   margin: 0 0 var(--space-2);
 }
+/* a note under a row of fields in an explainer (the step sheets' Timing) */
+details.info .body > .grid + p {
+  margin-top: var(--space-3);
+}
 @keyframes fl {
   0% {
     transform: scale(1.08);
@@ -2238,7 +2242,7 @@ pre.report {
 .e2 {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6); /* sections (design/README.md, spacing) */
 }
 .e2top {
   flex-wrap: nowrap;
@@ -2258,8 +2262,11 @@ pre.report {
   padding: 0;
   justify-content: center;
 }
-.e2back {
-  margin-bottom: var(--space-3);
+.e2sethead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
 }
 .tl {
   display: flex;
@@ -2527,7 +2534,6 @@ pre.report {
 .e2sec {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
@@ -2556,7 +2562,8 @@ dialog.sheet::backdrop {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-2) 0 var(--space-3);
+  padding-top: var(--space-2);
+  margin-bottom: var(--space-3);
 }
 .shhead h2 {
   flex: 1;
@@ -2602,21 +2609,26 @@ dialog.sheet > p {
   padding-left: var(--space-2);
 }
 .shsum {
-  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  /* part of the title: 4px under it; the sheet's groups start 20px below */
+  margin: calc(var(--space-1) - var(--space-3)) 0 var(--space-5);
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
 .shbody {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5); /* groups (design/README.md, spacing) */
+}
+/* an empty hint or voice note takes no gap of its own */
+.shbody > :empty {
+  display: none;
 }
 .shbody .grid {
   margin: 0;
 }
 .lbl2 {
   display: block;
-  margin-bottom: var(--space-1);
+  margin-bottom: var(--space-2); /* a label sits 8px above its field */
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
@@ -2624,6 +2636,9 @@ dialog.sheet > p {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+.shgrp > .lbl2 {
+  margin-bottom: 0; /* the group's gap is the label's */
 }
 .shrow {
   display: flex;
@@ -2773,7 +2788,7 @@ dialog.sheet > p {
   flex-wrap: wrap; /* large text: Duplicate and Remove move to a line of their own */
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin-top: var(--space-5);
   padding-top: var(--space-3);
   border-top: 1px solid var(--border);
 }
