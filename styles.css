@@ -1333,6 +1333,14 @@ header {
 .icongrid[hidden] {
   display: none;
 }
+/* More settings shows every icon at once, like the colours */
+#e2Set .icongrid {
+  display: grid;
+}
+/* under their label, 8px like any field */
+#e2Set :is(.icongrid, .swatches) {
+  margin-top: 0;
+}
 .swatches {
   display: flex;
   gap: var(--space-2); /* all 8 colours on one row on a phone */
@@ -2236,12 +2244,6 @@ pre.report {
 }
 .e2set .card .sech {
   margin-bottom: 0 !important;
-}
-.e2icon {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
 }
 .e2 {
   display: flex;
