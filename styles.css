@@ -91,6 +91,7 @@ textarea {
   width: 100%;
 }
 textarea {
+  display: block; /* not inline: no stray gap under it from the line it would sit on */
   resize: vertical;
 }
 /* every control has a tap area of at least --size-target (design/README.md); test/e2e/a11y.test.js measures them */
@@ -126,6 +127,10 @@ label {
   display: block;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+/* a label sits 8px above its field, wherever it is (design/README.md, spacing) */
+label:not(.chk):has(+ :is(input, select, textarea, .durw, .days, .swatches, .volrow, .seg, .fieldrow)) {
+  margin-bottom: var(--space-2);
 }
 .view {
   display: none;
@@ -493,7 +498,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-4);
+  margin-top: var(--space-3); /* the week's legend belongs to it */
 }
 .wkey .wchip {
   border: 1px solid var(--border);
@@ -750,10 +755,16 @@ h2 {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* a field with a button beside it (Voice and its Test) */
+.fieldrow {
+  display: flex;
+  gap: var(--space-2);
+}
 .tips {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--space-5);
+  margin-top: var(--space-3);
 }
 .tips > details[open] {
   flex-basis: 100%;
@@ -783,7 +794,6 @@ h2 {
 }
 .grid > div > label {
   line-height: 1.25;
-  margin-bottom: var(--space-1);
 }
 .grid input,
 .grid select {
@@ -865,11 +875,10 @@ label .dh.bad {
 .settings {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-4);
+  gap: var(--space-3) var(--space-4);
 }
 .settings > div > label {
   line-height: 1.25;
-  margin-bottom: var(--space-1);
 }
 .settings .tg {
   grid-column: 1/-1;
@@ -889,6 +898,15 @@ label .dh.bad {
   font-size: var(--fs-sm);
   margin-top: var(--space-1);
   min-height: 0;
+}
+/* an explainer under a field and its hint, or under a row of fields: part of the same fields */
+.cuecount ~ details.info,
+.grid + details.info {
+  margin-top: var(--space-1);
+}
+/* a slider has a browser margin of its own: the label's 8px is the gap */
+input[type='range'] {
+  margin-block: 0;
 }
 .chk {
   display: flex;
@@ -2205,14 +2223,11 @@ pre.report {
   margin: 0;
 }
 .e2set .card .sech,
-.e2set .card label,
 .e2set .card .mt-3 {
-  margin: 0 !important;
+  margin-top: 0 !important;
 }
-.e2set :is(#eDaysW, #eWhenW, #eSndW, #eLogW, #eNotesW) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+.e2set .card .sech {
+  margin-bottom: 0 !important;
 }
 .e2icon {
   display: flex;
@@ -2759,6 +2774,9 @@ dialog.sheet > p {
 }
 .mt-3 {
   margin-top: var(--space-3) !important;
+}
+.mt-6 {
+  margin-top: var(--space-6) !important;
 }
 .mb-2 {
   margin-bottom: var(--space-2) !important;

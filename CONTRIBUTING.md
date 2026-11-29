@@ -86,7 +86,7 @@ The checks catch some of these; the rest break the app for real users if missed.
 - **Never rename storage keys** (`rf2_*`) or synced paths (`users/<uid>/…`): people would lose their data.
 - **Syncing something new?** The database only accepts the keys, types and sizes listed in `database.rules.json`. Add the new field there with a test in `test/rules/`, or its writes are refused.
 - **Changing the routine format:** update `schema/routine.schema.json`, add a migration in `core/routine.js` and bump the version, so old routines, exports and other devices keep working. Devices on an older version leave a routine with a newer version as it is (read-only), but only from the version that has that guard on: a format change ships at least a month after it went live.
-- **Design tokens, not hard-coded values:** colours by role (`--text-muted`), spacing on the 4px grid (`--space-3`), the type scale (`--fs-sm`). A light theme is planned, so don't assume dark.
+- **Design tokens, not hard-coded values:** colours by role (`--text-muted`), spacing on the 4px grid (`--space-3`), the type scale (`--fs-sm`). Vertical gaps follow how closely things belong together: 4, 8, 12, 20 or 24px, each with one meaning (`design/README.md`), set by the parent's `gap`, not by margins. A light theme is planned, so don't assume dark.
 - **Every field and button has a name** a screen reader can say: a `<label for>` or `aria-label`. Something you tap is a `<button>`, not a `div`, so a keyboard reaches it. The browser test checks this.
 - **Plain, short text.** Step cues say what to do ("Right knee: lift forward, swing out, down"), not exercise jargon.
 - **User-facing change:** update the [README](README.md) if it describes it.

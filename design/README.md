@@ -30,6 +30,15 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 **Spacing, type, shape, motion**
 
 - Spacing is on a **4px grid** (`--space-1` = 4px … `--space-16` = 64px). `--space-half` (2px) is only for fine alignment, and 1px hairlines are fine. Sizes of components (a 44px button) are not spacing and can be any value.
+- **Vertical space follows how closely things belong together**: the closer, the smaller the gap. Five gaps, each with one meaning:
+  - 4px (`--space-1`): parts of one thing: an icon and its text, a field and the hint under it
+  - 8px (`--space-2`): a label and its field, a heading and what it heads, items in a list
+  - 12px (`--space-3`): fields and controls in one group, rows of a form
+  - 20px (`--space-5`): groups within a card or a section
+  - 24px (`--space-6`): cards and sections on a screen
+
+  16px is not a vertical gap: between groups and between sections must look different. The parent sets the gaps (`gap` on a flex or grid stack), and its children carry no margins of their own, so nothing ends up too close by accident. A label sits 8px above its field everywhere (one rule in `styles.css`). Two boxes touch only when a line divides them (rows of a list). The run screen sizes to the screen's height and is the exception. `test/e2e/a11y.test.js` measures every gap on every screen.
+
 - A **Settings card is a stack**: its parts carry no margins of their own (no `m-0`, `mb-*`, `mt-*` on them); the card spaces them `--space-3` (12px) apart and `--space-2` (8px) under its heading. A card with more than one topic puts each in a group (`.sgrp`, itself a 12px stack), which the card sets off with a `--border` line and `--space-5` (20px). New settings follow this without extra classes; `test/e2e/a11y.test.js` measures every gap.
 - Type sizes come from the **type scale** (`--fs-xs` 12px … `--fs-3xl` 28px at the default text size). The scale is in `rem`, so text follows the text size set in the browser or on the phone; don't set a font size in `px` (and never on `html`). Body text is 16px; 12px is only for captions and small uppercase labels. The big run-screen numbers scale with the screen (`clamp()`), so they're the exception.
 - Layouts hold up at a larger text size: nothing sticks out sideways at 320px wide with the text at 200%. Breakpoints (`@media (max-width: …)`) are in `em`, so a narrow layout starts earlier when the text is bigger (35em = 560px at the default size). A row of buttons or chips wraps rather than overflowing.

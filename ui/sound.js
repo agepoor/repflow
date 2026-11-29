@@ -452,7 +452,7 @@ function sndForm(o, k) {
     `<div class="tg">${chk('beeps', 'Beeps') + chk('voice', 'Voice coach')}</div>` +
     `
   <div><label for="snd${k}-lang">Voice language</label><select id="snd${k}-lang" ${does('change:sndSetV', k, 'lang')}>${ls.map((l) => `<option ${l === o.lang ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-  <div><label for="snd${k}-voice">Voice</label><div style="display:flex;gap:var(--space-2)"><select id="snd${k}-voice" style="flex:1;min-width:0" ${does('change:sndVoice', k)}><option value="">Default for ${esc(o.lang)}</option>${langVoices(
+  <div><label for="snd${k}-voice">Voice</label><div class="fieldrow"><select id="snd${k}-voice" class="grow" ${does('change:sndVoice', k)}><option value="">Default for ${esc(o.lang)}</option>${langVoices(
     o.lang,
   )
     .map(
