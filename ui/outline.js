@@ -147,7 +147,7 @@ function renderTimeline() {
 }
 // what a part is, for the line under the timeline and for a screen reader
 function caption(p) {
-  if (!p) return 'Tap the timeline to find a part below.';
+  if (!p) return 'Tap a part of the timeline to open it.';
   const r = Math.max(1, cur.rounds | 0) > 1 ? `Round ${p.round} · ` : '';
   if (p.kind === 'wait') return `${r}waits for a tap`;
   const what = p.after ? `Rest after ${(cur.blocks.find((b) => b.id === p.after) || {}).name}` : p.label;
@@ -168,8 +168,9 @@ function light() {
   markOpen();
 }
 // the row whose sheet is open: on a wide screen it sits beside it in the panel, so the row shows which one it is
-function markOpen() {
-  const k = !SHEET
+// the key (data-k) of the row whose sheet is open, '' when none
+const openKey = () =>
+  !SHEET
     ? ''
     : SHEET.kind === 'step'
       ? 'b:' + SHEET.id
@@ -178,6 +179,8 @@ function markOpen() {
         : SHEET.kind === 'add' && SHEET.at == null
           ? 'add'
           : SHEET.kind;
+function markOpen() {
+  const k = openKey();
   e2List.querySelectorAll('[data-k]').forEach((e) => {
     const on = !!k && e.dataset.k === k;
     e.classList.toggle('open', on);
@@ -185,34 +188,82 @@ function markOpen() {
     else e.removeAttribute('aria-current');
   });
 }
-function tlPick(el, e) {
+/* the timeline: hovering a part (or moving to it with the arrow keys) highlights its item in the list and names it under
+   the timeline; a click (or Enter) opens that item, in its sheet or the panel, and brings its row into view */
+function partAt(e) {
   const seg = e.target.closest('.tls');
-  // the picked part again: unpicked
-  if (seg) SEL = +seg.dataset.i === SEL ? -1 : +seg.dataset.i;
-  else {
-    // a tap between two thin parts: the nearest one
-    const x = e.clientX;
-    let best = -1,
-      d = Infinity;
-    e2Tl.querySelectorAll('.tls').forEach((s, i) => {
-      const r = s.getBoundingClientRect(),
-        dd = Math.abs(x - (r.left + r.right) / 2);
-      if (dd < d) [best, d] = [i, dd];
-    });
-    SEL = best;
+  if (seg) return +seg.dataset.i;
+  // between two thin parts: the nearest one
+  let best = -1,
+    d = Infinity;
+  e2Tl.querySelectorAll('.tls').forEach((s, i) => {
+    const r = s.getBoundingClientRect(),
+      dd = Math.abs(e.clientX - (r.left + r.right) / 2);
+    if (dd < d) [best, d] = [i, dd];
+  });
+  return best;
+}
+function tlHover(el, e) {
+  const i = partAt(e);
+  if (i !== SEL) {
+    SEL = i;
+    light();
   }
+}
+// the pointer leaves the timeline: the highlight goes, unless the keyboard is on it
+function tlLeave(el, e) {
+  if (e.target !== el || document.activeElement === el) return;
+  SEL = -1;
   light();
 }
-// arrow keys go through the parts, as on any slider
+function tlPick(el, e) {
+  const i = partAt(e),
+    p = PARTS[i];
+  // the part whose item is already open: closed again, and the panel shows its placeholder
+  if (p && edSheet.open && openKey() && [keyOf(p), p.kind === 'wait' ? 'round' : ''].includes(openKey())) {
+    closeSheet();
+    SEL = -1;
+    light();
+    return;
+  }
+  SEL = i;
+  light();
+  openPart(p);
+}
 function tlKey(el, e) {
   const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (k) SEL = Math.min(PARTS.length - 1, Math.max(0, SEL + k));
   else if (e.key === 'Home') SEL = 0;
   else if (e.key === 'End') SEL = PARTS.length - 1;
   else if (e.key === 'Escape' && SEL >= 0) SEL = -1;
-  else return;
+  else if ((e.key === 'Enter' || e.key === ' ') && SEL >= 0) {
+    e.preventDefault();
+    return openPart(PARTS[SEL]);
+  } else return;
   e.preventDefault();
   light();
+}
+// a timeline part's item: a step, a rest (a Rest block or a step's Rest after), Get ready, or the round's end (which
+// also holds a wait for a tap between rounds)
+function openPart(p) {
+  if (!p) return;
+  const [kind, id] = p.bid
+    ? ['step', p.bid]
+    : p.after
+      ? ['after', p.after]
+      : p.kind === 'prep'
+        ? ['prep']
+        : Math.max(1, cur.rounds | 0) > 1
+          ? ['round']
+          : [];
+  if (!kind) return;
+  const row = e2List.querySelector(`[data-k="${keyOf(p)}"]`) || e2List.querySelector(`[data-k="${kind}"]`);
+  if (row)
+    row.scrollIntoView({
+      block: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+  openSheet(kind, id, row || e2Tl);
 }
 
 /* the sheet: one step's fields, the rest after a step, get ready, rest between rounds, or which kind of step to add */
@@ -481,6 +532,8 @@ export {
   closeSheet,
   tlPick,
   tlKey,
+  tlHover,
+  tlLeave,
   copyTo,
   e2Rounds,
   e2Add,

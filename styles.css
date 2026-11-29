@@ -2630,7 +2630,7 @@ dialog.sheet > p {
   #edit.ed2.on:not(.ro) {
     display: grid;
     max-width: 75rem;
-    grid-template-columns: minmax(0, 1fr) minmax(20rem, 28rem);
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr); /* the outline a third, what's open two thirds */
     column-gap: var(--space-6);
     row-gap: var(--space-6);
     align-items: start;

@@ -92,7 +92,7 @@ async function everyScreen(page, check) {
   await page.locator('#set').getByRole('button', { name: 'Back' }).click();
   await page.locator('#list button.info', { hasText: 'Tap test' }).click();
   await expect(page.locator('#edNew')).toBeVisible();
-  await page.locator('#e2Tl').click();
+  await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');
   // a sheet of each kind of step, with its folded parts and a chip or a move's time choices open
   for (const row of await page.locator('#e2List .olcard .olrow').all()) {
