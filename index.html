@@ -229,13 +229,15 @@
             />
           </div>
         </div>
-        <button class="ghost ib e2back" data-on="click:e2More" data-args="[false]">
-          <i data-ic="back"></i>Workout
-        </button>
         <!-- the new editor's More settings (issue 154): what you set once. The old card's fields move in here while the
              new editor is on (ui/outline.js placeSettings), so each setting keeps its one field -->
         <div id="e2Set" class="e2 e2set">
-          <h2 id="e2SetT" tabindex="-1">More settings</h2>
+          <div class="e2sethead">
+            <button class="ghost ib e2back" data-on="click:e2More" data-args="[false]">
+              <i data-ic="back"></i>Workout
+            </button>
+            <h2 id="e2SetT" tabindex="-1">More settings</h2>
+          </div>
           <div class="card">
             <h3 class="sech">Look</h3>
             <div class="e2icon">
@@ -243,8 +245,10 @@
               <div data-slot="eIconBtn"></div>
             </div>
             <div data-slot="iconGrid"></div>
-            <span class="lbl2">Colour</span>
-            <div data-slot="eColorPick"></div>
+            <div>
+              <span class="lbl2">Colour</span>
+              <div data-slot="eColorPick"></div>
+            </div>
           </div>
           <div class="card">
             <h3 class="sech">When</h3>

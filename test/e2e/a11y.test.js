@@ -346,8 +346,8 @@ const settingsGaps = (page) =>
 
 test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
   everyScreen(page, async (page, scope) => {
-    // the run screen sizes to the screen's height; the new editor follows in its own change (issue 169)
-    if (scope === '#run' || scope === '#edSheet' || (await page.locator('#edit.ed2').count())) return;
+    // the run screen sizes to the screen's height
+    if (scope === '#run') return;
     expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
   }));
 
