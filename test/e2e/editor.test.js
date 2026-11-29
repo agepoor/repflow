@@ -53,7 +53,7 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
   await expect(page.locator('#e2Tot')).toHaveText(
     `≈ ${Math.floor((10 + 3 * 150 + 120) / 60)}:${String((10 + 3 * 150 + 120) % 60).padStart(2, '0')}`,
   );
-  await expect(page.locator('#e2List .olrow:not(.prep)')).toHaveCount(2);
+  await expect(page.locator('#e2List .olcard .olrow')).toHaveCount(2);
   await edit(page).getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   const r = await stored(page, 'Task one');
@@ -67,7 +67,7 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await page.locator('#e2Name').fill('Task three');
   await addStep(page, 'Timed');
   await addStep(page, 'Timed');
-  await page.locator('#e2List .olrow:not(.prep)').first().click();
+  await page.locator('#e2List .olcard .olrow').first().click();
   await sheet(page).getByLabel('Rest after').fill('0:15');
   await sheet(page).locator('.shhead .go').click();
   const chip = page.locator('#e2List .olr').first();
@@ -89,7 +89,7 @@ test('task 6: move a step up, and remove one', async ({ page }) => {
   await addStep(page, 'Timed');
   await addStep(page, 'Sequence');
   await addStep(page, 'Boxing combos');
-  const names = () => page.locator('#e2List .olrow:not(.prep) b').allTextContents();
+  const names = () => page.locator('#e2List .olcard .olrow b').allTextContents();
   expect(await names()).toEqual(['Work', 'Sequence', 'Shadow boxing']);
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
   await sheet(page).getByRole('button', { name: 'Move up' }).click();
@@ -115,7 +115,7 @@ test('a routine edited in the new editor opens the same in the old one, and the 
   await page.locator('#edit').getByTitle('Back').click();
   await setNewEditor(page, true);
   await page.locator('#list button.info', { hasText: 'Both ways' }).click();
-  await expect(page.locator('#e2List .olrow:not(.prep):not(.olrb)')).toHaveCount(1);
+  await expect(page.locator('#e2List .olcard .olrow:not(.olrb)')).toHaveCount(1);
   await expect(page.locator('#e2List .olrb')).toContainText('0:30');
   // More settings: the routine settings, and back to the workout
   await page.getByRole('button', { name: /More settings/ }).click();

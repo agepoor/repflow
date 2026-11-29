@@ -112,7 +112,18 @@ import {
   toggleArch,
 } from './views.js';
 import { openWeek, wkMode } from './week.js';
-import { SHEET_ACTS, closeSheet, copyTo, e2Add, e2More, e2Rounds, openSheet, tlKey, tlPick } from './outline.js';
+import {
+  SHEET_ACTS,
+  closeSheet,
+  copyTo,
+  e2Add,
+  e2HoldSet,
+  e2More,
+  e2Rounds,
+  openSheet,
+  tlKey,
+  tlPick,
+} from './outline.js';
 
 // On an old address the app forwards itself to punchpace.app (ui/move.js). Start-up waits for that, and stops if the
 // page is leaving, so nothing is shown or synced in between.
@@ -121,6 +132,7 @@ if (await forwardFromOldAddress()) await new Promise(() => {});
 plainActs({
   addBlock,
   e2Add,
+  e2HoldSet,
   e2More,
   e2Rounds,
   edSheetClose: closeSheet,

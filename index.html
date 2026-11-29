@@ -213,18 +213,6 @@
             <p id="e2Cap" class="tlcap"></p>
           </div>
           <div id="e2List" class="ol"></div>
-          <div class="e2sec">
-            <label for="e2Sec">Count length (s) <span class="dh">· for steps without their own</span></label>
-            <input
-              id="e2Sec"
-              type="number"
-              min="0.05"
-              max="10"
-              step="0.05"
-              data-on="input:e2Copy"
-              data-args='["eSec"]'
-            />
-          </div>
         </div>
         <!-- the new editor's More settings (issue 154): what you set once. The old card's fields move in here while the
              new editor is on (ui/outline.js placeSettings), so each setting keeps its one field -->
@@ -260,6 +248,22 @@
           <div class="card">
             <h3 class="sech">Tracking</h3>
             <div data-slot="eLogW"></div>
+          </div>
+          <div class="card">
+            <h3 class="sech">Timing</h3>
+            <div>
+              <label for="e2Sec">Count length (s) <span class="dh">· for steps without their own</span></label>
+              <input
+                id="e2Sec"
+                class="w-auto"
+                type="number"
+                min="0.05"
+                max="10"
+                step="0.05"
+                data-on="input:e2Copy"
+                data-args='["eSec"]'
+              />
+            </div>
           </div>
           <div class="card">
             <div data-slot="eNotesW"></div>
