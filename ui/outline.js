@@ -187,7 +187,8 @@ function markOpen() {
 }
 function tlPick(el, e) {
   const seg = e.target.closest('.tls');
-  if (seg) SEL = +seg.dataset.i;
+  // the picked part again: unpicked
+  if (seg) SEL = +seg.dataset.i === SEL ? -1 : +seg.dataset.i;
   else {
     // a tap between two thin parts: the nearest one
     const x = e.clientX;
@@ -208,6 +209,7 @@ function tlKey(el, e) {
   if (k) SEL = Math.min(PARTS.length - 1, Math.max(0, SEL + k));
   else if (e.key === 'Home') SEL = 0;
   else if (e.key === 'End') SEL = PARTS.length - 1;
+  else if (e.key === 'Escape' && SEL >= 0) SEL = -1;
   else return;
   e.preventDefault();
   light();
@@ -216,7 +218,7 @@ function tlKey(el, e) {
 /* the sheet: one step's fields, the rest after a step, get ready, rest between rounds, or which kind of step to add */
 function sheetHtml(s) {
   const head = (title) =>
-    `<div class="shhead"><h2 id="edSheetT">${esc(title)}</h2><button class="go" ${does('click:edSheetClose')}>Done</button></div>`;
+    `<div class="shhead"><h2 id="edSheetT">${esc(title)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
   const b = s.id && cur.blocks.find((x) => x.id === s.id);
   if (s.kind === 'step' && b) return SH.stepSheet(b);
   if (s.kind === 'after' && b)

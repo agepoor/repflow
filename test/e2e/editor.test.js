@@ -22,7 +22,7 @@ async function addStep(page, kind) {
   await edit(page).getByRole('button', { name: 'Add step' }).click();
   await sheet(page).getByRole('button', { name: kind, exact: true }).click();
   await expect(sheet(page).locator('#edSheetT')).toHaveText(kind);
-  await sheet(page).locator('.shhead .go').click();
+  await sheet(page).locator('.shhead .shclose').click();
   await expect(sheet(page)).not.toBeVisible();
   // focus is back on Add step once the sheet has closed
   await expect(edit(page).getByRole('button', { name: 'Add step' })).toBeFocused();
@@ -69,14 +69,14 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await addStep(page, 'Timed');
   await page.locator('#e2List .olcard .olrow').first().click();
   await sheet(page).getByLabel('Rest after').fill('0:15');
-  await sheet(page).locator('.shhead .go').click();
+  await sheet(page).locator('.shhead .shclose').click();
   const chip = page.locator('#e2List .olr').first();
   await expect(chip).toHaveText('Rest 0:15');
   const before = await page.locator('#e2Tot').textContent();
   await chip.click();
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Rest after Work');
   await sheet(page).getByLabel('Rest', { exact: false }).first().fill('0:30');
-  await sheet(page).locator('.shhead .go').click();
+  await sheet(page).locator('.shhead .shclose').click();
   await expect(chip).toHaveText('Rest 0:30');
   await expect(page.locator('#e2Tot')).not.toHaveText(before);
   await expect(chip).toBeFocused();
@@ -94,7 +94,7 @@ test('task 6: move a step up, and remove one', async ({ page }) => {
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
   await sheet(page).getByRole('button', { name: 'Move up' }).click();
   await expect(sheet(page).getByRole('button', { name: 'Move up' })).toBeFocused();
-  await sheet(page).locator('.shhead .go').click();
+  await sheet(page).locator('.shhead .shclose').click();
   expect(await names()).toEqual(['Work', 'Shadow boxing', 'Sequence']);
   await page.locator('#e2List .olrow', { hasText: 'Work' }).click();
   await sheet(page).getByRole('button', { name: 'Remove', exact: true }).click();
@@ -141,6 +141,11 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   await expect(tl).toHaveAttribute('aria-valuetext', 'Work · 0:10–0:40');
   await expect(page.locator('#e2Cap')).toHaveText('Work · 0:10–0:40');
   await expect(page.locator('#e2List .olrow', { hasText: 'Work' })).toHaveClass(/\blit\b/);
+  // Esc unpicks it, and the line under the timeline says what to do again
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#e2Cap')).toHaveText('Tap the timeline to find a part below.');
+  await expect(page.locator('#e2List .olrow', { hasText: 'Work' })).not.toHaveClass(/\blit\b/);
+  await page.keyboard.press('ArrowRight');
   const row = page.locator('#e2List .olrow', { hasText: 'Work' });
   for (let i = 0; i < 8 && !(await row.evaluate((e) => e === document.activeElement)); i++)
     await page.keyboard.press('Tab');
@@ -165,7 +170,7 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
   await sheet(page).getByRole('radio', { name: 'Round 1' }).click();
   await expect(sheet(page).getByRole('radio', { name: 'Round 1' })).toBeFocused();
   await expect(sheet(page).locator('#shSum')).toContainText('round 1 only');
-  await sheet(page).locator('.shhead .go').click();
+  await sheet(page).locator('.shhead .shclose').click();
   await expect(page.locator('#e2List .olrow', { hasText: 'Warm-up' })).toContainText('round 1 only');
   // focus is back on the row once the sheet has closed (the dialog's close event comes a moment after Done)
   await expect(page.locator('#e2List .olrow', { hasText: 'Warm-up' })).toBeFocused();
@@ -186,7 +191,7 @@ test('each kind of step saves what its sheet changes, in the routine format as b
     await edit(page).getByRole('button', { name: 'Add step' }).click();
     await sheet(page).getByRole('button', { name: kind, exact: true }).click();
   };
-  const done = () => sheet(page).locator('.shhead .go').click();
+  const done = () => sheet(page).locator('.shhead .shclose').click();
 
   await open('Reps / counts');
   await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
@@ -329,3 +334,15 @@ for (const [name, viewport] of [
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     });
   });
+
+test('the timeline: a tap picks a part, a tap on the same part unpicks it', async ({ page }) => {
+  await setNewEditor(page, true);
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await addStep(page, 'Timed');
+  const work = page.locator('#e2Tl .tls.work');
+  await work.click();
+  await expect(page.locator('#e2Cap')).toHaveText('Work · 0:10–0:40');
+  await work.click();
+  await expect(page.locator('#e2Cap')).toHaveText('Tap the timeline to find a part below.');
+  await expect(work).not.toHaveClass(/\bon\b/);
+});

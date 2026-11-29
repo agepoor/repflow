@@ -24,6 +24,10 @@
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* a heading takes focus when its screen opens, so a screen reader starts there; it can't be used, so no focus box */
+:is(h1, h2)[tabindex='-1']:focus {
+  outline: none;
+}
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
@@ -2332,6 +2336,12 @@ pre.report {
 .tls.wait {
   background: repeating-linear-gradient(135deg, var(--c, var(--text-muted)) 0 3px, transparent 3px 6px);
 }
+/* with a mouse: the part under the pointer lifts a little, so you see what a click picks */
+@media (hover: hover) {
+  .tls:hover:not(.on) {
+    height: 20px;
+  }
+}
 .tls.same {
   height: 22px;
 }
@@ -2587,12 +2597,11 @@ dialog.sheet::backdrop {
   margin: 0;
   font-size: var(--fs-xl);
 }
-.shhead .go {
-  padding: 0 var(--space-4);
-  border-color: var(--accent);
-  color: var(--accent-text);
-  background: none;
-  font-weight: 600;
+.shhead .shclose {
+  width: var(--size-target);
+  padding: 0;
+  justify-content: center;
+  color: var(--text-muted);
 }
 dialog.sheet .card.block {
   margin: 0;
