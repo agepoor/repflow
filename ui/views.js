@@ -264,7 +264,7 @@ function renderList() {
     const w = partOf(r);
     return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
    <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r, true)}</span></button>
-   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>${off(r, `${svgi('x', 16)}${added(r) ? 'Not today' : 'Skip today'}`)}</div></div></div>`;
+   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>${off(r, svgi('x', 18))}</div></div></div>`;
   };
   // other routines: one compact row; a skipped one says so and can be brought back, the others can be added to today (+)
   const mini = (r) => {
