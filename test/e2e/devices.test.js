@@ -176,7 +176,7 @@ test('a routine deleted while it runs finishes with only Close', async ({ browse
   await deleteElsewhere(pc);
 
   await expect(pc.locator('#run')).toHaveClass(/\bfin\b/, { timeout: 15000 });
-  await expect(pc.locator('#doneView')).toContainText('Workout complete');
+  await expect(pc.locator('#doneView')).toContainText('Done');
   await expect(close(pc)).toBeVisible();
   await expect(again(pc)).toHaveCount(0);
   expect(await logged(pc)).toEqual([shared.sid]);

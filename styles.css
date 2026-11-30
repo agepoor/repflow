@@ -383,7 +383,7 @@ h2 {
   width: 4px;
   height: 1.1em;
   margin-right: var(--space-2);
-  background: var(--accent);
+  background: var(--text-muted); /* grey, not the accent: orange next to the routines' colour dots competed with them */
   transform: skewX(-16deg);
   vertical-align: -0.2em;
 } /* brand slash */
@@ -1017,6 +1017,7 @@ input[type='range'] {
   align-items: center;
   justify-content: space-between;
   padding: var(--space-5) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+  background: var(--bg);
   transition: background 0.3s;
   user-select: none;
   overflow-y: auto; /* last resort on a very short screen: scroll rather than overlap */
@@ -1033,7 +1034,7 @@ input[type='range'] {
   max-width: 760px;
 }
 #run .bar {
-  height: 6px;
+  height: 4px;
   background: var(--tint-2);
   border-radius: var(--radius-sm);
   overflow: hidden;
@@ -1042,7 +1043,7 @@ input[type='range'] {
 #run .bar i {
   display: block;
   height: 100%;
-  background: var(--text);
+  background: var(--accent);
   width: 0;
   transition: width var(--duration-slow);
 }
@@ -1074,6 +1075,10 @@ input[type='range'] {
   inset: 0;
   transform: rotate(-90deg);
 }
+/* Focus: a thin ring on a faint track, in the step's colour (ui/runner.js sets the ring's stroke) */
+#stage .track {
+  stroke: var(--tint-2);
+}
 #stage .center {
   text-align: center;
   z-index: 1;
@@ -1083,13 +1088,10 @@ input[type='range'] {
   align-items: center;
   gap: var(--space-1);
 }
+/* the step's name after a slash in the step's colour (--sc, set per step in ui/runner.js) */
 #phase {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: clamp(15px, 2.6vh, 20px);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: clamp(17px, 2.8vh, 24px);
+  font-weight: 600;
   text-align: center;
   max-width: 92vw;
   line-height: 1.25;
@@ -1098,8 +1100,19 @@ input[type='range'] {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+#phase:not(:empty)::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 0.9em;
+  margin-right: var(--space-2);
+  background: var(--sc, var(--accent));
+  transform: skewX(-16deg);
+  vertical-align: -0.08em;
+}
 #big {
   font-family: var(--font-display);
+  font-style: italic;
   font-size: min(clamp(64px, 16vh, 150px), 45cqw);
   font-weight: 700;
   line-height: 1;
@@ -1149,6 +1162,10 @@ input[type='range'] {
 }
 #stage.nosub #sub {
   display: none;
+}
+/* outside work (get ready, rest) the number is grey, so it's clear at arm's length that you're not working */
+#run:is([data-kind='prep'], [data-kind='rest']) #big {
+  color: var(--text-muted);
 }
 #call {
   font-family: var(--font-display);
@@ -1207,8 +1224,8 @@ input[type='range'] {
   padding: 0;
   display: grid;
   place-items: center;
-  background: var(--tint-1);
-  border-color: var(--border);
+  background: var(--surface-raised);
+  border-color: transparent;
   color: var(--text);
 }
 #run .ctrl button.sm {
@@ -1228,6 +1245,67 @@ input[type='range'] {
 #tapHint {
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+/* a phone on its side (Focus): the circle and number on the left, the step, what's next and the controls on the right,
+   so the number stays big on a short screen. Not on the done screen, which stays one column. */
+@media (orientation: landscape) and (max-height: 32em) {
+  #run.on:not(.fin) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto auto auto auto 1fr auto;
+    grid-template-areas:
+      'top top'
+      'stage .'
+      'stage phase'
+      'stage call'
+      'stage pips'
+      'stage next'
+      'stage tap'
+      'stage .'
+      'stage ctrl';
+    column-gap: var(--space-6);
+    row-gap: var(--space-2);
+    justify-items: start;
+    padding-inline: max(var(--space-6), env(safe-area-inset-left)) max(var(--space-6), env(safe-area-inset-right));
+  }
+  #run.on:not(.fin) .top {
+    grid-area: top;
+    max-width: none;
+  }
+  #run.on:not(.fin) #stage {
+    grid-area: stage;
+    justify-self: center;
+    align-self: center;
+    height: min(72vh, 44vw);
+  }
+  #run.on:not(.fin) #big {
+    font-size: 38cqw; /* from the circle, not the short screen's height */
+  }
+  #run.on:not(.fin) #phase {
+    grid-area: phase;
+    text-align: start;
+    max-width: 100%;
+  }
+  #run.on:not(.fin) #call {
+    grid-area: call;
+    text-align: start;
+    max-width: 100%;
+  }
+  #run.on:not(.fin) #pips {
+    grid-area: pips;
+    justify-content: flex-start;
+  }
+  #run.on:not(.fin) #next {
+    grid-area: next;
+    text-align: start;
+  }
+  #run.on:not(.fin) #tapHint {
+    grid-area: tap;
+  }
+  #run.on:not(.fin) .ctrl {
+    grid-area: ctrl;
+    justify-self: stretch;
+  }
 }
 .flash {
   animation: fl 0.25s;
@@ -1556,16 +1634,44 @@ header {
     gap: var(--space-3);
   }
 }
+/* done (Focus): Done after a slash in the routine's colour, the name, the time as the big number, the rest in a row */
 #doneView {
   display: none;
   flex: 1;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   gap: var(--space-5);
   width: 100%;
   max-width: 420px;
-  text-align: center;
+  text-align: start;
+}
+#doneView .dhead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+#doneView .dlab {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+#doneView .dlab::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 1.1em;
+  margin-right: var(--space-2);
+  background: var(--c, var(--accent));
+  transform: skewX(-16deg);
+  vertical-align: -0.2em;
+}
+#doneView .dtime {
+  font: italic 700 clamp(72px, 18vh, 128px) / 0.9 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 #run.fin > *:not(#doneView) {
   display: none !important;
@@ -1608,34 +1714,17 @@ header {
 }
 #doneView h2 {
   margin: 0;
-  font-size: var(--fs-3xl);
-}
-#doneView .dname {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--fs-md);
-  margin-top: -12px;
+  font-size: var(--fs-2xl);
 }
 #doneView .stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-  gap: var(--space-3);
-  width: 100%;
-  margin-top: var(--space-2);
-}
-#doneView .stat {
-  background: var(--tint-1);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
 }
 #doneView .stat b {
   display: block;
-  font-family: var(--font-display);
-  font-size: var(--fs-3xl);
-  font-weight: 700;
+  font-size: var(--fs-lg);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 #doneView .stat span {
