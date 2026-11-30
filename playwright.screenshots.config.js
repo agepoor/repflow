@@ -11,7 +11,7 @@ export default defineConfig({
   // Dates and parts of the day are local time, and times follow the browser's clock format: pin both (24-hour)
   use: { baseURL: `http://127.0.0.1:${PORT}/`, locale: 'en-GB', timezoneId: 'Europe/Amsterdam' },
   webServer: {
-    command: `bash build.sh _site && python3 -m http.server ${PORT} --bind 127.0.0.1 -d _site 2>/dev/null`,
+    command: `node scripts/serve.js --build --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,
   },

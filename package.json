@@ -9,6 +9,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "dev": "node scripts/serve.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
