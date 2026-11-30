@@ -56,6 +56,17 @@ const dayAdd = (k, n) => {
   return dk(d.getTime());
 };
 const weekStart = (k) => dayAdd(k, -((kd(k).getDay() + 6) % 7));
+/* a past day in words, for "Last done …": Today, Yesterday, the weekday within the last week, else 12 Nov (with the
+   year when it isn't this year) */
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+function dayWords(k, today) {
+  if (k === today) return 'Today';
+  if (k === dayAdd(today, -1)) return 'Yesterday';
+  const d = kd(k);
+  if (k > dayAdd(today, -7) && k < today) return WEEKDAY[d.getDay()];
+  return `${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear() === kd(today).getFullYear() ? '' : ' ' + d.getFullYear()}`;
+}
 const mmss = (e) => {
   e = Math.round(e || 0);
   const h = Math.floor(e / 3600),
@@ -63,4 +74,4 @@ const mmss = (e) => {
     s = e % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 };
-export { fmt, parseDur, fmtDur, durWords, durStepSize, hhmm, dk, kd, dayAdd, weekStart, mmss };
+export { fmt, parseDur, fmtDur, durWords, durStepSize, hhmm, dk, kd, dayAdd, weekStart, dayWords, mmss };

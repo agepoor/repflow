@@ -204,18 +204,25 @@ test.describe('run screen on a short screen (a browser tab) with text at 200%', 
 });
 
 // Home's routine cards whose name or details reach under the buttons beside them (#144). The text itself is measured,
-// not its box: text that doesn't wrap spills out of a box that stays in place. Compact rows are left out: they cut
-// their text off with … on purpose.
+// not its box: text that doesn't wrap spills out of a box that stays in place. A part that cuts its text off with …
+// on purpose (a row's name since #200) is measured by its box, which is where the … ends. Compact rows are left out.
 const underButtons = (page) =>
   page.evaluate(() => {
     const out = [];
+    const right = (node) => {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const text = document.createRange();
+        text.selectNodeContents(node);
+        return node.textContent.trim() ? text.getBoundingClientRect().right : -Infinity;
+      }
+      if (getComputedStyle(node).textOverflow === 'ellipsis') return node.getBoundingClientRect().right;
+      return Math.max(-Infinity, ...[...node.childNodes].map(right));
+    };
     for (const card of document.querySelectorAll('#lib .rcard:not(.mini)')) {
       const info = card.querySelector('.info'),
         next = card.querySelector('.info ~ button');
       if (!info || !next || !next.getBoundingClientRect().width) continue;
-      const text = document.createRange();
-      text.selectNodeContents(info);
-      const over = text.getBoundingClientRect().right - next.getBoundingClientRect().left;
+      const over = right(info) - next.getBoundingClientRect().left;
       if (over > 0.5) out.push(`${info.querySelector('b').textContent} (${Math.round(over)}px)`);
     }
     return out;
@@ -227,16 +234,19 @@ test.describe('home on a 384px phone screen', () => {
   test("a routine's name and details wrap instead of running under its buttons", async ({ page }) => {
     await page.goto('./');
     await expect(page.locator('#list .rcard').first()).toBeVisible();
-    // planned for every day, so it shows as today's full card: a long name, and details with count 1.5 s and log only
-    // (the report in #144); another one archived
+    // planned for every day, so it shows as a row in Today (the first one planned is Up next): a long name, and details
+    // with count 1.5 s and log only (the report in #144); another one archived
     await page.evaluate(() => {
       const R = JSON.parse(localStorage.getItem('rf2_routines'));
-      const name = 'Morning mobility, shadow boxing and stretching';
-      Object.assign(R[0], { name, sec: 1.5, streak: false, days: [0, 1, 2, 3, 4, 5, 6] });
+      const name = 'Morning mobility, shadow boxing and stretching',
+        every = [0, 1, 2, 3, 4, 5, 6];
+      Object.assign(R[0], { days: every });
+      Object.assign(R[2], { name, sec: 1.5, streak: false, days: every });
       Object.assign(R[1], { name: 'An archived routine with a long name', archived: true });
       localStorage.setItem('rf2_routines', JSON.stringify(R));
     });
     await page.reload();
+    await expect(page.locator('#list .nxhero')).toHaveCount(1);
     await expect(page.locator('#list .rcard.today')).toHaveCount(1);
     await page.getByRole('button', { name: /^Archived/ }).click();
     await expect(page.locator('#arch .rcard')).toBeVisible();
