@@ -260,12 +260,12 @@ function renderList() {
    ${ok ? '' : off(r)}${go(r)}</div>`;
   };
   // Up next (Focus): the suggested routine as the one big thing on Home, with Start; a guide, any order is fine.
-  // Skipping it takes two taps on purpose: ⋯ first, then Skip today (a <details>, so keyboards and screen readers work)
+  // Skipping it takes two taps on purpose on the same button: skip (⏭) lights up, a second tap skips (skipArm)
   const hero = (r) => {
     const w = partOf(r);
     return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
    <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r, true)}</span></button>
-   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button><details class="hmore"><summary aria-label="More for ${esc(r.name)}" title="More">${svgi('more', 20)}</summary>${off(r, added(r) ? 'Remove from today' : 'Skip today')}</details></div></div></div>`;
+   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button><button type="button" class="hskip" ${does('click:skipArm', r.id, added(r) ? 'add' : 'skip')} aria-label="${added(r) ? `Remove ${esc(r.name)} from today` : `Skip ${esc(r.name)} today`}" title="${added(r) ? 'Remove from today' : 'Skip today'}">${svgi('next', 18)}</button></div></div></div>`;
   };
   // other routines: one compact row; a skipped one says so and can be brought back, the others can be added to today (+)
   const mini = (r) => {
@@ -348,6 +348,24 @@ function skipToday(id, on) {
   setDay(r, 'skip', on);
   persist();
   renderList();
+}
+/* the Up next block's skip: a first tap lights the button up ("tap again"), a second tap within 4 s skips it for today
+   (or takes it off today when it was only added for today). A tap that follows the first too closely is taken as a
+   double tap and ignored, so skipping stays a deliberate second tap. */
+function skipArm(el, id, kind) {
+  const t = Number(el.dataset.armed || 0);
+  if (t) {
+    if (Date.now() - t < 400) return;
+    clearTimeout(el._disarm);
+    return kind === 'add' ? addToday(id, false) : skipToday(id, true);
+  }
+  const label = el.getAttribute('aria-label');
+  el.dataset.armed = String(Date.now());
+  el.setAttribute('aria-label', `${label}: tap again to confirm`);
+  el._disarm = setTimeout(() => {
+    delete el.dataset.armed;
+    el.setAttribute('aria-label', label);
+  }, 4000);
 }
 // a jump instead of a smooth scroll when the system asks for reduced motion
 const scrollMotion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
@@ -542,6 +560,7 @@ export {
   renderList,
   toggleArch,
   skipToday,
+  skipArm,
   addToday,
   setArchived,
   initHistoryNav,
