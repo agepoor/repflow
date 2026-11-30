@@ -259,12 +259,13 @@ function renderList() {
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 16, 3)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
    ${ok ? '' : off(r)}${go(r)}</div>`;
   };
-  // Up next (Focus): the suggested routine as the one big thing on Home, with Start; a guide, any order is fine
+  // Up next (Focus): the suggested routine as the one big thing on Home, with Start; a guide, any order is fine.
+  // Skipping it takes two taps on purpose: ⋯ first, then Skip today (a <details>, so keyboards and screen readers work)
   const hero = (r) => {
     const w = partOf(r);
     return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
    <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r, true)}</span></button>
-   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>${off(r, svgi('x', 18))}</div></div></div>`;
+   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button><details class="hmore"><summary aria-label="More for ${esc(r.name)}" title="More">${svgi('more', 20)}</summary>${off(r, added(r) ? 'Remove from today' : 'Skip today')}</details></div></div></div>`;
   };
   // other routines: one compact row; a skipped one says so and can be brought back, the others can be added to today (+)
   const mini = (r) => {

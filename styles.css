@@ -344,15 +344,12 @@ h2 {
 }
 .nxhero .hact {
   display: flex;
+  align-items: center;
+  gap: var(--space-2);
   max-width: 32rem; /* Start doesn't stretch across a wide screen */
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
 }
-/* Start and skip as one control (Focus): Start the filled part, the × a quiet end piece inside the same outline */
 .nxhero .hact .go {
   flex: 1 1 auto;
-  margin: -1px 0 -1px -1px;
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   width: auto;
   height: auto;
   min-height: var(--size-target-lg);
@@ -360,6 +357,7 @@ h2 {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+  border-radius: var(--radius-lg);
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
@@ -368,24 +366,47 @@ h2 {
 .nxhero .hact .go:hover {
   background: var(--accent-hover);
 }
-/* the × that skips it today (or takes it off today): an icon at the end of the Start control */
-.nxhero .hact .skip {
-  flex: none;
+/* ⋯ beside Start: opens to show Skip today, so skipping the suggestion is a deliberate second tap */
+.hmore {
+  display: flex;
+  flex-direction: row-reverse; /* Skip today opens between Start and ⋯ */
+  align-items: center;
+  gap: var(--space-2);
+}
+.hmore > summary {
+  list-style: none;
   width: var(--size-target-lg);
-  height: auto;
-  min-height: var(--size-target-lg);
+  height: var(--size-target-lg);
   display: grid;
   place-items: center;
-  padding: 0;
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.hmore > summary::-webkit-details-marker {
+  display: none;
+}
+.hmore > summary:hover,
+.hmore[open] > summary {
+  color: var(--text);
+  background: var(--tint-1);
+}
+.nxhero .hmore .skip {
+  width: auto;
+  height: auto;
+  min-height: var(--size-target-lg);
+  padding: 0 var(--space-4);
   margin: 0;
   opacity: 1;
-  border: 0;
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  white-space: nowrap;
+  border-radius: var(--radius-lg);
+  border-color: var(--border);
   background: none;
   color: var(--text-muted);
 }
-.nxhero .hact .skip:hover {
-  background: var(--tint-1);
+.nxhero .hmore .skip:hover {
+  background: none;
+  border-color: var(--border-control);
   color: var(--text);
 }
 /* home: today's routines as full cards, the rest as compact rows */
