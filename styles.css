@@ -366,7 +366,7 @@ h2 {
 .nxhero .hact .go:hover {
   background: var(--accent-hover);
 }
-/* Skip today: a quiet button beside Start (the app's soft fill), so it reads as something to tap */
+/* Skip today: a thin outline beside Start, no fill, so it reads as something to tap without competing with Start */
 .nxhero .hact .skip {
   width: auto;
   height: auto;
@@ -379,11 +379,14 @@ h2 {
   margin: 0;
   opacity: 1;
   border-radius: var(--radius-lg);
-  background: var(--surface-raised);
-  color: var(--text);
+  border-color: var(--border);
+  background: none;
+  color: var(--text-muted);
 }
 .nxhero .hact .skip:hover {
-  background: var(--tint-2);
+  background: none;
+  border-color: var(--border-control);
+  color: var(--text);
 }
 /* home: today's routines as full cards, the rest as compact rows */
 /* a section heading (Focus): small caps in the body font, after the brand slash. Every section heading has it; field
