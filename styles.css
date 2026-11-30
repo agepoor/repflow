@@ -261,15 +261,20 @@ h2 {
   margin: 0;
   min-height: var(--size-target-lg);
 }
-/* a thin line under each row leads the eye from a routine's name to its play button across a wide row; the sections
-   still stand apart by space */
+/* rows sit 8px apart without lines between them (items in a list); a line marks only where the next part of the day
+   begins, so Morning, Midday and Evening read as blocks (issue 204). One rule, the same everywhere on Home */
 #list .grp {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
 }
 #list .grp > .rcard:where(:not(.live)) {
   padding-block: var(--space-1);
-  border-bottom: 1px solid var(--border);
+}
+#list .grp + .sech.part {
+  margin-top: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
 }
 .rcard .dot {
   width: 10px;
