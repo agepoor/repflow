@@ -27,7 +27,7 @@ export default [
   { files: ['ui/**/*.js', 'cloud.js'], languageOptions: { globals: { ...globals.browser, ...elementIds } } },
   { files: ['sw.js'], languageOptions: { sourceType: 'script', globals: { ...globals.serviceworker } } },
   {
-    files: ['test/**/*.js', 'design/**/*.js', 'docs/**/*.js', '*.config.js'],
+    files: ['test/**/*.js', 'design/**/*.js', 'scripts/**/*.js', 'docs/**/*.js', '*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   // the browser test and the screenshot script also run code inside the page (page.evaluate)
