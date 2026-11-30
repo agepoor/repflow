@@ -40,6 +40,8 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   16px is not a vertical gap: between groups and between sections must look different. The parent sets the gaps (`gap` on a flex or grid stack), and its children carry no margins of their own, so nothing ends up too close by accident. A label sits 8px above its field everywhere (one rule in `styles.css`). Two boxes touch only when a line divides them (rows of a list). The run screen sizes to the screen's height and is the exception. `test/e2e/a11y.test.js` measures every gap on every screen.
 
 - A **Settings card is a stack**: its parts carry no margins of their own (no `m-0`, `mb-*`, `mt-*` on them); the card spaces them `--space-3` (12px) apart and `--space-2` (8px) under its heading. A card with more than one topic puts each in a group (`.sgrp`, itself a 12px stack), which the card sets off with a `--border` line and `--space-5` (20px). New settings follow this without extra classes; `test/e2e/a11y.test.js` measures every gap.
+- Two typefaces: **Inter** (`--font-body`) for text, labels, fields and section headings; **Saira** italic (`--font-display`) only for titles, big numbers and the main button (`button.primary`). Both are in the app (`fonts/`), so they work offline.
+- Controls (Focus): a button is a quiet fill without an outline, the main one is the accent; a checkbox in a `.chk` label is drawn as a switch; a choice of two or three (`.seg`) is one outlined track with the chosen option lifted out of it.
 - Type sizes come from the **type scale** (`--fs-xs` 12px … `--fs-3xl` 28px at the default text size). The scale is in `rem`, so text follows the text size set in the browser or on the phone; don't set a font size in `px` (and never on `html`). Body text is 16px; 12px is only for captions and small uppercase labels. The big run-screen numbers scale with the screen (`clamp()`), so they're the exception.
 - Layouts hold up at a larger text size: nothing sticks out sideways at 320px wide with the text at 200%. Breakpoints (`@media (max-width: …)`) are in `em`, so a narrow layout starts earlier when the text is bigger (35em = 560px at the default size). A row of buttons or chips wraps rather than overflowing.
 - Radii: `--radius-sm` for tags, `-md` for buttons and inputs, `-lg` for cards and dialogs, `-pill` for chips, `-round` for circles.
@@ -77,7 +79,7 @@ The app is read at arm's length in the middle of a workout, so text is short and
 - The mark is two interlocking italic Ps: the front P and the word in `--logo-word`, the rear P in `--logo-mark`. The header wordmark (`#appName`) is at most 214px wide.
 - `icon.svg` is the mark on a `#252525` rounded square, for the favicon and other small places. The install icons in `icons/` show the same mark.
 - The logo takes its colours from `--logo-word` and `--logo-mark`, which have a value for each mode. Don't recolour it any other way.
-- The brand slash, a 4px `--accent` bar skewed −16° (`.sech::before`), marks section heads and echoes the italic logo. It is the only ornament.
+- The brand slash, a 4px `--accent` bar skewed −16° (`.sech::before`), marks **every section heading** (small caps in Inter) and echoes the italic logo. Field labels and small groups inside a section (parts of the day, days) stay plain. It is the only ornament.
 
 ## Changing a token
 

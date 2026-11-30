@@ -60,4 +60,4 @@ Without an account, nothing leaves your device. With one, routines and workouts 
 
 The code is licensed under the [Apache License 2.0](LICENSE): use, change and share it, also in closed or commercial apps, as long as you keep the licence and copyright notices and mark the files you changed. Contributions are accepted under the same licence. The licence gives no right to use the PunchPace name or logo as your own (section 6).
 
-The display type is [Saira](https://github.com/Omnibus-Type/Saira), under the SIL Open Font License 1.1 (`fonts/OFL.txt`).
+The type is [Inter](https://github.com/rsms/inter) for text and [Saira](https://github.com/Omnibus-Type/Saira) for titles and numbers, both under the SIL Open Font License 1.1 (`fonts/OFL-Inter.txt`, `fonts/OFL-Saira.txt`).
