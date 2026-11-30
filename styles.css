@@ -383,7 +383,7 @@ h2 {
   width: 4px;
   height: 1.1em;
   margin-right: var(--space-2);
-  background: var(--accent);
+  background: var(--text-muted); /* grey, not the accent: orange next to the routines' colour dots competed with them */
   transform: skewX(-16deg);
   vertical-align: -0.2em;
 } /* brand slash */

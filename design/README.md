@@ -79,7 +79,7 @@ The app is read at arm's length in the middle of a workout, so text is short and
 - The mark is two interlocking italic Ps: the front P and the word in `--logo-word`, the rear P in `--logo-mark`. The header wordmark (`#appName`) is at most 214px wide.
 - `icon.svg` is the mark on a `#252525` rounded square, for the favicon and other small places. The install icons in `icons/` show the same mark.
 - The logo takes its colours from `--logo-word` and `--logo-mark`, which have a value for each mode. Don't recolour it any other way.
-- The brand slash, a 4px `--accent` bar skewed −16° (`.sech::before`), marks **every section heading** (small caps in Inter) and echoes the italic logo. Field labels and small groups inside a section (parts of the day, days) stay plain. It is the only ornament.
+- The brand slash, a 4px bar skewed −16° (`.sech::before`), marks **every section heading** (small caps in Inter) and echoes the italic logo. On headings it is grey (`--text-muted`), so it doesn't compete with the routines' colour dots; on the run screen it takes the step's colour. Orange is kept for the main action, progress and the logo. Field labels and small groups inside a section (parts of the day, days) stay plain. It is the only ornament.
 
 ## Changing a token
 
