@@ -346,6 +346,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+  max-width: 32rem; /* Start doesn't stretch across a wide screen */
 }
 .nxhero .hact .go {
   flex: 1 1 10rem;
@@ -365,14 +366,24 @@ h2 {
 .nxhero .hact .go:hover {
   background: var(--accent-hover);
 }
+/* Skip today: a quiet button beside Start (the app's soft fill), so it reads as something to tap */
 .nxhero .hact .skip {
   width: auto;
   height: auto;
   min-height: var(--size-target-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   padding: 0 var(--space-4);
   margin: 0;
   opacity: 1;
-  color: var(--text-muted);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.nxhero .hact .skip:hover {
+  background: var(--tint-2);
 }
 /* home: today's routines as full cards, the rest as compact rows */
 /* a section heading (Focus): small caps in the body font, after the brand slash. Every section heading has it; field
