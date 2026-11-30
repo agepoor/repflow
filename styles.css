@@ -261,20 +261,15 @@ h2 {
   margin: 0;
   min-height: var(--size-target-lg);
 }
-/* rows sit 8px apart without lines between them (items in a list); a line marks only where the next part of the day
-   begins, so Morning, Midday and Evening read as blocks (issue 204). One rule, the same everywhere on Home */
+/* Home's rows: no lines, 8px apart (items in a list), each as tall as its tap targets; sections stand apart by space
+   and their titles (issue 204) */
 #list .grp {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
 #list .grp > .rcard:where(:not(.live)) {
-  padding-block: var(--space-1);
-}
-#list .grp + .sech.part {
-  margin-top: var(--space-3);
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
+  min-height: var(--size-target);
 }
 .rcard .dot {
   width: 10px;
@@ -817,31 +812,18 @@ h2 {
 .rcard.done b {
   color: var(--text-muted);
 }
-/* parts of the day are small groups inside a section: in plain case, not the section titles' spaced capitals, so the
-   two read as two levels (LATER TODAY, then Morning · until 12:00); no slash of their own (design/README.md). The
-   current part is in the text colour, the others muted */
-.sech.part {
-  font-size: var(--fs-sm);
+/* a part of the day is a section of its own on Home (Morning · until 12:00): its times in plain case; the current
+   part's title in the text colour, marked now */
+.sech .pt {
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
-  margin: var(--space-3) 0 var(--space-2);
 }
-.sech.part::before {
-  display: none;
-}
-.sech.part.now {
+.sech.now {
   color: var(--text);
 }
-.sech.part .pn {
+.sech .pn {
   color: var(--accent-text);
-}
-.sech.part .pt {
-  font-weight: 400;
-  font-style: normal;
-  color: var(--text-muted);
-}
-.sech + .sech.part {
-  margin-top: 0;
 }
 .days.whens {
   flex-wrap: wrap;
@@ -887,6 +869,16 @@ h2 {
 }
 .rcard:is(.mini, .today:not(.nxhero), .done) .info .muted {
   font-size: var(--fs-sm);
+}
+/* other routines (not planned today) read quieter than today's, so the two lists don't blur into one: the name in
+   regular weight and muted, the dot a ring in the routine's colour instead of filled (issue 204) */
+#list .grp.others .rcard .info b {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+#list .grp.others .rcard .dot {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--c);
 }
 .days {
   display: flex;

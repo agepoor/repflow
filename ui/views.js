@@ -292,20 +292,25 @@ function renderList() {
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">~${fmt(tot(r))}${dt ? ' · ' + dt : ''}</span></button>
    ${sk ? `<button class="ghost undo" ${does('click:skipToday', r.id, false)} title="Skipped today · tap to highlight it again">Undo skip</button>` : flat ? '' : `<button class="ghost skip" ${does('click:addToday', r.id, true)} title="Add to today (this time only)" aria-label="Add ${esc(r.name)} to today">${svgi('plus', 16)}</button>`}${go(r)}</div>`;
   };
-  const grp = (a, f) => `<div class="grp">${a.map(f).join('')}</div>`;
+  const grp = (a, f, c = '') => `<div class="grp${c}">${a.map(f).join('')}</div>`;
   const NX = flat || !partsOn() ? null : upNext(); // the suggestion (same one the done screen offers as Next): the Up next block on top; a guide, any order is fine
-  const parts = (a) =>
+  /* Today's routines: with the guidance on and any of them given a part of the day, each part is a section of its own
+     (Morning · until 12:00, Midday · now, Evening, Anytime), so Home has one level of headings (issue 204); otherwise
+     one section with the given title. The current part is marked "now": a guide, any order is fine */
+  const today = (a, title) =>
     !partsOn() || !a.some(partOf)
-      ? grp(a, full)
+      ? head(title) + grp(a, full)
       : [...PARTS, '']
           .map((w) => {
-            const l = a.filter((r) => partOf(r) === w);
+            const l = a.filter((r) => partOf(r) === w),
+              now = w && w === partNow();
             return l.length
-              ? `<div class="sech part${w && w === partNow() ? ' now' : ''}">${w ? WHEN[w] : 'Anytime'}${w ? `<span class="pt"> · ${partTxt(w)}</span>` : ''}${w && w === partNow() ? '<span class="pn"> · now</span>' : ''}</div>` +
+              ? `<div class="sech${now ? ' now' : ''}">${w ? WHEN[w] : 'Anytime'}${w ? `<span class="pt"> · ${partTxt(w)}</span>` : ''}${now ? '<span class="pn"> · now</span>' : ''}</div>` +
                   grp(l, full)
               : '';
           })
-          .join(''); // Today grouped by part of the day, once any of them has one; the current part is marked "now": a guide, any order is fine
+          .join('');
+  const head = (t) => `<div class="sech">${t}</div>`;
   if (flat && act.length) {
     document.getElementById('list').innerHTML =
       `<div class="sech shead"><span class="sht">All routines · in order</span><button class="ghost sbtn on" ${does('click:setSort', false)}>${svgi('check', 14, 2.5)}Done</button></div>${grp(act, mini)}`;
@@ -318,16 +323,17 @@ function renderList() {
       rest = tod.filter((r) => r !== hx);
     const planned = act.some((r) => rDays(r).length) || tod.length > 0,
       add = `<button class="addrow" ${does('click:newRoutine')}>${svgi('plus', 20, 2.5)}New routine</button>`;
-    const head = (t) => `<div class="sech">${t}</div>`;
     const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some((r) => rDays(r).includes(wd)) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · + on a routine adds it to today</span></span></div>`;
     document.getElementById('list').innerHTML = !act.length
       ? `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>${add}`
       : !planned
         ? head('Routines') + grp(oth, mini) + add
         : (hx
-            ? hero(hx) + (rest.length ? head('Later today') + parts(rest) : '')
-            : head(`Today · ${DN[wd]}`) + (tod.length ? parts(tod) : none)) +
-          (oth.length ? `<div class="sech">Other routines</div>${grp(oth, mini)}` : '') +
+            ? hero(hx) + (rest.length ? today(rest, 'Later today') : '')
+            : tod.length
+              ? today(tod, `Today · ${DN[wd]}`)
+              : head(`Today · ${DN[wd]}`) + none) +
+          (oth.length ? `<div class="sech">Other routines</div>${grp(oth, mini, ' others')}` : '') +
           add;
   }
   const ro =
