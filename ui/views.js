@@ -240,9 +240,11 @@ function renderList() {
   const tot = (r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
   // today: full card, highlighted until a workout for it is logged today; subtle × skips it for today only
   // a routine's details: rounds, blocks, how long, and what's special about it
-  const meta = (r) => {
+  // a routine's details, kept short (Focus): how long, and only what's special about it (tap to count, an own count
+  // length, not logged or not counted). The Up next block also says how many rounds.
+  const meta = (r, big) => {
     const st = build(r);
-    return `${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${r.blocks.length} block${r.blocks.length !== 1 ? 's' : ''} · ~${fmt(tot(r))} ${st.some((s) => s.mode === 'tap' || s.type === 'wait') ? '+ tap' : ''}${(r.sec || 1) !== 1 ? ` · count ${r.sec} s` : ''}${r.nolog ? ' · ' + nsTag('not logged', 'Not logged') : r.streak === false ? ' · ' + nsTag('log only', 'Logged, not counted for streak') : ''}${added(r) ? ' · added for today' : ''}`;
+    return `${big ? `${r.rounds} round${r.rounds > 1 ? 's' : ''} · ` : ''}~${fmt(tot(r))}${st.some((s) => s.mode === 'tap' || s.type === 'wait') ? ' + tap' : ''}${(r.sec || 1) !== 1 ? ` · count ${r.sec} s` : ''}${r.nolog ? ' · ' + nsTag('not logged', 'Not logged') : r.streak === false ? ' · ' + nsTag('log only', 'Logged, not counted for streak') : ''}`;
   };
   // skip it today, or take it off today when it was only added for today
   const off = (r, label) =>
@@ -261,7 +263,7 @@ function renderList() {
   const hero = (r) => {
     const w = partOf(r);
     return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
-   <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r)}</span></button>
+   <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r, true)}</span></button>
    <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>${off(r, added(r) ? 'Not today' : 'Skip today')}</div></div></div>`;
   };
   // other routines: one compact row; a skipped one says so and can be brought back, the others can be added to today (+)
