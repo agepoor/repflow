@@ -1,11 +1,12 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MOVES, TONES } from '../core/steps.js';
-import { css, themeVars, tokens } from '../design/tokens.js';
+import { MODES, css, themeVars, tokens } from '../design/tokens.js';
 
 const file = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const T = tokens();
-const V = Object.fromEntries(themeVars(T).map(([n, v]) => [n, v]));
+const VM = Object.fromEntries(MODES.map((m) => [m, Object.fromEntries(themeVars(T, m).map(([n, v]) => [n, v]))]));
+const V = VM.dark; // names are the same in both modes
 
 /* WCAG contrast of a colour (hex or rgba, composited over what is under it) on an opaque background */
 const rgba = (c) => {
@@ -21,7 +22,7 @@ const lum = (rgb) => {
   const [r, g, b] = rgb.map((x) => ((x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const contrast = (fg, bg, base = V['--bg']) => {
+const contrastOn = (fg, bg, base) => {
   const b = over(bg, base),
     f = over(fg, hex(b));
   const [hi, lo] = [lum(f), lum(b)].sort((x, y) => y - x);
@@ -47,8 +48,11 @@ describe('design tokens', () => {
       Object.entries(o).forEach(([k, x]) => {
         if (k.startsWith('$') || typeof x !== 'object') return;
         if ('$value' in x) {
-          if (x.$type === 'color' || path.startsWith('theme.color'))
+          if (x.$type === 'color' || path.startsWith('theme.color')) {
             expect(x.$value, `${path}.${k}`).toMatch(/^\{primitive\.color\./);
+            // and a light value, also from the primitives
+            expect(x.$extensions?.light?.$value, `${path}.${k} light`).toMatch(/^\{primitive\.color\./);
+          }
         } else walk(x, `${path}.${k}`);
       });
     walk(T.theme.color, 'theme.color');
@@ -62,7 +66,13 @@ describe('design tokens', () => {
   });
 
   it('the browser and install colours match the background token', () => {
-    expect(file('index.html')).toContain(`<meta name="theme-color" content="${V['--bg']}" />`);
+    for (const [m, scheme] of [
+      ['dark', 'dark'],
+      ['light', 'light'],
+    ])
+      expect(file('index.html')).toContain(
+        `<meta name="theme-color" media="(prefers-color-scheme: ${scheme})" content="${VM[m]['--bg']}" />`,
+      );
     const m = JSON.parse(file('manifest.webmanifest'));
     expect([m.theme_color, m.background_color]).toEqual([V['--bg'], V['--bg']]);
   });
@@ -93,7 +103,9 @@ describe('design tokens', () => {
 });
 
 /* design/README.md: text at least 4.5:1 on what it sits on; focus ring and other marks at least 3:1 */
-describe('contrast rules', () => {
+describe.each(MODES)('contrast rules, %s mode', (mode) => {
+  const V = VM[mode];
+  const contrast = (fg, bg, base = V['--bg']) => contrastOn(fg, bg, base);
   const grounds = ['--bg', '--surface', '--surface-raised'];
   const text = ['--text', '--text-muted', '--accent-text', '--success', '--warning', '--danger-text', '--notice'];
 

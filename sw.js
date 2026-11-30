@@ -34,6 +34,7 @@ const FILES = [
   'ui/sound.js',
   'ui/storage.js',
   'ui/sync.js',
+  'ui/theme.js',
   'ui/views.js',
   'ui/week.js',
   'manifest.webmanifest',
