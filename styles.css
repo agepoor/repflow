@@ -448,8 +448,9 @@ h2 {
   font-size: var(--fs-sm);
   font-weight: 500;
 }
+/* hover: the text lights up, no fill (a fill as tall as the tap area would nearly touch the line above) */
 .nxstats .nxnot:hover {
-  background: var(--tint-1);
+  background: none;
   color: var(--text);
 }
 @media (min-width: 40em) {
@@ -811,27 +812,28 @@ h2 {
 .rcard.done b {
   color: var(--text-muted);
 }
+/* parts of the day are small groups inside a section: in plain case, not the section titles' spaced capitals, so the
+   two read as two levels (LATER TODAY, then Morning · until 12:00); no slash of their own (design/README.md). The
+   current part is in the text colour, the others muted */
 .sech.part {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
+  text-transform: none;
+  letter-spacing: 0;
   margin: var(--space-3) 0 var(--space-2);
-  opacity: 0.85;
 }
-/* parts of the day are small groups inside Today: no slash of their own (design/README.md) */
 .sech.part::before {
   display: none;
 }
 .sech.part.now {
-  opacity: 1;
+  color: var(--text);
 }
 .sech.part .pn {
   color: var(--accent-text);
 }
 .sech.part .pt {
-  font-weight: 500;
+  font-weight: 400;
   font-style: normal;
-  text-transform: none;
-  letter-spacing: 0;
-  opacity: 0.8;
+  color: var(--text-muted);
 }
 .sech + .sech.part {
   margin-top: 0;
@@ -847,10 +849,10 @@ h2 {
   border-radius: var(--radius-pill);
   font-size: var(--fs-sm);
 }
+/* the done check: centred on the name's line, the row's gap on either side (no margin of its own) */
 .rcard .ok {
   display: inline-flex;
-  vertical-align: -3px;
-  margin-left: var(--space-2);
+  align-self: center;
   color: var(--success);
 }
 .rcard.mini {
