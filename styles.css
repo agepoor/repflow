@@ -256,10 +256,16 @@ h2 {
 .rcard:where(:not(.live)) {
   background: none;
   border: 0;
-  border-bottom: 1px solid var(--border);
   border-radius: 0;
-  padding: var(--space-3) 0;
+  padding: 0;
   margin: 0;
+  min-height: var(--size-target-lg);
+}
+/* rows sit apart by space, not lines (Focus: calmer); 8px like any list */
+#list .grp {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .rcard .dot {
   width: 10px;
@@ -387,9 +393,10 @@ h2 {
   transform: skewX(-16deg);
   vertical-align: -0.2em;
 } /* brand slash */
+/* sections on Home stand apart: 24px, the gap between sections (design/README.md) */
 .grp + .sech,
 .noday + .sech {
-  margin-top: var(--space-5);
+  margin-top: var(--space-6);
 }
 /* Order button: opens the order view (all routines in their real order, drag to reorder, Done to go back) */
 .sech.shead {
@@ -748,32 +755,31 @@ h2 {
   color: var(--success);
 }
 .rcard.mini {
-  padding: var(--space-2) 0;
   gap: var(--space-3);
 }
 .rcard.mini .handle {
   padding: var(--space-2) var(--space-1);
   margin: -8px 0 -8px -8px;
 }
-.rcard.mini .info {
+.rcard:is(.mini, .today:not(.nxhero), .done) .info {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: var(--space-2);
   line-height: 1.35;
 } /* name, then the details; on a narrow row the details move under the name */
-.rcard.mini .info b,
-.rcard.mini .info .muted {
+.rcard:is(.mini, .today:not(.nxhero), .done) .info b,
+.rcard:is(.mini, .today:not(.nxhero), .done) .info .muted {
   min-width: 0;
   max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rcard.mini .info b {
+.rcard:is(.mini, .today:not(.nxhero), .done) .info b {
   font-weight: 600;
 }
-.rcard.mini .info .muted {
+.rcard:is(.mini, .today:not(.nxhero), .done) .info .muted {
   font-size: var(--fs-sm);
 }
 .days {
@@ -1437,7 +1443,7 @@ header {
   gap: var(--space-2);
   width: 100%;
   min-height: var(--size-target-lg);
-  margin: var(--space-2) 0 0; /* 8px under the list it ends, like the next item in it */
+  margin: var(--space-5) 0 0; /* set off from the list it ends, as a group of its own */
   padding: 0;
   border: 0;
   border-radius: 0;
