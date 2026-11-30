@@ -143,7 +143,7 @@ function liveCard() {
     p = X.p != null;
   // the whole card opens the workout; its name is a button (no action of its own: the click reaches the card's), so a
   // keyboard and a screen reader reach it (issue 131)
-  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><div class="dot" style="background:${tint(c, 13)};color:${c}">${svgi(iconKey(r), 22)}</div><button type="button" class="info" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><span class="mexp" aria-hidden="true">${svgi('up', 18)}</span><button class="go primary" id="mbPP" style="background:${c};border-color:${c}" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 22)}</button><i id="mbP"></i></div>`;
+  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><span class="mexp" aria-hidden="true">${svgi('up', 18)}</span><button class="go primary" id="mbPP" style="background:${c};border-color:${c}" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 22)}</button><i id="mbP"></i></div>`;
 }
 const shown = (el) => (el && el.offsetParent ? el.getBoundingClientRect() : null);
 function minRun(back) {

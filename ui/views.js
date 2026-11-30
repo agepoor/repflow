@@ -1,6 +1,6 @@
 /* Home screen, routing between views, parts of the day (Settings) and drag to reorder. */
 import { does } from './actions.js';
-import { iconKey, isNewer } from '../core/routine.js';
+import { isNewer } from '../core/routine.js';
 import {
   DN,
   PARTS,
@@ -20,7 +20,7 @@ import { dk, fmt, hhmm } from '../core/time.js';
 import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
 import { openHist, updHistBtn } from './history.js';
 import { openWeek, renderWeek } from './week.js';
-import { COLORS, NEWER, esc, nsTag, svgi, tint, toast } from './html.js';
+import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
 import { MINI, X, liveCard, liveIn, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings } from './settings.js';
 import { buzz } from './sound.js';
@@ -233,33 +233,48 @@ function renderList() {
     LV = !flat && MINI && X && X.steps && liveIn() ? X.r.id : null; // LV: the minimized workout, shown live in its own card
   const handle = `<span class="handle" title="Drag to reorder"><svg width="14" height="22" viewBox="0 0 14 22" fill="currentColor"><circle cx="4" cy="5" r="1.8"/><circle cx="10" cy="5" r="1.8"/><circle cx="4" cy="11" r="1.8"/><circle cx="10" cy="11" r="1.8"/><circle cx="4" cy="17" r="1.8"/><circle cx="10" cy="17" r="1.8"/></svg></span>`;
   const hd = () => (flat && act.length > 1 ? handle : ''); // drag handles only in the order view
-  const dot = (r, sz) =>
-    `<div class="dot" style="background:${tint(COLORS[r.color], 13)};color:${COLORS[r.color]}">${svgi(iconKey(r), sz)}</div>`;
-  const go = (r, sz) =>
-    `<button class="go primary" style="background:${COLORS[r.color]};border-color:${COLORS[r.color]}" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', sz)}</button>`;
+  // a routine is known by its colour (Focus, issue 188): a dot in it, no icon; the row's --c sets it
+  const dot = () => `<span class="dot" aria-hidden="true"></span>`;
+  const go = (r) =>
+    `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}</button>`;
   const tot = (r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
   // today: full card, highlighted until a workout for it is logged today; subtle × skips it for today only
+  // a routine's details: rounds, blocks, how long, and what's special about it
+  const meta = (r) => {
+    const st = build(r);
+    return `${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${r.blocks.length} block${r.blocks.length !== 1 ? 's' : ''} · ~${fmt(tot(r))} ${st.some((s) => s.mode === 'tap' || s.type === 'wait') ? '+ tap' : ''}${(r.sec || 1) !== 1 ? ` · count ${r.sec} s` : ''}${r.nolog ? ' · ' + nsTag('not logged', 'Not logged') : r.streak === false ? ' · ' + nsTag('log only', 'Logged, not counted for streak') : ''}${added(r) ? ' · added for today' : ''}`;
+  };
+  // skip it today, or take it off today when it was only added for today
+  const off = (r, label) =>
+    added(r)
+      ? `<button class="ghost skip" ${does('click:addToday', r.id, false)} title="Remove from today" aria-label="Remove ${esc(r.name)} from today">${label || svgi('x', 16)}</button>`
+      : `<button class="ghost skip" ${does('click:skipToday', r.id, true)} title="Skip today" aria-label="Skip ${esc(r.name)} today">${label || svgi('x', 16)}</button>`;
+  // today: one row each, a line between them, done ones with a check; the subtle × skips it for today only
   const full = (r) => {
     if (r.id === LV) return liveCard();
-    const st = build(r),
-      t = tot(r),
-      ok = done(r),
-      nx = NX && NX.id === r.id;
-    return `<div class="card rcard ${ok ? 'done' : NX && !nx ? 'today soft' : 'today'}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${hd()}${dot(r, 22)}
-   <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${nx ? '<span class="nxt">Up next</span>' : ''}${ok ? `<span class="ok" title="Done today">${svgi('check', 16, 3)}</span>` : ''}<span class="muted">${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${r.blocks.length} block${r.blocks.length !== 1 ? 's' : ''} · ~${fmt(t)} ${st.some((s) => s.mode === 'tap' || s.type === 'wait') ? '+ tap' : ''}${(r.sec || 1) !== 1 ? ` · count ${r.sec} s` : ''}${r.nolog ? ' · ' + nsTag('not logged', 'Not logged') : r.streak === false ? ' · ' + nsTag('log only', 'Logged, not counted for streak') : ''}${added(r) ? ' · added for today' : ''}</span></button>
-   ${ok ? '' : added(r) ? `<button class="ghost skip" ${does('click:addToday', r.id, false)} title="Remove from today" aria-label="Remove ${esc(r.name)} from today">${svgi('x', 16)}</button>` : `<button class="ghost skip" ${does('click:skipToday', r.id, true)} title="Skip today" aria-label="Skip ${esc(r.name)} today">${svgi('x', 16)}</button>`}${go(r, 22)}</div>`;
+    const ok = done(r);
+    return `<div class="card rcard ${ok ? 'done' : 'today'}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${hd()}${dot()}
+   <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 16, 3)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
+   ${ok ? '' : off(r)}${go(r)}</div>`;
+  };
+  // Up next (Focus): the suggested routine as the one big thing on Home, with Start; a guide, any order is fine
+  const hero = (r) => {
+    const w = partOf(r);
+    return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
+   <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r)}</span></button>
+   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>${off(r, added(r) ? 'Not today' : 'Skip today')}</div></div></div>`;
   };
   // other routines: one compact row; a skipped one says so and can be brought back, the others can be added to today (+)
   const mini = (r) => {
     if (r.id === LV) return liveCard();
     const dt = daysTxt(r),
       sk = skip(r);
-    return `<div class="card rcard mini${sk ? ' skipped' : ''}${flat && tod.includes(r) ? ' tod' : ''}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${hd()}${dot(r, 18)}
+    return `<div class="card rcard mini${sk ? ' skipped' : ''}${flat && tod.includes(r) ? ' tod' : ''}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${hd()}${dot()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">~${fmt(tot(r))}${dt ? ' · ' + dt : ''}</span></button>
-   ${sk ? `<button class="ghost undo" ${does('click:skipToday', r.id, false)} title="Skipped today · tap to highlight it again">Undo skip</button>` : flat ? '' : `<button class="ghost skip" ${does('click:addToday', r.id, true)} title="Add to today (this time only)" aria-label="Add ${esc(r.name)} to today">${svgi('plus', 16)}</button>`}${go(r, 18)}</div>`;
+   ${sk ? `<button class="ghost undo" ${does('click:skipToday', r.id, false)} title="Skipped today · tap to highlight it again">Undo skip</button>` : flat ? '' : `<button class="ghost skip" ${does('click:addToday', r.id, true)} title="Add to today (this time only)" aria-label="Add ${esc(r.name)} to today">${svgi('plus', 16)}</button>`}${go(r)}</div>`;
   };
   const grp = (a, f) => `<div class="grp">${a.map(f).join('')}</div>`;
-  const NX = flat || !partsOn() ? null : upNext(); // the suggestion (same one the done screen offers as Next): an Up next label, the others a quieter outline; a guide, any order is fine
+  const NX = flat || !partsOn() ? null : upNext(); // the suggestion (same one the done screen offers as Next): the Up next block on top; a guide, any order is fine
   const parts = (a) =>
     !partsOn() || !a.some(partOf)
       ? grp(a, full)
@@ -279,6 +294,9 @@ function renderList() {
   /* home: Today on top (or a quiet note when nothing is left for today), then the other routines; without any days
      planned it is one list. New routine sits at the end; Reorder (under the list) opens the order view, the only place to reorder. */
   else {
+    // the suggestion gets the big Up next block on top (not while it runs minimized: then its live card shows instead)
+    const hx = NX && tod.includes(NX) && !done(NX) && NX.id !== LV ? NX : null,
+      rest = tod.filter((r) => r !== hx);
     const planned = act.some((r) => rDays(r).length) || tod.length > 0,
       add = `<button class="addrow" ${does('click:newRoutine')}>${svgi('plus', 20, 2.5)}New routine</button>`;
     const head = (t) => `<div class="sech">${t}</div>`;
@@ -287,8 +305,9 @@ function renderList() {
       ? `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>${add}`
       : !planned
         ? head('Routines') + grp(oth, mini) + add
-        : head(`Today · ${DN[wd]}`) +
-          (tod.length ? parts(tod) : none) +
+        : (hx
+            ? hero(hx) + (rest.length ? head('Later today') + parts(rest) : '')
+            : head(`Today · ${DN[wd]}`) + (tod.length ? parts(tod) : none)) +
           (oth.length ? `<div class="sech">Other routines</div>${grp(oth, mini)}` : '') +
           add;
   }
@@ -304,9 +323,7 @@ function renderList() {
     (archOpen
       ? arc
           .map(
-            (
-              r,
-            ) => `<div class="card rcard arch"><div class="dot" style="background:${tint(COLORS[r.color], 13)};color:${COLORS[r.color]}">${svgi(iconKey(r), 22)}</div>
+            (r) => `<div class="card rcard arch" style="--c:${COLORS[r.color]}">${dot()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${r.blocks.length} block${r.blocks.length !== 1 ? 's' : ''}</span></button>
    <button ${does('click:setArchived', r.id, false)}>Unarchive</button></div>`,
           )
