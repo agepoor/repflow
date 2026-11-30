@@ -16,7 +16,7 @@ import { build, callTxt, moves, rTot, spoken, stepLen } from '../core/steps.js';
 import { fmt } from '../core/time.js';
 import { cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
-import { COLORS, NEWER, esc, svgi, tint, toast } from './html.js';
+import { COLORS, NEWER, esc, svgi, toast } from './html.js';
 import {
   BGT,
   SAYB,
@@ -239,11 +239,7 @@ function openRun() {
   MINI = false;
   miniUI();
   rName.innerHTML =
-    svgi(iconKey(X.r), 16) +
-    '<span>' +
-    esc(X.r.name) +
-    '</span>' +
-    (X.r.test ? '<span class="muted" title="Not logged">· Test</span>' : '');
+    '<span>' + esc(X.r.name) + '</span>' + (X.r.test ? '<span class="muted" title="Not logged">· Test</span>' : '');
   run.classList.remove('fin');
   run.classList.add('on');
   wake();
@@ -489,10 +485,12 @@ function stepUI() {
   const i = X.i,
     s = X.steps[i],
     c = color(s);
-  run.style.background = `radial-gradient(circle at 50% 45%, ${tint(c, 33)}, var(--bg) 75%), var(--bg)`;
+  // Focus: a plain screen; the step's colour (grey get ready, the routine's colour for work, green rest) marks the
+  // slash before the step name and the ring, and the number turns grey outside work (styles.css, #run[data-kind])
+  run.style.setProperty('--sc', c);
+  run.dataset.kind = s.kind;
   ring.style.stroke = c;
   phase.textContent = s.seq ? s.blk : s.label;
-  phase.style.color = c;
   // a screen reader hears each new step; the voice coach already says it when it's on (issue 131)
   if (X.said !== i) {
     X.said = i;
@@ -626,16 +624,15 @@ function showDone() {
     e = entry.dur,
     nx = r.test || !partsOn() ? null : upNext(), // nx: what's left for today, one tap away
     again = R.some((x) => x.id === r.id); // the routine may have been deleted while it ran: then only Close (issue 120)
-  const st = [
-    [`${Math.floor(e / 60)}:${String(e % 60).padStart(2, '0')}`, 'Time'],
-    [r.rounds, r.rounds === 1 ? 'Round' : 'Rounds'],
-  ];
+  const time = `${Math.floor(e / 60)}:${String(e % 60).padStart(2, '0')}`,
+    st = [[r.rounds, r.rounds === 1 ? 'Round' : 'Rounds']];
   if (entry.reps) st.push([entry.reps, 'Reps']);
   if (entry.calls) st.push([entry.calls, 'Combos']);
-  doneView.innerHTML = `<div class="badge">${svgi('check', 48, 3)}</div><h2>Workout complete</h2><div class="dname">${svgi(iconKey(r), 16)}<span>${esc(r.name)}</span></div>${ask ? `<div class="streak text-muted">Ended while the app was closed · <button class="ghost" style="padding:var(--space-half) var(--space-1);color:var(--accent-text);font-weight:700" ${does('click:logLate')}>Log it</button></div>` : !L ? `<div class="streak text-muted">${svgi('nolog', 16)}${r.test ? 'Test run · not logged' : 'Not logged'}</div>` : (H.find((h) => h.id === entry.id) || entry).streak === false ? `<div class="streak text-muted">${svgi('nolog', 16)}Logged · not counted for streak</div>` : L.cur ? `<div class="streak">${svgi('flame', 16)}${L.cur}-day streak${L.newBest ? ' · new best!' : ''}</div>` : ''}
-    <div class="stats" style="grid-template-columns:repeat(${st.length},1fr)">${st.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-    ${nx ? `<button class="primary nextb" style="background:${COLORS[nx.color] || ''};border-color:${COLORS[nx.color] || ''}" ${does('click:startRun', nx.id)}>${svgi('play', 20)}<span>Next: ${esc(nx.name)} · ~${fmt(rTot(nx))}</span></button>` : ''}
-    <div class="acts"><button ${does('click:stopRun')}>${svgi('x', 18)}Close</button>${again ? `<button class="${nx ? '' : 'primary'}" style="${nx ? '' : `background:${COLORS[r.color] || ''};border-color:${COLORS[r.color] || ''}`}" ${does('click:startRun', r.id, !!r.test)}>${svgi('play', 18)}Again</button>` : ''}</div>`;
+  // Focus: Done with the slash in the routine's colour, its name, the time as the big number, the rest in a row
+  doneView.innerHTML = `<div class="dhead" style="--c:${COLORS[r.color] || ''}"><span class="dlab">Done</span><h2>${esc(r.name)}</h2></div><div class="dtime" aria-label="Time ${time}">${time}</div>${ask ? `<div class="streak text-muted">Ended while the app was closed · <button class="ghost" style="padding:var(--space-half) var(--space-1);color:var(--accent-text);font-weight:700" ${does('click:logLate')}>Log it</button></div>` : !L ? `<div class="streak text-muted">${svgi('nolog', 16)}${r.test ? 'Test run · not logged' : 'Not logged'}</div>` : (H.find((h) => h.id === entry.id) || entry).streak === false ? `<div class="streak text-muted">${svgi('nolog', 16)}Logged · not counted for streak</div>` : L.cur ? `<div class="streak">${svgi('flame', 16)}${L.cur}-day streak${L.newBest ? ' · new best!' : ''}</div>` : ''}
+    <div class="stats">${st.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    ${nx ? `<button class="primary nextb" ${does('click:startRun', nx.id)}>${svgi('play', 20)}<span>Next: ${esc(nx.name)} · ~${fmt(rTot(nx))}</span></button>` : ''}
+    <div class="acts"><button ${does('click:stopRun')}>${svgi('x', 18)}Close</button>${again ? `<button class="${nx ? '' : 'primary'}" ${does('click:startRun', r.id, !!r.test)}>${svgi('play', 18)}Again</button>` : ''}</div>`;
 }
 function logLate() {
   if (!LAST || !LAST.ask) return;
