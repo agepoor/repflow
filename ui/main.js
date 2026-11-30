@@ -109,7 +109,6 @@ import {
   setPart,
   setSort,
   show,
-  skipArm,
   skipToday,
   toggleArch,
 } from './views.js';
@@ -202,7 +201,6 @@ const val = (el) => el.value,
   num = (el) => +el.value,
   num0 = (el) => +el.value || 0;
 acts({
-  skipArm: (el, e, id, kind) => skipArm(el, id, kind),
   durIn: (el) => durIn(el),
   durInB: (el, e, id, k) => durIn(el, (s) => setB(id, k, s)),
   durOut: (el) => durOut(el),

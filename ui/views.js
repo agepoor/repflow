@@ -6,6 +6,7 @@ import {
   PARTS,
   WHEN,
   daysTxt,
+  lastDone,
   nextUp,
   onDay,
   partAt,
@@ -14,9 +15,11 @@ import {
   partsOnIn,
   rDays,
   setDay,
+  todayCount,
+  weekCount,
 } from '../core/schedule.js';
 import { build } from '../core/steps.js';
-import { dk, fmt, hhmm } from '../core/time.js';
+import { dayWords, dk, fmt, hhmm } from '../core/time.js';
 import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
 import { openHist, updHistBtn } from './history.js';
 import { openWeek, renderWeek } from './week.js';
@@ -259,13 +262,26 @@ function renderList() {
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 16, 3)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
    ${ok ? '' : off(r)}${go(r)}</div>`;
   };
-  // Up next (Focus): the suggested routine as the one big thing on Home, with Start; a guide, any order is fine.
-  // Skipping it takes two taps on purpose on the same button: skip (⏭) lights up, a second tap skips (skipArm)
+  /* Up next (Focus, issue 204): the suggested routine as the one big thing on Home, standing out by size and space, without
+     a card; a guide, any order is fine. Its dot (in the routine's colour) sits in the list's dot column, Start and
+     Not now line up with the list's play buttons. Today's progress sits in the heading, how this routine is going in
+     the line under it. Not now skips it for today (or takes it off today when it was only added for today); Undo skip
+     on its row brings it back. */
   const hero = (r) => {
-    const w = partOf(r);
-    return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
-   <div class="hbody"><button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">${meta(r, true)}</span></button>
-   <div class="hact"><button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button><button type="button" class="hskip" ${does('click:skipArm', r.id, added(r) ? 'add' : 'skip')} aria-label="${added(r) ? `Remove ${esc(r.name)} from today` : `Skip ${esc(r.name)} today`}" title="${added(r) ? 'Remove from today' : 'Skip today'}">${svgi('next', 18)}</button></div></div></div>`;
+    const w = partOf(r),
+      tc = todayCount(R, H, now),
+      ld = lastDone(r, H),
+      wc = weekCount(r, H, now),
+      bars = Array.from({ length: tc.total }, (_, i) => `<i${i < tc.done ? ' class="on"' : ''}></i>`).join('');
+    const notNow = added(r)
+      ? `${does('click:addToday', r.id, false)} aria-label="Not now: take ${esc(r.name)} off today"`
+      : `${does('click:skipToday', r.id, true)} aria-label="Not now: skip ${esc(r.name)} today"`;
+    return `<section class="nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}" aria-label="Up next">
+   <div class="sech nxhead"><span class="dot" aria-hidden="true"></span><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span><span class="nxday">Today <b>${tc.done} of ${tc.total}</b><span class="nxbars" aria-hidden="true">${bars}</span></span></div>
+   <div class="nxbody"><button type="button" class="info tap nxname" ${does('click:openEditor', r.id)}>${esc(r.name)}</button>
+   <button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
+   <span class="muted nxmeta">${meta(r, true)}</span></div>
+   <div class="nxstats"><span>${ld ? `Last done <b>${dayWords(ld, tk)}</b>` : 'Not done yet'}</span>${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
   };
   // other routines: one compact row; a skipped one says so and can be brought back, the others can be added to today (+)
   const mini = (r) => {
@@ -276,20 +292,25 @@ function renderList() {
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">~${fmt(tot(r))}${dt ? ' · ' + dt : ''}</span></button>
    ${sk ? `<button class="ghost undo" ${does('click:skipToday', r.id, false)} title="Skipped today · tap to highlight it again">Undo skip</button>` : flat ? '' : `<button class="ghost skip" ${does('click:addToday', r.id, true)} title="Add to today (this time only)" aria-label="Add ${esc(r.name)} to today">${svgi('plus', 16)}</button>`}${go(r)}</div>`;
   };
-  const grp = (a, f) => `<div class="grp">${a.map(f).join('')}</div>`;
+  const grp = (a, f, c = '') => `<div class="grp${c}">${a.map(f).join('')}</div>`;
   const NX = flat || !partsOn() ? null : upNext(); // the suggestion (same one the done screen offers as Next): the Up next block on top; a guide, any order is fine
-  const parts = (a) =>
+  /* Today's routines: with the guidance on and any of them given a part of the day, each part is a section of its own
+     (Morning · until 12:00, Midday · now, Evening, Anytime), so Home has one level of headings (issue 204); otherwise
+     one section with the given title. The current part is marked "now": a guide, any order is fine */
+  const today = (a, title) =>
     !partsOn() || !a.some(partOf)
-      ? grp(a, full)
+      ? head(title) + grp(a, full)
       : [...PARTS, '']
           .map((w) => {
-            const l = a.filter((r) => partOf(r) === w);
+            const l = a.filter((r) => partOf(r) === w),
+              now = w && w === partNow();
             return l.length
-              ? `<div class="sech part${w && w === partNow() ? ' now' : ''}">${w ? WHEN[w] : 'Anytime'}${w ? `<span class="pt"> · ${partTxt(w)}</span>` : ''}${w && w === partNow() ? '<span class="pn"> · now</span>' : ''}</div>` +
+              ? `<div class="sech${now ? ' now' : ''}">${w ? WHEN[w] : 'Anytime'}${w ? `<span class="pt"> · ${partTxt(w)}</span>` : ''}${now ? '<span class="pn"> · now</span>' : ''}</div>` +
                   grp(l, full)
               : '';
           })
-          .join(''); // Today grouped by part of the day, once any of them has one; the current part is marked "now": a guide, any order is fine
+          .join('');
+  const head = (t) => `<div class="sech">${t}</div>`;
   if (flat && act.length) {
     document.getElementById('list').innerHTML =
       `<div class="sech shead"><span class="sht">All routines · in order</span><button class="ghost sbtn on" ${does('click:setSort', false)}>${svgi('check', 14, 2.5)}Done</button></div>${grp(act, mini)}`;
@@ -302,16 +323,17 @@ function renderList() {
       rest = tod.filter((r) => r !== hx);
     const planned = act.some((r) => rDays(r).length) || tod.length > 0,
       add = `<button class="addrow" ${does('click:newRoutine')}>${svgi('plus', 20, 2.5)}New routine</button>`;
-    const head = (t) => `<div class="sech">${t}</div>`;
     const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some((r) => rDays(r).includes(wd)) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · + on a routine adds it to today</span></span></div>`;
     document.getElementById('list').innerHTML = !act.length
       ? `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>${add}`
       : !planned
         ? head('Routines') + grp(oth, mini) + add
         : (hx
-            ? hero(hx) + (rest.length ? head('Later today') + parts(rest) : '')
-            : head(`Today · ${DN[wd]}`) + (tod.length ? parts(tod) : none)) +
-          (oth.length ? `<div class="sech">Other routines</div>${grp(oth, mini)}` : '') +
+            ? hero(hx) + (rest.length ? today(rest, 'Later today') : '')
+            : tod.length
+              ? today(tod, `Today · ${DN[wd]}`)
+              : head(`Today · ${DN[wd]}`) + none) +
+          (oth.length ? `<div class="sech">Other routines</div>${grp(oth, mini, ' others')}` : '') +
           add;
   }
   const ro =
@@ -348,24 +370,6 @@ function skipToday(id, on) {
   setDay(r, 'skip', on);
   persist();
   renderList();
-}
-/* the Up next block's skip: a first tap lights the button up ("tap again"), a second tap within 4 s skips it for today
-   (or takes it off today when it was only added for today). A tap that follows the first too closely is taken as a
-   double tap and ignored, so skipping stays a deliberate second tap. */
-function skipArm(el, id, kind) {
-  const t = Number(el.dataset.armed || 0);
-  if (t) {
-    if (Date.now() - t < 400) return;
-    clearTimeout(el._disarm);
-    return kind === 'add' ? addToday(id, false) : skipToday(id, true);
-  }
-  const label = el.getAttribute('aria-label');
-  el.dataset.armed = String(Date.now());
-  el.setAttribute('aria-label', `${label}: tap again to confirm`);
-  el._disarm = setTimeout(() => {
-    delete el.dataset.armed;
-    el.setAttribute('aria-label', label);
-  }, 4000);
 }
 // a jump instead of a smooth scroll when the system asks for reduced motion
 const scrollMotion = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
@@ -560,7 +564,6 @@ export {
   renderList,
   toggleArch,
   skipToday,
-  skipArm,
   addToday,
   setArchived,
   initHistoryNav,

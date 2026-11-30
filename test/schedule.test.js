@@ -1,5 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysTxt, nextUp, partAt, partTimes, partsOnIn, rDays, streakOf } from '../core/schedule.js';
+import {
+  daysTxt,
+  lastDone,
+  nextUp,
+  partAt,
+  partTimes,
+  partsOnIn,
+  rDays,
+  streakOf,
+  todayCount,
+  weekCount,
+} from '../core/schedule.js';
 
 afterEach(() => vi.useRealTimers());
 const at = (h, m = 0) => new Date(2026, 10, 19, h, m); // Thursday 19 November 2026
@@ -70,6 +81,53 @@ describe('nextUp: the routine to do next today', () => {
     vi.useFakeTimers({ now: at(13) });
     expect(up([r('a', 'mid', { days: [], add: ['2026-11-19'] })])).toBe('a');
     expect(up([r('a', 'mid', { skip: ['2026-11-19'] })])).toBeNull();
+  });
+});
+
+describe("Up next's details: today, last done, this week", () => {
+  const every = [0, 1, 2, 3, 4, 5, 6];
+  const day = (n, h = 9) => new Date(2026, 10, n, h).getTime(); // November 2026; the 19th is a Thursday
+
+  it('today: done so far out of the routines for today; skipped, unplanned, archived and not logged ones left out', () => {
+    const list = [
+      { id: 'a', days: every },
+      { id: 'b', days: every },
+      { id: 'c', days: [], add: ['2026-11-19'] },
+      { id: 'd', days: every, skip: ['2026-11-19'] },
+      { id: 'e', days: [1] },
+      { id: 'f', days: every, archived: true },
+      { id: 'g', days: every, nolog: true },
+    ];
+    const hist = [
+      { rid: 'a', ts: day(19) },
+      { rid: 'b', ts: day(18) },
+    ];
+    expect(todayCount(list, hist, at(13))).toEqual({ done: 1, total: 3 });
+    expect(todayCount([], [], at(13))).toEqual({ done: 0, total: 0 });
+  });
+
+  it('last done: the day of its latest workout, or null when never done', () => {
+    const hist = [
+      { rid: 'a', ts: day(12) },
+      { rid: 'a', ts: day(17, 20) },
+      { rid: 'b', ts: day(18) },
+    ];
+    expect(lastDone({ id: 'a' }, hist)).toBe('2026-11-17');
+    expect(lastDone({ id: 'z' }, hist)).toBeNull();
+  });
+
+  it('this week: days done since Monday out of the days planned; null without days', () => {
+    const r = { id: 'a', days: [1, 3, 5] };
+    const hist = [
+      { rid: 'a', ts: day(13) }, // last week's Friday
+      { rid: 'a', ts: day(16, 8) }, // Monday, twice
+      { rid: 'a', ts: day(16, 19) },
+      { rid: 'a', ts: day(18) },
+      { rid: 'b', ts: day(17) },
+    ];
+    expect(weekCount(r, hist, at(13))).toEqual({ done: 2, planned: 3 });
+    expect(weekCount({ id: 'a', days: [] }, hist, at(13))).toBeNull();
+    expect(weekCount({ id: 'a' }, hist, at(13))).toBeNull();
   });
 });
 

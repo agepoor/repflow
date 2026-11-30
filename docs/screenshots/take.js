@@ -3,9 +3,10 @@
    The date, the time and the random combo order are fixed, so running it again only changes a picture when its screen
    changed. Run it when a pull request changes a screen the README shows. */
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
-const DIR = new URL('./', import.meta.url).pathname;
+const DIR = fileURLToPath(new URL('./', import.meta.url)); // a path that works on Windows too (not URL.pathname)
 const DEMO = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf8'));
 const rid = (name) => DEMO.routines.find((r) => r.name === name).id;
 

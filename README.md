@@ -5,7 +5,7 @@ _Think once. Move without thinking._
 PunchPace talks you through the routines you repeat every day or week, from a morning stretch to a boxing session, so you can keep your eyes off the screen and just move.
 
 <p>
-  <img src="docs/screenshots/home.png" width="200" alt="Home screen: today's routines grouped by morning, midday and evening, with the next one marked Up next">
+  <img src="docs/screenshots/home.png" width="200" alt="Home screen: Up next on top, with Start, today's progress and when it was last done; below it the rest of today, grouped by morning, midday and evening">
   <img src="docs/screenshots/run.jpg" width="200" alt="Run screen during a boxing round: the combo 1-2 slip slip in large type above a countdown ring at 2:54">
   <img src="docs/screenshots/editor.png" width="200" alt="Editor: a boxing block's combo pool, each move shown in the colour of its tone">
   <img src="docs/screenshots/week.png" width="200" alt="Week view: the routines planned for each day, with the done ones ticked">
@@ -29,7 +29,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 
 - **Guides you by voice:** it counts, times and calls out each step, so you never have to look.
 - **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like.
-- **Plans your day:** routines show up on the days and times of day you choose, with a gentle hint about what's next.
+- **Plans your day:** routines show up on the days and times of day you choose. The one to do next sits on top as _Up next_, with how many of today's routines are done, when you last did it and how often this week; _Not now_ moves on to the next one.
 - **Keeps track:** workouts are logged, with streaks and a week overview.
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
 - **Fits your settings:** light or dark like your phone, or set it in _Settings → Mode_; text follows the text size set in your browser, and flashes and pops stay off when your device is set to reduce motion.

@@ -1,6 +1,6 @@
 /* When routines are planned: days of the week, parts of the day, today, up next and streaks.
    No DOM or browser UI: runs in any JavaScript engine. */
-import { dayAdd, dk } from './time.js';
+import { dayAdd, dk, weekStart } from './time.js';
 /* part of the day: r.when = 'am' | 'mid' | 'pm'; none = anytime. Today is grouped by it; the clock only decides which part is current */
 const WHEN = { am: 'Morning', mid: 'Midday', pm: 'Evening' },
   PARTS = ['am', 'mid', 'pm'],
@@ -19,10 +19,9 @@ function partAt(parts, d = new Date()) {
     n = d.getHours() * 60 + d.getMinutes();
   return n < t.mid ? 'am' : n < t.eve ? 'mid' : 'pm';
 }
-function inToday(r) {
-  const now = new Date(),
-    wd = now.getDay(),
-    tk = dk(now.getTime());
+function inToday(r, d = new Date()) {
+  const wd = d.getDay(),
+    tk = dk(d.getTime());
   return (
     !r.archived && ((rDays(r).includes(wd) && !onDay(r, 'skip', tk)) || (onDay(r, 'add', tk) && !rDays(r).includes(wd)))
   );
@@ -38,13 +37,35 @@ function nextUp(list, hist, parts, d = new Date()) {
       const i = PARTS.indexOf(w);
       return i === c ? 0 : i < c ? 2 : 3;
     };
-  const l = list.filter((r) => inToday(r) && !r.nolog && !doneOnDay(r, hist));
+  const l = list.filter((r) => inToday(r, d) && !r.nolog && !doneOnDay(r, hist, dk(d.getTime())));
   return (
     l
       .map((r, i) => [rk(r), i, r])
       .sort((a, b) => a[0] - b[0] || a[1] - b[1])
       .map((x) => x[2])[0] || null
   );
+}
+/* Up next's details (issue 204). todayCount: how many of today's routines are done so far, out of how many; routines
+   with No logging are left out, as they never count as done. */
+function todayCount(list, hist, d = new Date()) {
+  const tk = dk(d.getTime()),
+    l = list.filter((r) => inToday(r, d) && !r.nolog);
+  return { done: l.filter((r) => doneOnDay(r, hist, tk)).length, total: l.length };
+}
+/* the day key of the last workout logged for this routine, or null when it was never done */
+function lastDone(r, hist) {
+  const ts = hist.reduce((m, h) => (h.rid === r.id && h.ts > m ? h.ts : m), -Infinity);
+  return ts === -Infinity ? null : dk(ts);
+}
+/* this week (Monday on): on how many days it was done, out of the days it is planned; null without days, where a
+   number per week means nothing */
+function weekCount(r, hist, d = new Date()) {
+  const planned = rDays(r).length;
+  if (!planned) return null;
+  const tk = dk(d.getTime()),
+    from = weekStart(tk),
+    days = new Set(hist.filter((h) => h.rid === r.id).map((h) => dk(h.ts)));
+  return { done: [...days].filter((k) => k >= from && k <= tk).length, planned };
 }
 /* r.skip / r.add hold a list of date keys, so every skip and add of the week stays visible in the week view; kept for 14 days */
 const dlist = (v) => (Array.isArray(v) ? v : []),
@@ -110,6 +131,10 @@ export {
   partAt,
   doneOnDay,
   nextUp,
+  inToday,
+  todayCount,
+  lastDone,
+  weekCount,
   onDay,
   setDay,
   DOW,

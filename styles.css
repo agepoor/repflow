@@ -261,15 +261,15 @@ h2 {
   margin: 0;
   min-height: var(--size-target-lg);
 }
-/* a thin line under each row leads the eye from a routine's name to its play button across a wide row; the sections
-   still stand apart by space */
+/* Home's rows: no lines, 8px apart (items in a list), each as tall as its tap targets; sections stand apart by space
+   and their titles (issue 204) */
 #list .grp {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
 }
 #list .grp > .rcard:where(:not(.live)) {
-  padding-block: var(--space-1);
-  border-bottom: 1px solid var(--border);
+  min-height: var(--size-target);
 }
 .rcard .dot {
   width: 10px;
@@ -316,42 +316,102 @@ h2 {
 .rcard:not(.live) .go:hover {
   background: var(--tint-1);
 }
-/* Up next: the one big thing on Home, its name large, Start across the width and a quiet Skip today beside it */
-.rcard.nxhero {
+/* Up next (issue 204): the one big thing on Home, standing out by size and space alone, without a card. One grid for every
+   width: on a phone Start goes full width under the details, from 40em it sits beside the name. It shares the list's
+   edges (the rows have no side padding, their dot sits at the left, their play button ends at the right), so its dot
+   lines up with the rows' dots, and Start and Not now end where the play buttons do. */
+.nxhero {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
-  border: 0;
+  gap: var(--space-2);
   margin-bottom: var(--space-6);
 }
-.nxhero .hbody {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-.nxhero .info {
-  flex: none;
-}
-.nxhero button.info b {
-  display: block;
-  font: italic 700 var(--fs-4xl) / 1.05 var(--font-display);
-  color: var(--text);
-}
-.nxhero button.info .muted {
-  margin-top: var(--space-1);
-}
-.nxhero .hact {
+.nxhero .nxhead {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  max-width: 32rem; /* Start doesn't stretch across a wide screen */
+  gap: var(--space-3); /* as in the rows, so "Up next" starts where the routine names below it do */
+  margin: 0;
 }
-.nxhero .hact .go {
-  flex: 1 1 auto;
-  width: auto;
-  height: auto;
+.nxhero .sech.nxhead::before {
+  display: none; /* the routine's dot instead of the brand slash: this heading is about one routine */
+}
+.nxhead .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  background: var(--c);
+  flex: none;
+}
+/* "Up next · Midday" keeps to one line; on a narrow screen the bars get shorter instead */
+.nxhead .nxwhen {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+/* today so far: "Today 1 of 4" and a short bar per routine, done ones filled */
+.nxhead .nxday {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.nxhead .nxbars {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.nxday b,
+.nxstats b {
+  color: var(--text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.nxbars {
+  display: flex;
+  gap: var(--space-1);
+}
+.nxbars i {
+  flex: 0 1 var(--space-6);
+  min-width: var(--space-1);
+  width: var(--space-6);
+  height: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--border-control);
+}
+.nxbars i.on {
+  background: var(--success);
+}
+.nxbody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'name' 'meta' 'go';
+  row-gap: var(--space-1);
+}
+/* the name opens the editor: a button that looks like the title it is */
+.nxbody .nxname {
+  grid-area: name;
+  justify-self: start;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font: italic 800 var(--fs-5xl) / 1 var(--font-display);
+}
+.nxbody .nxmeta {
+  grid-area: meta;
+}
+.nxbody .go {
+  grid-area: go;
+  margin-top: var(--space-2); /* 12px under the details with the row gap: Start is a control of its own */
   min-height: var(--size-target-lg);
   display: inline-flex;
   align-items: center;
@@ -361,32 +421,54 @@ h2 {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  font-size: var(--fs-lg);
+  font: italic 700 var(--fs-xl) var(--font-display);
 }
-.nxhero .hact .go:hover {
+.nxbody .go:hover {
   background: var(--accent-hover);
 }
-/* skip beside Start: a quiet icon (⏭); one tap lights it up (a soft fill and outline), a second tap skips */
-.nxhero .hskip {
-  flex: none;
-  width: var(--size-target-lg);
-  height: var(--size-target-lg);
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border-radius: var(--radius-lg);
-  border-color: transparent;
+/* how this routine is going, after a hairline; Not now at the end, quiet, where the play buttons end */
+.nxstats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-6);
+  min-height: var(--size-target-lg);
+  margin-top: var(--space-1);
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+.nxstats .nxnot {
+  margin-left: auto;
+  min-height: var(--size-target);
+  padding: 0 var(--space-3);
+  border: 0;
   background: none;
   color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
-.nxhero .hskip:hover {
-  background: var(--tint-1);
+/* hover: the text lights up, no fill (a fill as tall as the tap area would nearly touch the line above) */
+.nxstats .nxnot:hover {
+  background: none;
   color: var(--text);
 }
-.nxhero .hskip[data-armed] {
-  background: var(--surface-raised);
-  border-color: var(--border-control);
-  color: var(--text);
+@media (min-width: 40em) {
+  .nxbody {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'name go' 'meta .';
+    column-gap: var(--space-6);
+  }
+  .nxbody .nxname {
+    font-size: var(--fs-6xl);
+  }
+  .nxbody .go {
+    align-self: center;
+    width: 280px;
+    min-height: 64px;
+    margin-top: 0;
+    font-size: var(--fs-2xl);
+  }
 }
 /* home: today's routines as full cards, the rest as compact rows */
 /* a section heading (Focus): small caps in the body font, after the brand slash. Every section heading has it; field
@@ -730,30 +812,18 @@ h2 {
 .rcard.done b {
   color: var(--text-muted);
 }
-.sech.part {
-  font-size: var(--fs-xs);
-  margin: var(--space-3) 0 var(--space-2);
-  opacity: 0.85;
-}
-/* parts of the day are small groups inside Today: no slash of their own (design/README.md) */
-.sech.part::before {
-  display: none;
-}
-.sech.part.now {
-  opacity: 1;
-}
-.sech.part .pn {
-  color: var(--accent-text);
-}
-.sech.part .pt {
-  font-weight: 500;
-  font-style: normal;
+/* a part of the day is a section of its own on Home (Morning · until 12:00): its times in plain case; the current
+   part's title in the text colour, marked now */
+.sech .pt {
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
-  opacity: 0.8;
 }
-.sech + .sech.part {
-  margin-top: 0;
+.sech.now {
+  color: var(--text);
+}
+.sech .pn {
+  color: var(--accent-text);
 }
 .days.whens {
   flex-wrap: wrap;
@@ -766,10 +836,10 @@ h2 {
   border-radius: var(--radius-pill);
   font-size: var(--fs-sm);
 }
+/* the done check: centred on the name's line, the row's gap on either side (no margin of its own) */
 .rcard .ok {
   display: inline-flex;
-  vertical-align: -3px;
-  margin-left: var(--space-2);
+  align-self: center;
   color: var(--success);
 }
 .rcard.mini {
@@ -799,6 +869,16 @@ h2 {
 }
 .rcard:is(.mini, .today:not(.nxhero), .done) .info .muted {
   font-size: var(--fs-sm);
+}
+/* other routines (not planned today) read quieter than today's, so the two lists don't blur into one: the name in
+   regular weight and muted, the dot a ring in the routine's colour instead of filled (issue 204) */
+#list .grp.others .rcard .info b {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+#list .grp.others .rcard .dot {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--c);
 }
 .days {
   display: flex;
