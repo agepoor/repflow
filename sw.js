@@ -45,6 +45,7 @@ const FILES = [
   'icon.svg',
   'saira.woff2',
   'saira-italic.woff2',
+  'inter.woff2',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
