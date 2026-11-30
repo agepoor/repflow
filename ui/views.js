@@ -260,7 +260,7 @@ function renderList() {
    ${ok ? '' : off(r)}${go(r)}</div>`;
   };
   // Up next (Focus): the suggested routine as the one big thing on Home, with Start; a guide, any order is fine.
-  // Skipping it takes two taps on purpose on the same button: skip (⏭), which turns into ×, then × (skipArm)
+  // Skipping it takes two taps on purpose on the same button: skip (⏭) lights up, a second tap skips (skipArm)
   const hero = (r) => {
     const w = partOf(r);
     return `<div class="rcard today nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}"><div class="sech">Up next${w ? ` · ${WHEN[w]}` : ''}</div>
@@ -349,9 +349,9 @@ function skipToday(id, on) {
   persist();
   renderList();
 }
-/* the Up next block's skip: a first tap turns the button into × ("tap again"), a second tap within 4 s skips it for
-   today (or takes it off today when it was only added for today). A tap that follows the first too closely is taken as
-   a double tap and ignored, so skipping stays a deliberate second tap. */
+/* the Up next block's skip: a first tap lights the button up ("tap again"), a second tap within 4 s skips it for today
+   (or takes it off today when it was only added for today). A tap that follows the first too closely is taken as a
+   double tap and ignored, so skipping stays a deliberate second tap. */
 function skipArm(el, id, kind) {
   const t = Number(el.dataset.armed || 0);
   if (t) {
@@ -361,11 +361,9 @@ function skipArm(el, id, kind) {
   }
   const label = el.getAttribute('aria-label');
   el.dataset.armed = String(Date.now());
-  el.innerHTML = svgi('x', 18);
   el.setAttribute('aria-label', `${label}: tap again to confirm`);
   el._disarm = setTimeout(() => {
     delete el.dataset.armed;
-    el.innerHTML = svgi('next', 18);
     el.setAttribute('aria-label', label);
   }, 4000);
 }
