@@ -13,8 +13,8 @@
   font-style: italic;
   font-display: swap;
 }
+/* color-scheme (dark or light, so native controls match) comes with the colours in tokens.css */
 :root {
-  color-scheme: dark;
   accent-color: var(--accent);
 }
 ::selection {
