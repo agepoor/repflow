@@ -7,6 +7,7 @@ import { recentErrors } from './errors.js';
 import { sndForm, vdShow, volCtl, volShow } from './sound.js';
 import { R, S, persist, setR } from './storage.js';
 import { cloud, resetDevice, setSync, syncCard, syncState } from './sync.js';
+import { MODES, applyMode, modeOf } from './theme.js';
 import { renderList, renderParts, show } from './views.js';
 // Reset all: the whole device starts over, signed out first if signed in (ui/sync.js resetDevice)
 const resetAll = () => resetDevice();
@@ -26,9 +27,26 @@ function setOpt(k, v) {
   S[k] = v;
   persist();
 } // a device setting from its checkbox
+// Mode: light, dark or as the phone is (ui/theme.js); a row of radio buttons like the editor's choices
+const modeChoice = () =>
+  `<div class="span-all"><span class="lbl2" id="modeL">Mode</span><div class="seg" role="radiogroup" aria-labelledby="modeL">${MODES.map(
+    ([v, l]) =>
+      `<button type="button" role="radio" id="mode-${v}" aria-checked="${v === modeOf()}" class="${v === modeOf() ? 'on' : ''}" ${does('click:setMode', v)}>${l}</button>`,
+  ).join('')}</div></div>`;
+function setMode(v) {
+  S.mode = v;
+  persist();
+  applyMode();
+  MODES.forEach(([k]) => {
+    const b = document.getElementById(`mode-${k}`);
+    if (!b) return;
+    b.setAttribute('aria-checked', String(k === v));
+    b.classList.toggle('on', k === v);
+  });
+}
 function openSettings() {
   setTimeout(vdShow);
-  devForm.innerHTML = `<div class="span-all"><label>Volume</label>${volCtl('inline')}</div>
+  devForm.innerHTML = `${modeChoice()}<div class="span-all"><label>Volume</label>${volCtl('inline')}</div>
   <div class="tg"><label class="chk"><input type="checkbox" ${S.vibrate ? 'checked' : ''} ${does('change:setOptChk', 'vibrate')}> Vibrate (Android)</label>
   <label class="chk"><input type="checkbox" ${S.wake ? 'checked' : ''} ${does('change:setOptChk', 'wake')}> Keep screen on</label>
   <label class="chk"><input type="checkbox" ${S.newEd ? 'checked' : ''} ${does('change:setOptChk', 'newEd')}> Try the new editor</label></div>`;
@@ -72,4 +90,4 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export { resetAll, addPresets, setOpt, openSettings, fillReport, copyReport };
+export { resetAll, addPresets, setOpt, setMode, openSettings, fillReport, copyReport };

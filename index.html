@@ -9,8 +9,10 @@
       content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://*.europe-west1.firebasedatabase.app; connect-src 'self' https://www.gstatic.com https://www.google.com https://*.googleapis.com https://*.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app; frame-src https://punchpace.app https://www.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <!-- the same as the --bg token (design/tokens.json); a meta tag cannot use CSS variables -->
-    <meta name="theme-color" content="#171717" />
+    <!-- the same as the --bg token in each mode (design/tokens.json); a meta tag cannot use CSS variables.
+         When the app is set to one mode, ui/theme.js points both at that mode's background -->
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111110" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafaf7" />
     <link rel="preload" href="saira-italic.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="saira.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="manifest" href="manifest.webmanifest" />

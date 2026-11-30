@@ -53,7 +53,7 @@ import {
   tap,
   togglePause,
 } from './runner.js';
-import { addPresets, copyReport, fillReport, openSettings, resetAll, setOpt } from './settings.js';
+import { addPresets, copyReport, fillReport, openSettings, resetAll, setMode, setOpt } from './settings.js';
 import {
   BG,
   bgOff,
@@ -76,6 +76,7 @@ import {
   vdShow,
 } from './sound.js';
 import { S } from './storage.js';
+import { applyMode } from './theme.js';
 import {
   CR,
   askSwitch,
@@ -127,12 +128,15 @@ import {
   tlPick,
 } from './outline.js';
 
+// light or dark as set on this device, before anything is drawn (ui/theme.js)
+applyMode();
 // On an old address the app forwards itself to punchpace.app (ui/move.js). Start-up waits for that, and stops if the
 // page is leaving, so nothing is shown or synced in between.
 if (await forwardFromOldAddress()) await new Promise(() => {});
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
   addBlock,
+  setMode,
   e2Add,
   e2HoldSet,
   e2More,

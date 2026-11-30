@@ -11,7 +11,7 @@ PunchPace's colours, spacing, type sizes, radii and animation durations live in 
 - CSS uses them as `var(--…)`: colours by name (`--text-muted`, `--routine-blue`, `--tone-jab`), the scales with a prefix (`--space-3`, `--fs-sm`, `--radius-md`, `--duration-fast`, `--font-display`).
 - JS in `ui/` refers to tokens the same way (`var(--routine-blue)`, `toneColor(i)`, `tint(colour, 13)` for a see-through version). `core/` has no colours at all.
 
-A light theme only needs other primitives under the same theme names.
+Colours come in **two modes**. A colour token's `$value` is its dark value and `$extensions.light` its light one (both point at primitives). `tokens.css` puts the dark mode on `:root` and the light mode where the phone is set to light (unless the app is set to dark) or the app is set to light (`data-mode` on `<html>`, set by `ui/theme.js` from Settings → Mode). Every contrast rule below is checked in both modes.
 
 ## Rules
 
@@ -76,7 +76,7 @@ The app is read at arm's length in the middle of a workout, so text is short and
 
 - The mark is two interlocking italic Ps: the front P and the word in `--logo-word`, the rear P in `--logo-mark`. The header wordmark (`#appName`) is at most 214px wide.
 - `icon.svg` is the mark on a `#252525` rounded square, for the favicon and other small places. The install icons in `icons/` show the same mark.
-- The logo is made for dark backgrounds. Don't recolour it or put it on a light background; a light theme will need its own logo colours, via `--logo-word` and `--logo-mark`.
+- The logo takes its colours from `--logo-word` and `--logo-mark`, which have a value for each mode. Don't recolour it any other way.
 - The brand slash, a 4px `--accent` bar skewed −16° (`.sech::before`), marks section heads and echoes the italic logo. It is the only ornament.
 
 ## Changing a token
