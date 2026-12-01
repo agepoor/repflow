@@ -49,7 +49,6 @@ function row(k, no, kind, name, time, act, extra = '') {
 function renderOutline() {
   if (!cur) return;
   if (document.activeElement !== e2Name) e2Name.value = cur.name;
-  if (document.activeElement !== e2Sec) e2Sec.value = cur.sec || 1;
   renderAbout();
   renderTimeline();
   const n = Math.max(1, cur.rounds | 0);

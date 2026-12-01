@@ -113,7 +113,6 @@ import { openWeek, wkMode } from './week.js';
 import {
   SHEET_ACTS,
   closeSheet,
-  copyTo,
   e2Add,
   e2HoldSet,
   e2More,
@@ -207,7 +206,6 @@ acts({
   // the new editor (ui/outline.js)
   e2Name: (el) => (eName.value = el.value),
   e2Add: (el, e, t) => e2Add(t, el),
-  e2Copy: (el, e, id) => copyTo(id, el.value),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {
       const src = document.getElementById(id);

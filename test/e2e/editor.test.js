@@ -306,7 +306,7 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
 });
 
-test('task 5: days, part of day, colour, sound, tracking and notes are in More settings, and saved', async ({
+test('task 5: days, part of day, colour, sound, tracking and notes are in Routine settings, and saved', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'New routine' }).click();
@@ -320,13 +320,37 @@ test('task 5: days, part of day, colour, sound, tracking and notes are in More s
   await more.getByRole('radio', { name: 'blue' }).click();
   await more.getByLabel('Logging').selectOption('log');
   await more.getByLabel('Notes').fill('Hands up');
-  await more.getByLabel('Sound & voice').selectOption('own');
+  await more.getByLabel('Sound and voice').selectOption('own');
   await expect(page.locator('#eSndBox')).toBeVisible();
-  await page.getByRole('button', { name: 'Workout' }).click();
+  await more.getByRole('button', { name: 'Done', exact: true }).click();
   await page.locator('#edit').getByTitle('Back').click();
   const r = await stored(page, 'Task five');
   expect(r).toMatchObject({ days: [1, 4], when: 'pm', color: 'blue', streak: false, notes: 'Hands up' });
   expect(r.snd).toBeTruthy();
+});
+
+test('routine settings: no icon, every setting, Done goes back to the editor', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Settings');
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  const set = page.locator('#e2Set');
+  await expect(set.getByRole('heading', { name: 'Routine settings' })).toBeFocused();
+  for (const name of ['Colour', 'When', 'Sound, tracking and timing', 'Notes'])
+    await expect(set.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Icon' })).toHaveCount(0);
+  await set.getByLabel('Get-ready').fill('0:20');
+  await set.getByLabel('Logging').selectOption('log');
+  await set.getByLabel('Notes').fill('Breathe');
+  await set.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
+  await expect(page.locator('#e2About')).toContainText('Get-ready 0:20 · sound from Settings · log only');
+  await expect(page.locator('#e2About')).toContainText('“Breathe”');
+  // Back does the same
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await set.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('#e2List')).toBeVisible();
+  await page.locator('#edit').getByTitle('Back').click();
+  expect(await stored(page, 'Settings')).toMatchObject({ prep: 20, streak: false, notes: 'Breathe' });
 });
 
 // Wide screens (issue 156): what you open shows in a panel beside the outline instead of a sheet over it
@@ -379,7 +403,7 @@ for (const [name, viewport] of [
       await page.keyboard.press('Escape');
       await expect(sheet(page)).not.toBeVisible();
       await expect(page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' })).toBeFocused();
-      // More settings in the panel too, and nothing sideways
+      // Routine settings in the panel too, and nothing sideways
       await page.getByRole('button', { name: 'Edit routine settings' }).click();
       await expect(page.locator('#e2Set')).toBeVisible();
       await expect(page.locator('#e2List')).toBeVisible();

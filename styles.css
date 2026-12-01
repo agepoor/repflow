@@ -1865,7 +1865,7 @@ header .eb {
   gap: var(--space-2);
   font-weight: 600;
 }
-header .eb.edone {
+.eb.edone {
   background: var(--text);
   color: var(--bg);
   border-color: var(--text);
@@ -2355,11 +2355,15 @@ pre.report {
   margin: 0;
   padding-left: var(--space-5);
 }
-/* The editor (#152, ui/outline.js): the outline (#edNew), or with .more the routine's settings (#e2Set), with a way
-   back to the workout. */
-#edit.more #edNew,
-#edit:not(.more) .e2back {
+/* The editor (#152, ui/outline.js): the outline (#edNew), or with .more Routine settings (#e2Set). On a phone Routine
+   settings takes the whole screen, with its own Back and Done in place of the editor's header */
+#edit.more #edNew {
   display: none;
+}
+@media (max-width: 47.99em) {
+  #edit.more > header {
+    display: none;
+  }
 }
 #edit:not(.more) #e2Set {
   display: none;
@@ -2368,20 +2372,21 @@ pre.report {
   margin: 0;
   font-family: var(--font-display);
   font-style: italic;
-  font-size: var(--fs-xl);
+  font-size: var(--fs-2xl);
 }
-.e2set .card {
+/* a section of Routine settings: its heading, then its fields 12 apart */
+.e2sec {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+}
+.e2sec .sech {
   margin: 0;
 }
-.e2set .card .sech,
-.e2set .card .mt-3 {
-  margin-top: 0 !important;
-}
-.e2set .card .sech {
-  margin-bottom: 0 !important;
+.sndbox {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
 }
 .e2 {
   display: flex;
@@ -2484,11 +2489,19 @@ pre.report {
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+/* Back and Done over the title, as the editor's own header */
 .e2sethead {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   gap: var(--space-2);
+}
+.e2sethead .row {
+  justify-content: space-between;
+}
+.e2sethead .eb {
+  min-height: var(--size-target);
+  padding: 0 var(--space-4);
+  font-weight: 600;
 }
 .tl {
   display: flex;

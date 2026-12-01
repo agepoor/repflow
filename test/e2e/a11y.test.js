@@ -97,10 +97,10 @@ async function everyScreen(page, check) {
   await page.locator('#e2List .olrow.prep').click();
   await check(page, '#edSheet');
   await page.locator('#edSheet .shhead .shclose').click();
-  // More settings
+  // Routine settings
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await check(page, '#edit');
-  await page.getByRole('button', { name: 'Workout' }).click();
+  await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
 
   await startFromHome(page, 'Tap test');
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
@@ -417,7 +417,7 @@ test.describe('the new editor on a computer', () => {
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with a step open').toEqual([]);
     await page.getByRole('button', { name: 'Edit routine settings' }).click();
     await check(page, '#edit');
-    expect.soft(await spacingProblems(page, '#edit'), 'gaps with More settings open').toEqual([]);
+    expect.soft(await spacingProblems(page, '#edit'), 'gaps with Routine settings open').toEqual([]);
   });
 });
 
