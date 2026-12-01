@@ -133,7 +133,6 @@ if (await forwardFromOldAddress()) await new Promise(() => {});
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
   setMode,
-  e2Add,
   e2HoldSet,
   e2More,
   e2Rounds,
@@ -207,6 +206,7 @@ acts({
   setOptChk: (el, e, k) => setOpt(k, el.checked),
   // the new editor (ui/outline.js)
   e2Name: (el) => (eName.value = el.value),
+  e2Add: (el, e, t) => e2Add(t, el),
   e2Copy: (el, e, id) => copyTo(id, el.value),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {

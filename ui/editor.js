@@ -213,11 +213,6 @@ function fillEditor() {
   durSet(eRest, cur.rest);
   durSet(ePrep, cur.prep);
   eNotes.value = cur.notes || '';
-  archBtn.innerHTML =
-    svgi(cur.archived ? 'unarchive' : 'archive', 18) +
-    `<span class="lbl">${cur.archived ? 'Unarchive' : 'Archive'}</span>`;
-  archBtn.title = cur.archived ? 'Unarchive' : 'Archive';
-  archBtn.style.display = cur._new ? 'none' : '';
   eSec.value = cur.sec || 1;
   eLog.value = logMode(cur);
   eHold.value = holdMode(cur);

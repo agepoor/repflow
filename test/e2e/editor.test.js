@@ -10,15 +10,15 @@ const sheet = (page) => page.locator('#edSheet');
 // the routine as stored on this device
 const stored = (page, name) =>
   page.evaluate((name) => JSON.parse(localStorage.getItem('rf2_routines')).find((r) => r.name === name), name);
-// adds a step of a kind from Add step, and leaves its sheet with Done
-async function addStep(page, kind) {
-  await edit(page).getByRole('button', { name: 'Add step' }).click();
-  await sheet(page).getByRole('button', { name: kind, exact: true }).click();
-  await expect(sheet(page).locator('#edSheetT')).toHaveText(kind);
+// adds a step of a kind with its chip under the timeline, and closes the sheet it opens
+const ADD = (page) => page.getByRole('group', { name: 'Add a step' });
+async function addStep(page, chip) {
+  await ADD(page).getByRole('button', { name: chip, exact: true }).click();
+  await expect(sheet(page)).toBeVisible();
   await sheet(page).locator('.shhead .shclose').click();
   await expect(sheet(page)).not.toBeVisible();
-  // focus is back on Add step once the sheet has closed
-  await expect(edit(page).getByRole('button', { name: 'Add step' })).toBeFocused();
+  // focus is back on the chip once the sheet has closed
+  await expect(ADD(page).getByRole('button', { name: chip, exact: true })).toBeFocused();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -82,12 +82,56 @@ test('a routine from the old editor opens with its rows and is stored unchanged'
   expect(rest).toEqual(OLD);
 });
 
+test('editor as the Focus board: name, settings and notes card, numbered rows, chips', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await expect(page.locator('label[for="e2Name"]')).toHaveText('Routine name');
+  await page.locator('#e2Name').fill('Morning mobility');
+  // the header: Back, Test and Done; a routine starts from Home
+  for (const name of ['Back', 'Test', 'Done'])
+    await expect(edit(page).getByRole('button', { name, exact: true })).toBeVisible();
+  await expect(edit(page).getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+  const card = page.locator('#e2About');
+  await expect(card.getByRole('heading', { name: 'Settings and notes' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Edit routine settings' })).toBeVisible();
+  await expect(card).toContainText('Any day');
+  await expect(card).toContainText('Get-ready 0:10 · sound from Settings · log + streak');
+  await addStep(page, 'Timed');
+  await expect(edit(page).getByRole('heading', { name: 'Timeline' })).toBeVisible();
+  await expect(page.locator('#e2Shape')).toHaveText('1 step');
+  const rows = page.locator('#e2List .olrow');
+  await expect(rows.nth(0)).toHaveText(/^1\s*Get ready\s*0:10/);
+  await expect(rows.nth(1)).toHaveText(/^2\s*Work\s*0:30/);
+  // a work step's bar is the routine's colour, Get ready's isn't
+  const bar = (row) => row.locator('.olbar').evaluate((e) => getComputedStyle(e).backgroundColor);
+  const dot = await page.locator('#e2About .dot').evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await bar(rows.nth(1))).toBe(dot);
+  expect(await bar(rows.nth(0))).not.toBe(dot);
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
+  expect((await stored(page, 'Morning mobility')).blocks).toHaveLength(1);
+});
+
+test('rounds, rest between rounds and what comes after still save', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Rounds');
+  await addStep(page, 'Timed');
+  await page.getByRole('button', { name: 'One round more' }).click();
+  await page.getByRole('button', { name: 'One round more' }).click();
+  await page.locator('#e2List .olrend').click();
+  await sheet(page).getByLabel('Length').fill('0:45');
+  await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
+  await sheet(page).locator('.shhead .shclose').click();
+  await page.reload();
+  const r = await stored(page, 'Rounds');
+  expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds' });
+});
+
 test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', async ({ page }) => {
   await page.getByRole('button', { name: 'New routine' }).click();
   await expect(page.locator('#edNew')).toBeVisible();
   await page.locator('#e2Name').fill('Task one');
   await addStep(page, 'Timed');
-  await addStep(page, 'Reps / counts');
+  await addStep(page, 'Reps');
   await page.getByRole('button', { name: 'One round more' }).click();
   await page.getByRole('button', { name: 'One round more' }).click();
   await expect(page.locator('#e2Rounds')).toHaveText('3');
@@ -96,7 +140,8 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
     `≈ ${Math.floor((10 + 3 * 150 + 120) / 60)}:${String((10 + 3 * 150 + 120) % 60).padStart(2, '0')}`,
   );
   await expect(page.locator('#e2List .olcard .olrow')).toHaveCount(2);
-  await edit(page).getByRole('button', { name: 'Start', exact: true }).click();
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Task one' }).first().click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   const r = await stored(page, 'Task one');
   expect(r.rounds).toBe(3);
@@ -112,13 +157,13 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await sheet(page).getByLabel('Rest after').fill('0:15');
   await sheet(page).locator('.shhead .shclose').click();
   const chip = page.locator('#e2List .olr').first();
-  await expect(chip).toHaveText('Rest 0:15');
+  await expect(chip).toHaveText(/Rest.*0:15/);
   const before = await page.locator('#e2Tot').textContent();
   await chip.click();
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Rest after Work');
   await sheet(page).getByLabel('Rest', { exact: false }).first().fill('0:30');
   await sheet(page).locator('.shhead .shclose').click();
-  await expect(chip).toHaveText('Rest 0:30');
+  await expect(chip).toHaveText(/Rest.*0:30/);
   await expect(page.locator('#e2Tot')).not.toHaveText(before);
   await expect(chip).toBeFocused();
 });
@@ -128,7 +173,7 @@ test('task 6: move a step up, and remove one', async ({ page }) => {
   await page.locator('#e2Name').fill('Task six');
   await addStep(page, 'Timed');
   await addStep(page, 'Sequence');
-  await addStep(page, 'Boxing combos');
+  await addStep(page, 'Boxing');
   const names = () => page.locator('#e2List .olcard .olrow b').allTextContents();
   expect(await names()).toEqual(['Work', 'Sequence', 'Shadow boxing']);
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
@@ -207,13 +252,10 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
 test('each kind of step saves what its sheet changes, in the routine format as before', async ({ page }) => {
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Every sheet');
-  const open = async (kind) => {
-    await edit(page).getByRole('button', { name: 'Add step' }).click();
-    await sheet(page).getByRole('button', { name: kind, exact: true }).click();
-  };
+  const open = (chip) => ADD(page).getByRole('button', { name: chip, exact: true }).click();
   const done = () => sheet(page).locator('.shhead .shclose').click();
 
-  await open('Reps / counts');
+  await open('Reps');
   await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
   await sheet(page).getByRole('radio', { name: 'Tap to count' }).click();
   await sheet(page).getByRole('button', { name: '+ Word' }).click();
@@ -243,7 +285,7 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await page.keyboard.type('Jumping jacks');
   await done();
 
-  await open('Boxing combos');
+  await open('Boxing');
   await sheet(page).locator('.chips .chip').first().click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('1-6-3-2');
@@ -270,7 +312,7 @@ test('task 5: days, part of day, colour, sound, tracking and notes are in More s
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task five');
   await addStep(page, 'Timed');
-  await page.getByRole('button', { name: /More settings/ }).click();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
   const more = page.locator('#e2Set');
   await more.getByTitle('Mon').click();
   await more.getByTitle('Thu').click();
@@ -338,7 +380,7 @@ for (const [name, viewport] of [
       await expect(sheet(page)).not.toBeVisible();
       await expect(page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' })).toBeFocused();
       // More settings in the panel too, and nothing sideways
-      await page.getByRole('button', { name: /More settings/ }).click();
+      await page.getByRole('button', { name: 'Edit routine settings' }).click();
       await expect(page.locator('#e2Set')).toBeVisible();
       await expect(page.locator('#e2List')).toBeVisible();
       expect((await box(page.locator('#e2Set'))).left).toBeGreaterThanOrEqual(list.right);

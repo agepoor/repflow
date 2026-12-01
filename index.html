@@ -168,42 +168,43 @@
             <i data-ic="back"></i><span class="lbl">Back</span>
           </button>
           <div class="row">
-            <button class="ib hb eb" id="archBtn" data-on="click:toggleArchiveCur"></button
-            ><button class="danger ib hb eb" data-on="click:deleteRoutine" title="Delete">
-              <i data-ic="trash"></i><span class="lbl">Delete</span></button
-            ><span class="volctl" data-vol="down"></span
-            ><button
+            <button
               class="ib eb tst"
               data-on="click:saveRoutine"
               data-args='["test"]'
               title="Test run: not logged, no streak"
-              aria-label="Test run"
             >
               <i data-ic="flask"></i><span class="lbl">Test</span></button
-            ><button class="ib eb go1" data-on="click:saveRoutine" data-args="[true]">
-              <i data-ic="play"></i>Start
-            </button>
+            ><button class="eb edone" data-on="click:closeEditor">Done</button>
           </div>
         </header>
         <!-- a routine from a newer version of the app (issue 155): shown read-only, with how to update (ui/editor.js renderRO) -->
         <div id="edRO" class="card edro"></div>
-        <!-- the new editor (Settings → Try the new editor, ui/outline.js): the workout as an outline under a timeline;
-             More settings shows the card below, the old editor's settings -->
+        <!-- the editor (ui/outline.js): the name, a card that sums up the routine's settings, the workout as rows under a
+             timeline, and chips to add a step. Edit opens the settings (#e2Set) -->
         <div id="edNew" class="e2">
-          <div class="row e2top">
-            <input id="e2Name" aria-label="Routine name" placeholder="Routine name" data-on="input:e2Name" />
-            <button
-              class="ib"
-              id="e2MoreBtn"
-              data-on="click:e2More"
-              aria-label="More settings: icon, colour, days, sound, tracking"
-              title="More settings"
-            >
-              <i data-ic="sliders"></i>
-            </button>
+          <div class="e2top">
+            <label for="e2Name" class="caps">Routine name</label>
+            <input id="e2Name" placeholder="Routine name" data-on="input:e2Name" />
+          </div>
+          <div id="e2About" class="e2about">
+            <div class="e2abhead">
+              <h3 class="sech">Settings and notes</h3>
+              <button class="ghost ib" id="e2Edit" data-on="click:e2More" aria-label="Edit routine settings">
+                <i data-ic="edit"></i>Edit
+              </button>
+            </div>
+            <div class="e2ablines">
+              <span class="e2when"><span class="dot" aria-hidden="true"></span><span id="e2When"></span></span>
+              <span id="e2How" class="muted"></span>
+              <span id="e2Notes" class="muted e2notes"></span>
+            </div>
           </div>
           <div class="tl">
-            <div class="tlhead"><b id="e2Tot"></b><span id="e2Shape" class="muted fs-sm"></span></div>
+            <div class="tlhead">
+              <h3 class="sech">Timeline</h3>
+              <span class="muted fs-sm tnum"><span id="e2Shape"></span> · <span id="e2Tot"></span></span>
+            </div>
             <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
             <div
               id="e2Tl"
@@ -215,7 +216,19 @@
             ></div>
             <p id="e2Cap" class="tlcap"></p>
           </div>
-          <div id="e2List" class="ol"></div>
+          <div class="e2body">
+            <div id="e2List" class="ol"></div>
+            <div id="e2Add" class="e2add" role="group" aria-labelledby="e2AddL">
+              <span id="e2AddL" class="lbl2">Add a step</span>
+              <div class="row">
+                <button class="chip" data-on="click:e2Add" data-args='["reps"]'>Reps</button>
+                <button class="chip" data-on="click:e2Add" data-args='["timed"]'>Timed</button>
+                <button class="chip" data-on="click:e2Add" data-args='["seq"]'>Sequence</button>
+                <button class="chip" data-on="click:e2Add" data-args='["boxing"]'>Boxing</button>
+                <button class="chip" data-on="click:e2Add" data-args='["rest"]'>Rest</button>
+              </div>
+            </div>
+          </div>
         </div>
         <!-- the new editor's More settings (issue 154): what you set once. The old card's fields move in here while the
              new editor is on (ui/outline.js placeSettings), so each setting keeps its one field -->
@@ -364,7 +377,7 @@
         </div>
         <!-- wide screens: the panel beside the outline, before anything is opened in it (issue 156) -->
         <p id="e2Hint" class="e2hint">Tap a step, a rest or a part of the timeline to change it here.</p>
-        <!-- the new editor's sheet: a step, a rest, get ready, or adding a step (ui/outline.js) -->
+        <!-- the editor's sheet: a step, a rest, get ready or the rest between rounds (ui/outline.js) -->
         <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
       </section>
 

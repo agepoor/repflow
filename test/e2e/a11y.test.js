@@ -80,7 +80,7 @@ async function everyScreen(page, check) {
 
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Tap test');
-  for (const kind of ['Reps / counts', 'Timed', 'Sequence', 'Boxing combos', 'Rest']) await addStep(page, kind);
+  for (const kind of ['Reps', 'Timed', 'Sequence', 'Boxing', 'Rest']) await addStep(page, kind);
   // the editor (#152): the outline under its timeline, a step's sheet, adding a step
   await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');
@@ -97,15 +97,12 @@ async function everyScreen(page, check) {
   await page.locator('#e2List .olrow.prep').click();
   await check(page, '#edSheet');
   await page.locator('#edSheet .shhead .shclose').click();
-  await page.locator('#edit').getByRole('button', { name: 'Add step' }).click();
-  await check(page, '#edSheet');
-  await page.locator('#edSheet .shhead .shclose').click();
   // More settings
-  await page.getByRole('button', { name: /More settings/ }).click();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await check(page, '#edit');
   await page.getByRole('button', { name: 'Workout' }).click();
 
-  await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromHome(page, 'Tap test');
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   await check(page, '#run');
 }
@@ -178,8 +175,8 @@ test.describe('run screen on a short screen (a browser tab) with text at 200%', 
     await page.goto('./');
     await page.getByRole('button', { name: 'New routine' }).click();
     await page.locator('#e2Name').fill('Morning boxing and mobility');
-    await addStep(page, 'Boxing combos');
-    await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();
+    await addStep(page, 'Boxing');
+    await startFromHome(page, 'Morning boxing and mobility');
     // past Get ready, to a combo: the call, the step name, the time and the cue all show
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.locator('#call')).not.toBeEmpty();
@@ -352,10 +349,10 @@ test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
     expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
   }));
 
-// The new editor's outline from top to bottom, each gap by what the two things are to each other (issue 169): sections
-// 24, Get ready and the rounds 20 (two groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end
-// and Add step 12 below them
-test("the new editor's outline is spaced by what things are to each other", async ({ page }) => {
+// The editor from top to bottom, each gap by what the two things are to each other (issue 169): the name, the settings
+// and notes card, the timeline and its rows 24 apart (sections), Get ready and the rounds 20 (two
+// groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a step 24 below
+test('the editor is spaced by what things are to each other', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
     localStorage.setItem(
@@ -381,27 +378,30 @@ test("the new editor's outline is spaced by what things are to each other", asyn
   await page.locator('#list button.info', { hasText: 'Spacing' }).click();
   const gaps = await page.evaluate(() => {
     const q = (s) => document.querySelector(s).getBoundingClientRect();
-    const tiles = [...document.querySelectorAll('#e2List .olcard .olrow')].map((e) => e.getBoundingClientRect());
+    const tiles = [...document.querySelectorAll('#e2List .olcard .olrow:not(.olr)')].map((e) =>
+      e.getBoundingClientRect(),
+    );
     const gap = (a, b) => Math.round(b.top - a.bottom);
-    const addRow = q('#e2List .oladdtile');
     return {
-      'name → timeline': gap(q('#edNew .e2top'), q('#edNew .tl')),
+      'name → card': gap(q('#edNew .e2top'), q('#e2About')),
+      'card → timeline': gap(q('#e2About'), q('#edNew .tl')),
       'timeline → Get ready': gap(q('#edNew .tl'), q('#e2List .olrow.prep')),
       'Get ready → Rounds': gap(q('#e2List .olrow.prep'), q('#e2List .olrounds')),
       'Rounds → first step': gap(q('#e2List .olrounds'), tiles[0]),
       'step → step': gap(tiles[0], tiles[1]),
       'last step → round end': gap(tiles[tiles.length - 1], q('#e2List .olrend')),
-      'round end → Add step': gap(q('#e2List .olrend'), addRow),
+      'round end → Add a step': gap(q('#e2List .olrend'), q('#e2Add')),
     };
   });
   expect(gaps).toEqual({
-    'name → timeline': 24,
+    'name → card': 24,
+    'card → timeline': 24,
     'timeline → Get ready': 24,
     'Get ready → Rounds': 20,
     'Rounds → first step': 8,
     'step → step': 8,
     'last step → round end': 12,
-    'round end → Add step': 12,
+    'round end → Add a step': 24,
   });
 });
 
@@ -415,7 +415,7 @@ test.describe('the new editor on a computer', () => {
     await expect(page.locator('#edSheet')).toBeVisible();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with a step open').toEqual([]);
-    await page.getByRole('button', { name: /More settings/ }).click();
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with More settings open').toEqual([]);
   });
@@ -429,11 +429,18 @@ test('Settings: every card spaces its parts with one rule', async ({ page }) => 
   expect(await settingsGaps(page)).toEqual([]);
 });
 
-// adds a step of a kind from the editor's Add step, and closes its sheet
-async function addStep(page, kind) {
-  await page.locator('#edit').getByRole('button', { name: 'Add step' }).click();
-  await page.locator('#edSheet').getByRole('button', { name: kind, exact: true }).click();
+// adds a step of a kind with its chip in the editor, and closes the sheet it opens
+async function addStep(page, chip) {
+  await page.getByRole('group', { name: 'Add a step' }).getByRole('button', { name: chip, exact: true }).click();
   await page.locator('#edSheet .shhead .shclose').click();
+}
+// leaves the editor with Done and starts the routine from Home
+async function startFromHome(page, name) {
+  await page.locator('#edit').getByRole('button', { name: 'Done', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Start ' + name })
+    .first()
+    .click();
 }
 
 // Tab until the element with focus matches sel (a CSS selector) and holds text, as someone with only a keyboard would
@@ -459,21 +466,21 @@ test('keyboard only: make a routine, start it and stop it; focus follows each sc
   await expect(page.locator('#eTitle')).toHaveText('New routine');
   await tabTo(page, '#e2Name');
   await page.keyboard.type('Keyboard test');
-  await tabTo(page, '#e2List button', 'Add step');
-  await page.keyboard.press('Enter');
-  await tabTo(page, '#edSheet button', 'Timed');
+  await tabTo(page, '#e2Add button', 'Timed');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await expect(page.locator('#e2List')).toContainText('Work');
-  await tabTo(page, '#edit .go1');
+  await tabTo(page, '#edit [data-on="click:closeEditor"]', 'Done');
+  await page.keyboard.press('Enter');
+  await tabTo(page, '#lib button.go');
   await page.keyboard.press('Enter');
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   await expect(page.locator('#pp')).toBeFocused();
   await tabTo(page, '#run [data-on="click:stopRun"]');
   await page.keyboard.press('Enter');
   await expect(page.locator('#run')).not.toHaveClass(/\bon\b/);
-  // back home, focus returns to where you left it (New routine), not to the top of the page
-  await expect(page.locator('[data-on="click:newRoutine"]')).toBeFocused();
+  // back home, focus returns to where you left it (the routine's Start), not to the top of the page
+  await expect(page.locator('#lib button.go').first()).toBeFocused();
   // the routine opens from its name
   await tabTo(page, '#list button.info', 'Keyboard test');
   await page.keyboard.press('Enter');
@@ -490,7 +497,7 @@ test('the run screen tells a screen reader each new step when the voice coach is
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Announce test');
   await addStep(page, 'Timed');
-  await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();
+  await startFromHome(page, 'Announce test');
   const say = page.locator('#runSay');
   await expect(say).toHaveAttribute('aria-live', 'polite');
   await expect(say).toHaveText('Get ready');

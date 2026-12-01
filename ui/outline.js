@@ -2,12 +2,14 @@
    to scale. It writes the routine through the fields ui/editor.js reads (readHead): the routine settings are in More
    settings, the rest in a hidden holder (#edFields), and a step opens in a sheet. */
 import { does } from './actions.js';
-import { bDur, seqSteps } from '../core/routine.js';
+import { bDur } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { BT, addBlock, cur, dur, durIn, playCombo, setB, setRun, summary } from './editor.js';
+import { addBlock, cur, dur, durIn, playCombo, setB, setRun, summary } from './editor.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
+import { aboutRoutine } from '../core/about.js';
+import { partsOn } from './views.js';
 /* wide enough for two columns (issue 156): what you open shows in a panel beside the outline instead of a sheet over
    it. In em, so a larger text size keeps the phone layout longer */
 const WIDE = matchMedia('(min-width: 48em)');
@@ -25,63 +27,90 @@ function edReset() {
 
 // what happens after each round (the routine's Continue setting), as said under Rest between rounds
 const HOLD = { '': 'Go on', rounds: 'Wait for a tap', blocks: 'Tap before every step' };
-const ICON = { reps: 'hash', timed: 'timer', seq: 'steps', boxing: 'glove', rest: 'moon' };
 const time = (s) => (s == null ? 'tap' : mmss(s));
 const runs = (b) => (b.firstOnly ? ' · round 1 only' : b.lastOnly ? ' · last round only' : '');
-// what a step does, in a few words, under its name
-function about(b) {
-  const n = (txt, sep) => (txt || '').split(sep).filter((x) => x.trim()).length;
-  if (b.type === 'reps') return `${b.reps} × ${b.counts}${b.mode === 'tap' ? ' · tap to count' : ''}`;
-  if (b.type === 'boxing') return `${n(b.combos, '\n')} combos`;
-  if (b.type === 'seq') {
-    const L = seqSteps(b);
-    return `${L.length} move${L.length !== 1 ? 's' : ''}${L.some((x) => x.tap) ? ' · taps' : ''}`;
-  }
-  return 'Timed';
-}
 // which outline row a timeline part lights up
 const keyOf = (p) => (p.bid ? 'b:' + p.bid : p.after ? 'a:' + p.after : p.kind);
 
-/* fills in the outline and the timeline from the routine being edited */
+/* the settings and notes card: what the routine's settings say, in its colour (core/about.js) */
+function renderAbout() {
+  const a = aboutRoutine(cur, { parts: partsOn() });
+  edit.style.setProperty('--rc', COLORS[cur.color] || COLORS.orange);
+  e2When.textContent = a.when;
+  e2How.textContent = a.more;
+  e2Notes.textContent = a.notes;
+}
+/* one row of the outline: its number, a bar (the routine's colour for work, muted for get ready and rests), the name,
+   the time and an arrow. kind: work, prep or rest */
+function row(k, no, kind, name, time, act, extra = '') {
+  return `<button class="olrow ${kind}" data-k="${k}" ${act}${extra}><span class="olno tnum">${no}</span><span class="olbar"></span><span class="grow">${name}</span><span class="tnum">${time}</span><span class="olgo">${svgi('right', 16)}</span></button>`;
+}
+/* fills in the card, the timeline and the outline from the routine being edited */
 function renderOutline() {
   if (!cur) return;
   if (document.activeElement !== e2Name) e2Name.value = cur.name;
   if (document.activeElement !== e2Sec) e2Sec.value = cur.sec || 1;
+  renderAbout();
   renderTimeline();
   const n = Math.max(1, cur.rounds | 0);
+  let no = 0;
   // spaced by what things are to each other (design/README.md): Get ready, then the rounds as one group: their heading
-  // 8px above the steps, the round's end and Add step 12px below them
-  const rows = [
-    `<button class="olrow prep" data-k="prep" ${does('click:edSheet', 'prep')}><span class="olic">${svgi('timer', 18)}</span><span class="grow">Get ready</span><span class="tnum">${mmss(cur.prep)}</span></button>`,
-  ];
+  // 8px above the steps, the round's end 12px below them
+  const rows = [row('prep', ++no, 'olprep prep', 'Get ready', mmss(cur.prep), does('click:edSheet', 'prep'))];
   const head = `<div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div>`;
   const group = [];
-  // each step a tile edged in its timeline colour; a rest only where there is one, small, between two tiles
+  // each step a numbered row; a step's rest after it a row of its own
   const list = [];
   if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one below.</p>');
   cur.blocks.forEach((b) => {
+    const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
     if (b.type === 'rest')
       list.push(
-        `<button class="olrow olrb" data-k="b:${b.id}" ${does('click:edSheet', 'step', b.id)}><span class="olic">${svgi('moon', 18)}</span><span class="grow">${esc(b.name || 'Rest')}<span class="muted fs-sm">${runs(b)}</span></span><span class="tnum">${mmss(b.work)}</span></button>`,
+        row(
+          `b:${b.id}`,
+          ++no,
+          'olrest olrb',
+          esc(b.name || 'Rest') + when,
+          mmss(b.work),
+          does('click:edSheet', 'step', b.id),
+        ),
       );
     else
       list.push(
-        `<button class="olrow" data-k="b:${b.id}" style="--c:${COLORS[BT[b.type][2]]}" ${does('click:edSheet', 'step', b.id)}><span class="olic">${svgi(ICON[b.type], 20)}</span><span class="grow"><b>${esc(b.name)}</b><span class="muted fs-sm">${about(b)}${runs(b)}</span></span><span class="tnum">${time(bDur(b, cur))}</span></button>`,
+        row(
+          `b:${b.id}`,
+          ++no,
+          'olwork',
+          `<b>${esc(b.name)}</b>${when}`,
+          time(bDur(b, cur)),
+          does('click:edSheet', 'step', b.id),
+        ),
       );
     if (b.type !== 'rest' && b.restAfter > 0)
       list.push(
-        `<button class="olr" data-k="a:${b.id}" aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}" ${does('click:edSheet', 'after', b.id)}>${svgi('moon', 14)}Rest ${mmss(b.restAfter)}</button>`,
+        row(
+          `a:${b.id}`,
+          ++no,
+          'olrest olr',
+          'Rest',
+          mmss(b.restAfter),
+          does('click:edSheet', 'after', b.id),
+          ` aria-label="Rest after ${esc(b.name)}: ${mmss(b.restAfter)}"`,
+        ),
       );
   });
   group.push(`<div class="olset">${head}<div class="olcard">${list.join('')}</div></div>`);
   if (n > 1)
     group.push(
-      `<button class="olrow olrend" data-k="round" ${does('click:edSheet', 'round')}><span class="olic">${svgi('moon', 18)}</span><span class="grow">Rest between rounds<span class="fs-sm">then ${HOLD[cur.hold || ''].toLowerCase()}</span></span><span class="tnum">${mmss(cur.rest)}</span></button>`,
+      row(
+        'round',
+        ++no,
+        'olrest olrend',
+        `Rest between rounds<span class="muted fs-sm">then ${HOLD[cur.hold || ''].toLowerCase()}</span>`,
+        mmss(cur.rest),
+        does('click:edSheet', 'round'),
+      ),
     );
-  // the list ends in the same shape as its steps: a dashed tile to add one
-  group.push(
-    `<button class="olrow oladdtile" data-k="add" ${does('click:edSheet', 'add')}><span class="olic">${svgi('plus', 18)}</span><span class="grow">Add step</span></button>`,
-  );
   rows.push(`<div class="olgroup">${group.join('')}</div>`);
   e2List.innerHTML = rows.join('');
   light();
@@ -99,7 +128,7 @@ function renderTimeline() {
     n = Math.max(1, cur.rounds | 0);
   e2Tot.textContent = `≈ ${mmss(t.time)}${t.taps ? ` + ${t.taps} tap${t.taps > 1 ? 's' : ''}` : ''}`;
   const steps = cur.blocks.filter((b) => b.type !== 'rest').length;
-  e2Shape.textContent = `${n} round${n !== 1 ? 's' : ''} · ${steps} step${steps !== 1 ? 's' : ''}`;
+  e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
   const unit = Math.max(t.time / 40, 1),
     len = (p) => (p.dur == null ? unit : p.dur),
     all = PARTS.reduce((a, p) => a + len(p), 0) || 1;
@@ -111,7 +140,7 @@ function renderTimeline() {
   });
   e2Tl.innerHTML = PARTS.map(
     (p, i) =>
-      `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" style="left:${pos[i].left}%;width:${pos[i].w}%${p.kind === 'work' && p.bid ? `;--c:${COLORS[BT[cur.blocks.find((b) => b.id === p.bid).type][2]]}` : ''}"></span>`,
+      `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" style="left:${pos[i].left}%;width:${pos[i].w}%"></span>`,
   ).join('');
   const marks = [];
   if (n > 1)
@@ -148,15 +177,7 @@ function light() {
 // the row whose sheet is open: on a wide screen it sits beside it in the panel, so the row shows which one it is
 // the key (data-k) of the row whose sheet is open, '' when none
 const openKey = () =>
-  !SHEET
-    ? ''
-    : SHEET.kind === 'step'
-      ? 'b:' + SHEET.id
-      : SHEET.kind === 'after'
-        ? 'a:' + SHEET.id
-        : SHEET.kind === 'add' && SHEET.at == null
-          ? 'add'
-          : SHEET.kind;
+  !SHEET ? '' : SHEET.kind === 'step' ? 'b:' + SHEET.id : SHEET.kind === 'after' ? 'a:' + SHEET.id : SHEET.kind;
 function markOpen() {
   const k = openKey();
   e2List.querySelectorAll('[data-k]').forEach((e) => {
@@ -244,7 +265,7 @@ function openPart(p) {
   openSheet(kind, id, row || e2Tl);
 }
 
-/* the sheet: one step's fields, the rest after a step, get ready, rest between rounds, or which kind of step to add */
+/* the sheet: one step's fields, the rest after a step, get ready, or rest between rounds */
 function sheetHtml(s) {
   const head = (title) =>
     `<div class="shhead"><h2 id="edSheetT">${esc(title)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
@@ -276,20 +297,10 @@ function sheetHtml(s) {
       }</div>`
     );
   }
-  if (s.kind === 'add')
-    return (
-      head('Add a step') +
-      `<div class="addk">${Object.entries(BT)
-        .map(
-          ([t, [ic, name, col]]) =>
-            `<button class="ib" ${does('click:e2Add', t, s.at == null ? null : s.at)}><span style="color:${COLORS[col]};display:flex">${ic}</span>${name}</button>`,
-        )
-        .join('')}</div>`
-    );
   return '';
 }
 function openSheet(kind, x, opener) {
-  SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null, at: kind === 'add' ? x : null };
+  SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null };
   SH.resetSheets();
   if (opener) OPENER = opener;
   edSheet.innerHTML = sheetHtml(SHEET);
@@ -351,7 +362,7 @@ WIDE.addEventListener('change', () => {
   const s = SHEET,
     o = OPENER;
   edSheet.close();
-  openSheet(s.kind, s.kind === 'add' ? s.at : s.id, o);
+  openSheet(s.kind, s.id, o);
 });
 // Back on the phone leaves the editor: the sheet (in the top layer, over every view) goes with it
 addEventListener('popstate', closeSheet);
@@ -376,16 +387,16 @@ function e2HoldSet(v) {
   const f = document.getElementById('e2hold-' + (v || 'go'));
   if (f) f.focus();
 }
-function e2Add(t, at) {
-  const id = addBlock(t, at == null ? undefined : at);
-  openSheet('step', id);
+/* a chip under the outline: a step of that kind at the end, opened in its sheet */
+function e2Add(t, chip) {
+  openSheet('step', addBlock(t), chip);
 }
 function e2More(on = true) {
   if (on !== false && wide()) closeSheet(); // one thing in the panel at a time
   edit.classList.toggle('more', on !== false);
   if (on === false) {
     summary();
-    e2MoreBtn.focus();
+    e2Edit.focus();
   } else {
     e2Arch.innerHTML = svgi(cur.archived ? 'unarchive' : 'archive', 18) + (cur.archived ? 'Unarchive' : 'Archive');
     e2Arch.hidden = !!cur._new;
