@@ -2466,6 +2466,7 @@ pre.report {
 }
 .e2notes {
   font-style: italic;
+  white-space: pre-line; /* the notes' own lines */
 }
 .e2notes:empty {
   display: none;
@@ -2497,6 +2498,9 @@ pre.report {
 }
 .e2sethead .row {
   justify-content: space-between;
+}
+.e2close {
+  display: none;
 }
 .e2sethead .eb {
   min-height: var(--size-target);
@@ -2620,6 +2624,7 @@ pre.report {
 .olrow .grow {
   display: flex;
   flex-direction: column;
+  white-space: normal; /* a button keeps its text on one line; a long name at a large text size wraps instead of running into the time */
 }
 .olrow .grow b {
   overflow: hidden;
@@ -2723,12 +2728,6 @@ pre.report {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-/* the round's end: its rest, and what happens next beside it */
-.olrend .grow {
-  flex-direction: row;
-  flex-wrap: wrap;
-  column-gap: var(--space-2);
-}
 /* the sheet: from the bottom on a phone, over the dimmed outline */
 dialog.sheet {
   box-sizing: border-box;
@@ -2827,6 +2826,21 @@ dialog.sheet > p {
     max-height: calc(100vh - 2 * var(--space-4));
     overflow-y: auto;
   }
+  /* Routine settings in the panel: the title and a ×, as a step's sheet; the editor's header already has Back and Done */
+  #edit .e2sethead {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #edit .e2sethead .row {
+    display: none;
+  }
+  #edit .e2close {
+    display: flex;
+    width: var(--size-target);
+    padding: 0;
+    justify-content: center;
+  }
   #edit > .e2hint {
     display: block;
     margin: 0;
@@ -2855,7 +2869,7 @@ dialog.sheet > p {
 /* the row whose sheet is open in the panel beside it */
 .ol .olrow.open {
   background: var(--surface-raised);
-  border-color: var(--c, var(--accent));
+  border-color: var(--rc, var(--accent));
   border-style: solid;
 }
 /* the step sheets (ui/sheets.js): name on top, then the step's parts, each group spaced by one rule */

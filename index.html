@@ -241,6 +241,16 @@
               <button class="eb edone" data-on="click:e2More" data-args="[false]">Done</button>
             </div>
             <h2 id="e2SetT" tabindex="-1">Routine settings</h2>
+            <!-- in the panel beside the outline (wide screens), one way to close it instead of a second Back and Done -->
+            <button
+              class="ghost e2close"
+              data-on="click:e2More"
+              data-args="[false]"
+              aria-label="Close routine settings"
+              title="Close"
+            >
+              <i data-ic="x"></i>
+            </button>
           </div>
           <section class="e2sec">
             <h3 class="sech">Colour</h3>
@@ -282,7 +292,7 @@
               </select>
             </div>
             <div>
-              <label for="ePrep">Get-ready</label>
+              <label for="ePrep">Get ready</label>
               <div class="durw">
                 <input
                   id="ePrep"

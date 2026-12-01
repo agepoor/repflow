@@ -19,12 +19,12 @@ describe('aboutRoutine: the editor card that sums up a routine’s settings', ()
     expect(aboutRoutine({ ...base, days: [0, 1, 2, 3, 4, 5, 6] }, { parts: false }).when).toBe('Every day');
   });
   it('says get-ready, sound and logging', () => {
-    expect(aboutRoutine(base, { parts: true }).more).toBe('Get-ready 0:10 · sound from Settings · log + streak');
+    expect(aboutRoutine(base, { parts: true }).more).toBe('Get ready 0:10 · sound from Settings · log + streak');
     expect(aboutRoutine({ ...base, prep: 0, snd: {}, streak: false }, { parts: true }).more).toBe(
-      'No get-ready · own sound · log only',
+      'No get ready · own sound · log only',
     );
     expect(aboutRoutine({ ...base, nolog: true }, { parts: true }).more).toBe(
-      'Get-ready 0:10 · sound from Settings · not logged',
+      'Get ready 0:10 · sound from Settings · not logged',
     );
   });
   it('quotes the notes, trimmed, and is empty without them', () => {

@@ -94,7 +94,7 @@ test('editor as the Focus board: name, settings and notes card, numbered rows, c
   await expect(card.getByRole('heading', { name: 'Settings and notes' })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Edit routine settings' })).toBeVisible();
   await expect(card).toContainText('Any day');
-  await expect(card).toContainText('Get-ready 0:10 · sound from Settings · log + streak');
+  await expect(card).toContainText('Get ready 0:10 · sound from Settings · log + streak');
   await addStep(page, 'Timed');
   await expect(edit(page).getByRole('heading', { name: 'Timeline' })).toBeVisible();
   await expect(page.locator('#e2Shape')).toHaveText('1 step');
@@ -338,12 +338,12 @@ test('routine settings: no icon, every setting, Done goes back to the editor', a
   for (const name of ['Colour', 'When', 'Sound, tracking and timing', 'Notes'])
     await expect(set.getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Icon' })).toHaveCount(0);
-  await set.getByLabel('Get-ready').fill('0:20');
+  await set.getByLabel('Get ready').fill('0:20');
   await set.getByLabel('Logging').selectOption('log');
   await set.getByLabel('Notes').fill('Breathe');
   await set.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
-  await expect(page.locator('#e2About')).toContainText('Get-ready 0:20 · sound from Settings · log only');
+  await expect(page.locator('#e2About')).toContainText('Get ready 0:20 · sound from Settings · log only');
   await expect(page.locator('#e2About')).toContainText('“Breathe”');
   // Back does the same
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
@@ -351,6 +351,38 @@ test('routine settings: no icon, every setting, Done goes back to the editor', a
   await expect(page.locator('#e2List')).toBeVisible();
   await page.locator('#edit').getByTitle('Back').click();
   expect(await stored(page, 'Settings')).toMatchObject({ prep: 20, streak: false, notes: 'Breathe' });
+});
+
+// What the reviews of #191 found (#151)
+test('multi-line notes keep their lines on the card', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await page.locator('#e2Set').getByLabel('Notes').fill('Warm up first\nThen go');
+  await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
+  expect(await page.locator('#e2Notes').evaluate((e) => e.innerText)).toBe('“Warm up first\nThen go”');
+});
+
+test.describe('with text at 200%', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+  test("a row's name and its time don't run into each other", async ({ page, context }) => {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await page.reload();
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await addStep(page, 'Timed');
+    await page.getByRole('button', { name: 'One round more' }).click();
+    for (const row of await page.locator('#e2List .olrow').all()) {
+      const [name, time] = await Promise.all([
+        row.locator('.grow').evaluate((e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect().right;
+        }),
+        row.locator(':scope > .tnum:not(.olno)').evaluate((e) => e.getBoundingClientRect().left),
+      ]);
+      expect(name, await row.textContent()).toBeLessThanOrEqual(time);
+    }
+  });
 });
 
 // Wide screens (issue 156): what you open shows in a panel beside the outline instead of a sheet over it
@@ -433,6 +465,47 @@ test('the timeline: hovering a part highlights its step, a click opens it', asyn
 
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
+  test('Routine settings in the panel: one way to close it, not a second Back and Done', async ({ page }) => {
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
+    const set = page.locator('#e2Set');
+    await expect(set.getByRole('button', { name: 'Done', exact: true })).not.toBeVisible();
+    await expect(set.getByRole('button', { name: 'Back', exact: true })).not.toBeVisible();
+    await set.getByRole('button', { name: 'Close routine settings' }).click();
+    await expect(set).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
+  });
+
+  test("the open step's row is outlined in the routine's colour", async ({ page }) => {
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'rf2_routines',
+        JSON.stringify([
+          {
+            id: 'b',
+            name: 'Blue',
+            color: 'blue',
+            cv: 3,
+            rounds: 1,
+            prep: 10,
+            rest: 0,
+            blocks: [{ id: 'a', type: 'timed', name: 'Plank', work: 30 }],
+          },
+        ]),
+      ),
+    );
+    await page.reload();
+    await page.locator('#list button.info', { hasText: 'Blue' }).click();
+    const row = page.locator('#e2List .olwork').first();
+    await row.click();
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    const [edge, dot] = await Promise.all([
+      row.evaluate((e) => getComputedStyle(e).borderTopColor),
+      page.locator('#e2About .dot').evaluate((e) => getComputedStyle(e).backgroundColor),
+    ]);
+    expect(edge).toBe(dot);
+  });
+
   test('the settings and notes card and the colour follow Routine settings open beside them', async ({ page }) => {
     await page.getByRole('button', { name: 'New routine' }).click();
     await addStep(page, 'Timed');
