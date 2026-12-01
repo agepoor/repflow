@@ -12,7 +12,7 @@ export default defineConfig({
   use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: 'retain-on-failure' },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
   webServer: {
-    command: `bash build.sh _site && python3 -m http.server ${PORT} --bind 127.0.0.1 -d _site 2>/dev/null`,
+    command: `node scripts/serve.js --build --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,
     reuseExistingServer: false,
   },

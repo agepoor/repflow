@@ -34,14 +34,14 @@ npm ci
 ```
 
 ```bash
-bash build.sh _site
+npm run dev
 ```
 
-```bash
-python3 -m http.server 8000 -d _site
-```
+Open http://localhost:8000. The page reloads by itself when you save a file, and a CSS change shows without a reload, so an open sheet or a running workout stays where it is. The dev server serves the files as they are in the repo, with the same security headers as the live app, and switches the offline cache off so you never see old code.
 
-Open http://localhost:8000. Run `bash build.sh _site` again after every change; `_site` is build output, so don't commit it. Opening `index.html` straight from disk doesn't work, because browsers don't load JavaScript modules over `file://`.
+To try the app as it's deployed, offline included, use the build: `node scripts/serve.js --build` (or `bash build.sh _site` and any static server on `_site`). `_site` is build output, so don't commit it. Opening `index.html` straight from disk doesn't work, because browsers don't load JavaScript modules over `file://`.
+
+On your phone: connect it by USB, open `chrome://inspect` in Chrome on your computer, turn on _Port forwarding_ for port 8000, then open http://localhost:8000 on the phone. It behaves as on the computer, and the build can be installed as an app.
 
 Everything works locally except signing in, which only works on the app's own addresses. To work on sign-in and sync, see [Your own Firebase](#your-own-firebase).
 
