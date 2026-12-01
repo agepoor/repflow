@@ -330,7 +330,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: var(--space-3); /* as in the rows, so "Up next" starts where the routine names below it do */
-  margin: 0;
+  margin: 0 0 var(--space-1); /* 12px to the name with the block's gap: the title needs more air than a row does */
 }
 .nxhero .sech.nxhead::before {
   display: none; /* the routine's dot instead of the brand slash: this heading is about one routine */
@@ -388,7 +388,7 @@ h2 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'name' 'meta' 'go';
-  row-gap: var(--space-1);
+  row-gap: var(--space-2);
 }
 /* the name opens the editor: a button that looks like the title it is */
 .nxbody .nxname {
@@ -404,14 +404,14 @@ h2 {
   text-align: start;
   white-space: normal;
   overflow-wrap: anywhere;
-  font: italic 800 var(--fs-5xl) / 1 var(--font-display);
+  font: italic 800 var(--fs-5xl) / 1.1 var(--font-display); /* 1 put the descenders on the line under it */
 }
 .nxbody .nxmeta {
   grid-area: meta;
 }
 .nxbody .go {
   grid-area: go;
-  margin-top: var(--space-2); /* 12px under the details with the row gap: Start is a control of its own */
+  margin-top: var(--space-1); /* 12px under the details with the row gap: Start is a control of its own */
   min-height: var(--size-target-lg);
   display: inline-flex;
   align-items: center;
@@ -433,7 +433,7 @@ h2 {
   flex-wrap: wrap;
   column-gap: var(--space-6);
   min-height: var(--size-target-lg);
-  margin-top: var(--space-1);
+  margin-top: var(--space-3); /* 20px with the block's gap: the stats are about the routine, not part of its title */
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: var(--fs-sm);
@@ -456,7 +456,7 @@ h2 {
 @media (min-width: 40em) {
   .nxbody {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name go' 'meta .';
+    grid-template-areas: 'name go' 'meta go'; /* Start centred on the name and its details, clear of the heading row */
     column-gap: var(--space-6);
   }
   .nxbody .nxname {
