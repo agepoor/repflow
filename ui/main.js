@@ -3,7 +3,6 @@ import './errors.js'; // first, so it catches errors from the modules below too
 import { sndCopy } from '../core/routine.js';
 import { acts, initActions, plainActs } from './actions.js';
 import {
-  addBlock,
   closeEditor,
   cur,
   deleteRoutine,
@@ -17,7 +16,6 @@ import {
   newRoutine,
   openEditor,
   pickColor,
-  pickIcon,
   playCombo,
   pvUpd,
   queueAutosave,
@@ -26,7 +24,6 @@ import {
   rm,
   saveRoutine,
   setB,
-  setRun,
   setWhen,
   summary,
   toggleArchiveCur,
@@ -116,7 +113,6 @@ import { openWeek, wkMode } from './week.js';
 import {
   SHEET_ACTS,
   closeSheet,
-  copyTo,
   e2Add,
   e2HoldSet,
   e2More,
@@ -135,9 +131,7 @@ applyMode();
 if (await forwardFromOldAddress()) await new Promise(() => {});
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
-  addBlock,
   setMode,
-  e2Add,
   e2HoldSet,
   e2More,
   e2Rounds,
@@ -168,7 +162,6 @@ plainActs({
   openSettings,
   openWeek,
   pickColor,
-  pickIcon,
   playCombo,
   removeProv,
   resetAll,
@@ -209,11 +202,10 @@ acts({
   setBV: (el, e, id, k) => setB(id, k, val(el)),
   setBN: (el, e, id, k) => setB(id, k, num(el)),
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
-  setRunV: (el, e, id) => setRun(id, val(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
-  // the new editor (ui/outline.js)
+  // the editor (ui/outline.js)
   e2Name: (el) => (eName.value = el.value),
-  e2Copy: (el, e, id) => copyTo(id, el.value),
+  e2Add: (el, e, t) => e2Add(t, el),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {
       const src = document.getElementById(id);
@@ -261,7 +253,6 @@ acts({
     togglePause();
     return false;
   },
-  toggleIconGrid: () => (iconGrid.hidden = !iconGrid.hidden),
   restorePresets: () => {
     if (
       confirm(
@@ -303,7 +294,8 @@ initHistoryNav();
   );
 })();
 ['input', 'change'].forEach((t) => document.getElementById('edit').addEventListener(t, queueAutosave));
-['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold'].forEach((id) =>
+// the fields the card and the outline show: a change draws them again (Routine settings can be open beside them)
+['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold', 'eNotes', 'eLog', 'eSnd'].forEach((id) =>
   document.getElementById(id).addEventListener('input', () => {
     readHead();
     summary();

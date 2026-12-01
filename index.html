@@ -168,42 +168,43 @@
             <i data-ic="back"></i><span class="lbl">Back</span>
           </button>
           <div class="row">
-            <button class="ib hb eb" id="archBtn" data-on="click:toggleArchiveCur"></button
-            ><button class="danger ib hb eb" data-on="click:deleteRoutine" title="Delete">
-              <i data-ic="trash"></i><span class="lbl">Delete</span></button
-            ><span class="volctl" data-vol="down"></span
-            ><button
+            <button
               class="ib eb tst"
               data-on="click:saveRoutine"
               data-args='["test"]'
               title="Test run: not logged, no streak"
-              aria-label="Test run"
             >
               <i data-ic="flask"></i><span class="lbl">Test</span></button
-            ><button class="ib eb go1" data-on="click:saveRoutine" data-args="[true]">
-              <i data-ic="play"></i>Start
-            </button>
+            ><button class="eb edone" data-on="click:closeEditor">Done</button>
           </div>
         </header>
         <!-- a routine from a newer version of the app (issue 155): shown read-only, with how to update (ui/editor.js renderRO) -->
         <div id="edRO" class="card edro"></div>
-        <!-- the new editor (Settings → Try the new editor, ui/outline.js): the workout as an outline under a timeline;
-             More settings shows the card below, the old editor's settings -->
+        <!-- the editor (ui/outline.js): the name, a card that sums up the routine's settings, the workout as rows under a
+             timeline, and chips to add a step. Edit opens the settings (#e2Set) -->
         <div id="edNew" class="e2">
-          <div class="row e2top">
-            <input id="e2Name" aria-label="Routine name" placeholder="Routine name" data-on="input:e2Name" />
-            <button
-              class="ib"
-              id="e2MoreBtn"
-              data-on="click:e2More"
-              aria-label="More settings: icon, colour, days, sound, tracking"
-              title="More settings"
-            >
-              <i data-ic="sliders"></i>
-            </button>
+          <div class="e2top">
+            <label for="e2Name" class="caps">Routine name</label>
+            <input id="e2Name" placeholder="Routine name" data-on="input:e2Name" />
+          </div>
+          <div id="e2About" class="e2about">
+            <div class="e2abhead">
+              <h3 class="sech">Settings and notes</h3>
+              <button class="ghost ib" id="e2Edit" data-on="click:e2More" aria-label="Edit routine settings">
+                <i data-ic="edit"></i>Edit
+              </button>
+            </div>
+            <div class="e2ablines">
+              <span class="e2when"><span class="dot" aria-hidden="true"></span><span id="e2When"></span></span>
+              <span id="e2How" class="muted"></span>
+              <span id="e2Notes" class="muted e2notes"></span>
+            </div>
           </div>
           <div class="tl">
-            <div class="tlhead"><b id="e2Tot"></b><span id="e2Shape" class="muted fs-sm"></span></div>
+            <div class="tlhead">
+              <h3 class="sech">Timeline</h3>
+              <span class="muted fs-sm tnum"><span id="e2Shape"></span> · <span id="e2Tot"></span></span>
+            </div>
             <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
             <div
               id="e2Tl"
@@ -215,110 +216,83 @@
             ></div>
             <p id="e2Cap" class="tlcap"></p>
           </div>
-          <div id="e2List" class="ol"></div>
-        </div>
-        <!-- the new editor's More settings (issue 154): what you set once. The old card's fields move in here while the
-             new editor is on (ui/outline.js placeSettings), so each setting keeps its one field -->
-        <div id="e2Set" class="e2 e2set">
-          <div class="e2sethead">
-            <button class="ghost ib e2back" data-on="click:e2More" data-args="[false]">
-              <i data-ic="back"></i>Workout
-            </button>
-            <h2 id="e2SetT" tabindex="-1">More settings</h2>
-          </div>
-          <div class="card">
-            <h3 class="sech">Look</h3>
-            <!-- every icon to choose from, like the colours (the old editor's button that opens them stays unused here) -->
-            <div>
-              <span class="lbl2">Icon</span>
-              <div data-slot="iconGrid"></div>
-            </div>
-            <div data-slot="eIconBtn" hidden></div>
-            <div>
-              <span class="lbl2">Colour</span>
-              <div data-slot="eColorPick"></div>
-            </div>
-          </div>
-          <div class="card">
-            <h3 class="sech">When</h3>
-            <div data-slot="eDaysW"></div>
-            <div data-slot="eWhenW"></div>
-          </div>
-          <div class="card">
-            <h3 class="sech">Sound and voice</h3>
-            <div data-slot="eSndW"></div>
-            <div data-slot="eSndBox"></div>
-          </div>
-          <div class="card">
-            <h3 class="sech">Tracking</h3>
-            <div data-slot="eLogW"></div>
-          </div>
-          <div class="card">
-            <h3 class="sech">Timing</h3>
-            <div>
-              <label for="e2Sec">Count length (s) <span class="dh">· for steps without their own</span></label>
-              <input
-                id="e2Sec"
-                class="w-auto"
-                type="number"
-                min="0.05"
-                max="10"
-                step="0.05"
-                data-on="input:e2Copy"
-                data-args='["eSec"]'
-              />
-            </div>
-          </div>
-          <div class="card">
-            <div data-slot="eNotesW"></div>
-          </div>
-          <div class="row">
-            <button class="ib" id="e2Arch" data-on="click:toggleArchiveCur"></button>
-            <button class="danger ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
-          </div>
-        </div>
-        <div class="card ed1 edset">
-          <div class="row" style="flex-wrap: nowrap; align-items: stretch">
-            <button id="eIconBtn" class="iconpick" data-on="click:toggleIconGrid" title="Icon"></button>
-            <input id="eName" style="font-size: var(--fs-xl); font-weight: 700" placeholder="Routine name" />
-          </div>
-          <div id="iconGrid" class="icongrid" role="group" aria-label="Icon" hidden></div>
-          <input type="hidden" id="eColor" />
-          <div class="swatches" id="eColorPick" role="radiogroup" aria-label="Color"></div>
-          <div class="grid hgrid mt-3">
-            <!-- rounds · how it plays · when and tracking -->
-            <div>
-              <label for="eRounds">Rounds</label
-              ><input id="eRounds" type="number" min="1" title="How many times all blocks are repeated" />
-            </div>
-            <div>
-              <label for="eRest">Rest between rounds <span class="dh"></span></label>
-              <div class="durw">
-                <input
-                  id="eRest"
-                  class="dur"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  placeholder="0:00"
-                  data-min="0"
-                  data-on="input:durIn blur:durOut"
-                /><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button
-                ><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button>
+          <div class="e2body">
+            <div id="e2List" class="ol"></div>
+            <div id="e2Add" class="e2add" role="group" aria-labelledby="e2AddL">
+              <span id="e2AddL" class="lbl2">Add a step</span>
+              <div class="row">
+                <button class="chip" data-on="click:e2Add" data-args='["reps"]'>Reps</button>
+                <button class="chip" data-on="click:e2Add" data-args='["timed"]'>Timed</button>
+                <button class="chip" data-on="click:e2Add" data-args='["seq"]'>Sequence</button>
+                <button class="chip" data-on="click:e2Add" data-args='["boxing"]'>Boxing</button>
+                <button class="chip" data-on="click:e2Add" data-args='["rest"]'>Rest</button>
               </div>
             </div>
-            <div>
-              <label for="eHold">Continue</label
+          </div>
+        </div>
+        <!-- Routine settings (Focus board): what you set once, as sections. On a phone it takes the editor's place, with
+             its own Back and Done; on a wide screen it opens in the panel beside the outline -->
+        <div id="e2Set" class="e2 e2set">
+          <div class="e2sethead">
+            <div class="row">
+              <button class="ghost ib e2back" data-on="click:e2More" data-args="[false]">
+                <i data-ic="back"></i>Back
+              </button>
+              <button class="eb edone" data-on="click:e2More" data-args="[false]">Done</button>
+            </div>
+            <h2 id="e2SetT" tabindex="-1">Routine settings</h2>
+            <!-- in the panel beside the outline (wide screens), one way to close it instead of a second Back and Done -->
+            <button
+              class="ghost e2close"
+              data-on="click:e2More"
+              data-args="[false]"
+              aria-label="Close routine settings"
+              title="Close"
+            >
+              <i data-ic="x"></i>
+            </button>
+          </div>
+          <section class="e2sec">
+            <h3 class="sech">Colour</h3>
+            <div class="swatches" id="eColorPick" role="radiogroup" aria-label="Colour"></div>
+          </section>
+          <section class="e2sec">
+            <h3 class="sech">When</h3>
+            <div class="wide" id="eDaysW">
+              <label>Days <span class="dh" id="eDaysHint"></span></label>
+              <div class="days" id="eDays" role="group" aria-label="Days"></div>
+            </div>
+            <div class="wide" id="eWhenW">
+              <label>Part of day <span class="dh" id="eWhenHint"></span></label>
+              <div class="days whens" id="eWhen" role="group" aria-label="Part of day"></div>
+            </div>
+          </section>
+          <section class="e2sec">
+            <h3 class="sech">Sound, tracking and timing</h3>
+            <div id="eSndW">
+              <label for="eSnd">Sound and voice</label
               ><select
-                id="eHold"
-                title="Auto-start: everything runs by itself · Tap: rounds only: waits before each next round (after the rest between rounds) · Tap: every block: waits before each next block (after its rest)"
+                id="eSnd"
+                title="From Settings: this routine uses the sound and voice from Settings · Own: its own beeps, voice, language, speed and more"
               >
-                <option value="">Auto-start</option>
-                <option value="rounds">Tap: rounds only</option>
-                <option value="blocks">Tap: every block</option>
+                <option value="">From Settings</option>
+                <option value="own">Own</option>
+              </select>
+            </div>
+            <div id="eSndBox" class="settings sndbox" hidden></div>
+            <div class="wm" id="eLogW">
+              <label for="eLog">Logging</label
+              ><select
+                id="eLog"
+                title="Log and count for streak · Log only (in history, not in streaks) · Off (not logged)"
+              >
+                <option value="streak">Log + streak</option>
+                <option value="log">Log only</option>
+                <option value="off">Off</option>
               </select>
             </div>
             <div>
-              <label for="ePrep">Get-ready <span class="dh"></span></label>
+              <label for="ePrep">Get ready</label>
               <div class="durw">
                 <input
                   id="ePrep"
@@ -333,97 +307,60 @@
               </div>
             </div>
             <div>
-              <label for="eSec">Count length (s)</label
+              <label for="eSec">Count length (s) <span class="dh">· for steps without their own</span></label
               ><input id="eSec" type="number" min="0.05" max="10" step="0.05" />
             </div>
-            <div id="eSndW">
-              <label for="eSnd">Sound &amp; voice</label
-              ><select
-                id="eSnd"
-                title="Settings: this routine uses the sound &amp; voice from Settings · Own: its own beeps, voice, language, speed and more"
-              >
-                <option value="">Settings</option>
-                <option value="own">Own</option>
-              </select>
+          </section>
+          <section class="e2sec">
+            <h3 class="sech">Notes</h3>
+            <div id="eNotesW">
+              <label for="eNotes" class="sr">Notes</label><textarea id="eNotes" rows="3"></textarea>
             </div>
-            <div class="wide" id="eDaysW">
-              <label>Days <span class="dh" id="eDaysHint"></span></label>
-              <div class="days" id="eDays" role="group" aria-label="Days"></div>
-            </div>
-            <div class="wide" id="eWhenW">
-              <label>Part of day <span class="dh" id="eWhenHint"></span></label>
-              <div class="days whens" id="eWhen" role="group" aria-label="Part of day"></div>
-            </div>
-            <div class="wm" id="eLogW">
-              <label for="eLog">Logging</label
-              ><select
-                id="eLog"
-                title="Log and count for streak · Log only (in history, not in streaks) · Off (not logged)"
-              >
-                <option value="streak">Log + streak</option>
-                <option value="log">Log only</option>
-                <option value="off">Off</option>
-              </select>
-            </div>
-          </div>
-          <div
-            id="eSndBox"
-            class="settings"
-            hidden
-            style="
-              margin-top: var(--space-3);
-              border: 1px solid var(--border);
-              border-radius: var(--radius-lg);
-              padding: var(--space-3);
-            "
-          ></div>
-          <div class="tips">
-            <details class="info">
-              <summary>Rounds vs blocks</summary>
-              <div class="body">
-                <p>
-                  <b class="text">Block</b> = one part of your routine (reps, timed, boxing or rest). Blocks run top to
-                  bottom.
-                </p>
-                <p><b class="text">Round</b> = all blocks once. <b class="text">Rounds</b> repeats that whole list.</p>
-                <p><b class="text">Rest after block</b> (in a block) = pause after that block, in every round.</p>
-                <p><b class="text">Rest between rounds</b> = pause after each round, except the last one.</p>
-                <p class="m-0">
-                  <b class="text">Continue</b> = Auto-start goes straight on. <i>Tap: rounds only</i> waits before each
-                  next round, <i>Tap: every block</i> before each next block; rests still run by themselves first. Tap
-                  the circle to go on. See the structure below for exactly what happens.
-                </p>
-              </div>
-            </details>
-            <details class="info" id="routineInfo">
-              <summary>What is count length?</summary>
-              <div class="body">
-                <p class="m-0">
-                  How long one count of a move takes: one count in a rep block, one punch/move in a boxing block. Blocks
-                  with an empty count length use this value. Rests, breathers and timers always use real seconds.
-                </p>
-              </div>
-            </details>
-          </div>
-          <div id="eNotesW">
-            <label class="mt-3" for="eNotes">Notes</label><textarea id="eNotes" rows="2"></textarea>
+          </section>
+          <div class="row">
+            <button class="ib" id="e2Arch" data-on="click:toggleArchiveCur"></button>
+            <button class="danger ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
           </div>
         </div>
-        <div class="card ed1" id="eStruct"></div>
-        <div id="blocks" class="ed1"></div>
-        <div class="row ed1">
-          <span class="muted">Add block:</span>
-          <button class="ib" data-on="click:addBlock" data-args='["reps"]'><i data-ic="hash"></i>Reps / counts</button>
-          <button class="ib" data-on="click:addBlock" data-args='["timed"]'><i data-ic="timer"></i>Timed</button>
-          <button class="ib" data-on="click:addBlock" data-args='["seq"]'><i data-ic="steps"></i>Sequence</button>
-          <button class="ib" data-on="click:addBlock" data-args='["boxing"]'>
-            <i data-ic="glove"></i>Boxing combos
-          </button>
-          <button class="ib" data-on="click:addBlock" data-args='["rest"]'><i data-ic="moon"></i>Rest</button>
+        <!-- the routine's fields with nothing of their own on screen: the editor writes through them (ui/outline.js copyTo),
+             and readHead reads the routine from them -->
+        <div id="edFields" hidden>
+          <input id="eName" aria-label="Routine name" />
+          <input type="hidden" id="eColor" />
+          <div>
+            <label for="eRounds">Rounds</label
+            ><input id="eRounds" type="number" min="1" title="How many times all blocks are repeated" />
+          </div>
+          <div>
+            <label for="eRest">Rest between rounds <span class="dh"></span></label>
+            <div class="durw">
+              <input
+                id="eRest"
+                class="dur"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0:00"
+                data-min="0"
+                data-on="input:durIn blur:durOut"
+              /><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button
+              ><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button>
+            </div>
+          </div>
+          <div>
+            <label for="eHold">Continue</label
+            ><select
+              id="eHold"
+              title="Auto-start: everything runs by itself · Tap: rounds only: waits before each next round (after the rest between rounds) · Tap: every block: waits before each next block (after its rest)"
+            >
+              <option value="">Auto-start</option>
+              <option value="rounds">Tap: rounds only</option>
+              <option value="blocks">Tap: every block</option>
+            </select>
+          </div>
         </div>
         <!-- wide screens: the panel beside the outline, before anything is opened in it (issue 156) -->
         <p id="e2Hint" class="e2hint">Tap a step, a rest or a part of the timeline to change it here.</p>
-        <!-- the new editor's sheet: a step, a rest, get ready, or adding a step (ui/outline.js) -->
+        <!-- the editor's sheet: a step, a rest, get ready or the rest between rounds (ui/outline.js) -->
         <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
       </section>
 

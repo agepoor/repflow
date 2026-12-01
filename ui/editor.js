@@ -1,25 +1,12 @@
 /* The routine editor. */
 import { does } from './actions.js';
-import {
-  ROUTINE_ICONS,
-  bDur,
-  holdMode,
-  iconKey,
-  inRound,
-  logMode,
-  CV,
-  isNewer,
-  mig,
-  norm,
-  seqSteps,
-  uid,
-} from '../core/routine.js';
+import { bDur, holdMode, iconKey, logMode, CV, isNewer, mig, norm, seqSteps, uid } from '../core/routine.js';
 import { DN, DOW, PARTS, WHEN, partOf, rDays } from '../core/schedule.js';
-import { build, callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/steps.js';
-import { durStepSize, durWords, fmt, fmtDur, mmss, parseDur } from '../core/time.js';
+import { callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/steps.js';
+import { durStepSize, durWords, fmtDur, mmss, parseDur } from '../core/time.js';
 import { rk, vSlow } from '../core/voice.js';
 import { openWeek } from './week.js';
-import { COLORS, NEWER, esc, info, svgi, toast, toneColor } from './html.js';
+import { COLORS, NEWER, esc, svgi, toast, toneColor } from './html.js';
 import { boxRate, startRun } from './runner.js';
 import {
   SAYB,
@@ -40,7 +27,7 @@ import {
   withSnd,
 } from './sound.js';
 import { R, persist, setR } from './storage.js';
-import { edMode, newEd, refreshSheet, renderOutline } from './outline.js';
+import { edReset, refreshSheet, renderOutline } from './outline.js';
 import { ROUTING, partTxt, partsOn, renderList, show } from './views.js';
 /* editor autosave: every change is written to the library shortly after you stop typing (and right away when the app is hidden) */
 let autoT = null;
@@ -175,8 +162,8 @@ function pickColor(n) {
   eColor.value = n;
   cur.color = n;
   renderSwatches();
-  renderIconPick();
   renderDays();
+  summary(); // the card, the timeline and the rows take the new colour
 }
 function renderDays() {
   const d = rDays(cur);
@@ -206,7 +193,7 @@ function setWhen(x) {
   if (x && partOf(cur) !== x) cur.when = x;
   else delete cur.when;
   renderWhen();
-  queueAutosave();
+  summary();
 }
 function toggleDay(x) {
   const d = rDays(cur);
@@ -214,63 +201,18 @@ function toggleDay(x) {
   if (n.length) cur.days = DOW.filter((y) => n.includes(y));
   else delete cur.days;
   renderDays();
-  queueAutosave();
-}
-// what each routine icon shows, for a screen reader
-const ICON_NAMES = {
-  activity: 'Pulse',
-  wind: 'Wind',
-  zap: 'Lightning',
-  flame: 'Flame',
-  glove: 'Boxing glove',
-  dumbbell: 'Dumbbell',
-  timer: 'Stopwatch',
-  heart: 'Heart',
-  target: 'Target',
-  trending: 'Rising line',
-  mountain: 'Mountain',
-  repeat: 'Repeat',
-  star: 'Star',
-  basketball: 'Basketball',
-  soccer: 'Football',
-  volleyball: 'Volleyball',
-  tennis: 'Tennis ball',
-  medball: 'Medicine ball',
-  juggle: 'Juggling balls',
-  bounce: 'Bouncing ball',
-};
-function renderIconPick() {
-  queueAutosave();
-  const k = iconKey(cur),
-    c = COLORS[cur.color] || COLORS.orange;
-  eIconBtn.innerHTML = svgi(k, 24);
-  eIconBtn.style.color = c;
-  iconGrid.innerHTML = ROUTINE_ICONS.map(
-    (n) =>
-      `<button class="${n === k ? 'on' : ''}" aria-label="${ICON_NAMES[n] || n}" aria-pressed="${n === k}" style="${n === k ? `color:${c};border-color:${c}` : ''}" ${does('click:pickIcon', n)}>${svgi(n, 22)}</button>`,
-  ).join('');
-}
-function pickIcon(n) {
-  cur.icon = n;
-  iconGrid.hidden = true;
-  renderIconPick();
+  summary();
 }
 function fillEditor() {
   cur = norm(mig(cur));
-  // from a newer version of the app: shown, not edited (both editors)
+  // from a newer version of the app: shown, not edited
   edit.classList.toggle('ro', isNewer(cur));
   if (isNewer(cur)) return renderRO();
-  renderIconPick();
   eName.value = cur.name;
   eRounds.value = cur.rounds;
   durSet(eRest, cur.rest);
   durSet(ePrep, cur.prep);
   eNotes.value = cur.notes || '';
-  archBtn.innerHTML =
-    svgi(cur.archived ? 'unarchive' : 'archive', 18) +
-    `<span class="lbl">${cur.archived ? 'Unarchive' : 'Archive'}</span>`;
-  archBtn.title = cur.archived ? 'Unarchive' : 'Archive';
-  archBtn.style.display = cur._new ? 'none' : '';
   eSec.value = cur.sec || 1;
   eLog.value = logMode(cur);
   eHold.value = holdMode(cur);
@@ -278,7 +220,7 @@ function fillEditor() {
   renderSwatches();
   renderDays();
   renderSnd();
-  edMode();
+  edReset();
   renderBlocks();
 }
 /* a routine from a newer version, read-only: its name, its steps by name, and how to get the app that can change it */
@@ -293,78 +235,10 @@ function renderRO() {
 function num(id, k, v, lbl, step = 1, min = 0) {
   return `<div><label for="${id}-${k}">${lbl}</label><input id="${id}-${k}" type="number" step="${step}" min="${min}" value="${v}" ${does('input:setBN', id, k)}></div>`;
 }
+/* after a change to the steps: the outline and the open step's sheet again (via summary) */
 function renderBlocks() {
-  // the new editor shows one block at a time in its sheet, so the list stays empty (no two fields with one id)
-  if (newEd()) {
-    blocks.innerHTML = '';
-    summary();
-    refreshSheet();
-    return;
-  }
-  blocks.innerHTML = cur.blocks.map(blockCard).join('');
   summary();
-}
-/* one block's card: its name, move / duplicate / remove, and its fields */
-function blockCard(b, i) {
-  const [ic, , col] = BT[b.type];
-  let f = '';
-  if (b.type === 'reps')
-    f = `<div class="grid">${num(b.id, 'reps', b.reps, 'Reps')}${num(b.id, 'counts', b.counts, 'Counts per rep', 1, 1)}
-     <div><label for="${b.id}-mode">Mode</label><select id="${b.id}-mode" ${does('change:setBV', b.id, 'mode')}><option value="guided" ${b.mode === 'guided' ? 'selected' : ''}>Guided tempo</option><option value="tap" ${b.mode === 'tap' ? 'selected' : ''}>Tap to count</option></select></div>
-     <div><label for="${b.id}-tempo">Count length (s)</label><input id="${b.id}-tempo" type="number" step="0.05" min="0.05" value="${b.tempo > 0 ? b.tempo : ''}" data-rsec placeholder="Routine (${cur.sec || 1} s)" ${does('input:setB0', b.id, 'tempo')}></div>${num(b.id, 'repPause', b.repPause, 'Breather (s)', 0.5)}${dur(b.id, 'restAfter', b.restAfter, 'Rest after block')}</div>
-     <div class="grid mt-3"><div><label for="${b.id}-display">Display</label><select id="${b.id}-display" ${does('change:setBV', b.id, 'display')}>${[
-       ['both', 'Cue + number'],
-       ['cue', 'Cue only'],
-       ['number', 'Number only'],
-     ]
-       .map(([v, l]) => `<option value="${v}" ${(b.display || 'both') === v ? 'selected' : ''}>${l}</option>`)
-       .join('')}</select></div></div>
-     <label class="mt-3" for="${b.id}-cues">Count cues (optional, comma-separated — spoken/shown instead of numbers)</label><input id="${b.id}-cues" value="${esc(b.cues)}" placeholder="down, plank, push, up, jump…" ${does('input:setBV', b.id, 'cues')}><div class="cuecount" id="cc_${b.id}">${cueInfo(b)}</div><div id="vf-${b.id}">${vfNote(b)}</div>`;
-  if (b.type === 'timed')
-    f = `<div class="grid">${dur(b.id, 'work', b.work, 'Work', 1)}${dur(b.id, 'restAfter', b.restAfter, 'Rest after block')}</div>
-     <label class="mt-3" for="${b.id}-cue">Spoken cue at start</label><input id="${b.id}-cue" value="${esc(b.cue)}" ${does('input:setBV', b.id, 'cue')}>`;
-  if (b.type === 'boxing')
-    f = `<div class="grid">${dur(b.id, 'work', b.work, 'Duration', 1)}<div><label for="${b.id}-tempo">Count length (s)</label><input id="${b.id}-tempo" type="number" step="0.05" min="0.05" value="${b.tempo > 0 ? b.tempo : ''}" data-rsec placeholder="Routine (${cur.sec || 1} s)" ${does('input:setB0', b.id, 'tempo')}></div>${num(b.id, 'minGap', b.minGap, 'Extra s (min)', 0.5, 0)}${num(b.id, 'maxGap', b.maxGap, 'Extra s (max)', 0.5, 0)}<div><label for="${b.id}-order">Order</label><select id="${b.id}-order" ${does('change:setBV', b.id, 'order')}>${[
-      ['random', 'Random'],
-      ['shuffle', 'Shuffle (each once)'],
-      ['sequence', 'In order'],
-    ]
-      .map(([v, l]) => `<option value="${v}" ${(b.order || 'random') === v ? 'selected' : ''}>${l}</option>`)
-      .join(
-        '',
-      )}</select></div>${num(b.id, 'repeat', b.repeat || 1, 'Repeat each call ×', 1, 1)}${num(b.id, 'poolPause', b.poolPause || 0, 'Pause after full pool (s)', 0.5)}${dur(b.id, 'restAfter', b.restAfter, 'Rest after block')}</div>
-     <label class="mt-3" for="${b.id}-combos">Combo pool — one per line</label><textarea id="${b.id}-combos" rows="5" ${does('input:setBV', b.id, 'combos')}>${esc(b.combos)}</textarea><div id="vf-${b.id}">${vfNote(b)}</div>
-     <div class="grid mt-3"><div class="span-all"><label for="vs-${b.id}">Calls</label><select class="w-auto" id="vs-${b.id}" ${does('change:setBV', b.id, 'vfit')}>${[
-       ['wait', 'Voice'],
-       ['pace', 'Voice, tones when too fast'],
-       ['tones', 'Tones only'],
-     ]
-       .map(
-         ([v, l]) =>
-           `<option value="${v}" ${(b.vfit === 'pace' || b.vfit === 'tones' ? b.vfit : 'wait') === v ? 'selected' : ''}>${l}</option>`,
-       )
-       .join('')}</select></div></div>
-     ${info(b.id + '-pv', 'Show moves per combo', `<div id="pv-${b.id}">${poolPreview(b.id)}</div>`)}
-     ${info(b.id + '-how', 'How timing works', `<p><b class="text">Moves:</b> each line is split at spaces, dashes (-) and commas. Join words with _ to count them as one move (e.g. <code>Roll_Step</code>, spoken as "Roll Step").</p><p><b class="text">Time per call</b> = moves × count length + a random extra between min and max. When the voice needs longer to say a combo (this device learns how long it takes), a note under the combo pool shows it.</p><p><b class="text">Calls:</b> <b class="text">Voice</b> says every call in full (when it's too slow, calls wait for it). <b class="text">Voice, tones when too fast</b> keeps calls on time: said faster (up to 1.5×), or played as tones when even that doesn't fit. <b class="text">Tones only</b>: exact timing, and on Android they keep playing with the screen off.</p><p><b class="text">Tones:</b> one per move, in rhythm at the count length, the same in every routine. Jab (1) and cross (2) steady, hooks (3, 4) fall, uppercuts (5, 6) rise; lead hand low, rear hand high. Slip, duck and roll: a soft whoosh. Other moves get the next free tone (up to 8 different sounds per routine), then a tick. They are calls, so they play with Beeps off too. ▶ under <i>Show moves per combo</i> plays a combo.</p><p><b class="text">Pause after full pool:</b> extra break once every combo has been called at least once (in Random order that can take more calls than the pool size).</p><p class="m-0"><b class="text">Rest after block:</b> starts after the full Duration.</p>`)}`;
-  if (b.type === 'seq')
-    f = `<div class="grid"><div><label for="${b.id}-work">Time per step (s)</label><input id="${b.id}-work" type="number" step="0.5" min="0.1" value="${+b.work > 0 ? b.work : ''}" placeholder="3" ${does('input:setB0', b.id, 'work')}></div>${dur(b.id, 'restAfter', b.restAfter, 'Rest after block')}</div>
-     <label class="mt-3" for="${b.id}-steps">Steps — one per line</label><textarea id="${b.id}-steps" rows="6" placeholder="Ready @tap&#10;Step one&#10;Hold @10" ${does('input:setBV', b.id, 'steps')}>${esc(b.steps)}</textarea><div class="cuecount" id="sq-${b.id}">${seqInfo(b)}</div><div id="vf-${b.id}">${vfNote(b)}</div>
-     ${info(b.id + '-how', 'How it works', `<p><b class="text">Steps</b> run once, top to bottom; each is spoken and shown as you type it. The block lasts as long as its steps together.</p><p><b class="text">Own time:</b> end a line with <code>@6</code> (6 s), <code>@1.5</code> (1.5 s), <code>@1:30</code> (1 min 30 s) or <code>@tap</code> (waits for a tap). Other lines get the Time per step. A line with only a time (<code>@2</code>) is a silent pause.</p><p><b class="text">Beeps:</b> one at the start of each step; countdown beeps only on steps of 10 s or longer.</p><p class="m-0"><b class="text">Rest after block:</b> starts after the last step.</p>`)}`;
-  if (b.type === 'rest') f = `<div class="grid">${dur(b.id, 'work', b.work, 'Rest', 1)}</div>`;
-  return `<div class="card block" style="border-left-color:${COLORS[col]}"><div class="head"><span style="color:${COLORS[col]};display:flex">${ic}</span>
-    <input value="${esc(b.name)}" aria-label="Block name" ${does('input:setBV', b.id, 'name')}>
-    <button class="icon ghost" ${does('click:mv', i, -1)} title="Move up">${svgi('up', 18)}</button><button class="icon ghost" ${does('click:mv', i, 1)} title="Move down">${svgi('down', 18)}</button>
-    <button class="icon ghost" ${does('click:dup', i)} title="Duplicate">${svgi('copy', 17)}</button><button class="icon ghost danger" ${does('click:rm', i)} title="Remove">${svgi('x', 18)}</button></div>
-    ${f}<div class="grid mt-3"><div class="span-all"><label for="${b.id}-runs">Runs in</label><select class="w-auto" id="${b.id}-runs" ${does('change:setRunV', b.id)}>${[
-      ['all', 'Every round'],
-      ['first', 'First round only (warm-up)'],
-      ['last', 'Last round only (finisher)'],
-    ]
-      .map(
-        ([v, l]) =>
-          `<option value="${v}" ${(b.firstOnly ? 'first' : b.lastOnly ? 'last' : 'all') === v ? 'selected' : ''}>${l}</option>`,
-      )
-      .join('')}</select></div></div></div>`;
+  refreshSheet();
 }
 /* editor: the voice can't keep up with this block (estimated for this device's voice): what happens instead; for combos, as chosen under Calls */
 function repsVoice(b) {
@@ -535,7 +409,7 @@ function setRun(id, v) {
   b.lastOnly = v === 'last';
   summary();
 }
-/* adds a block at the end, or at index at (the new editor's + between steps); returns its id */
+/* adds a block at the end (or at index at); returns its id */
 function addBlock(t, at) {
   const base = { id: uid(), type: t, lastOnly: false, restAfter: 0 };
   const d = {
@@ -571,7 +445,6 @@ function readHead() {
   cur.rest = +eRest.dataset.v || 0;
   cur.prep = +ePrep.dataset.v || 0;
   cur.color = eColor.value;
-  if (window.eIconBtn) eIconBtn.style.color = COLORS[cur.color];
   cur.notes = eNotes.value;
   cur.sec = Math.min(10, Math.max(0.05, +eSec.value || 1));
   const lg = eLog.value;
@@ -584,68 +457,11 @@ function readHead() {
   else delete cur.hold;
   cur.cv = CV;
 }
-function renderStruct() {
-  const el = document.getElementById('eStruct');
-  if (!el || !cur) return;
-  const r = cur,
-    bl = r.blocks || [];
-  if (!bl.length) {
-    el.innerHTML = `<b>Structure</b><p class="muted" style="margin:var(--space-2) 0 0;font-size:var(--fs-sm)">Add a block below. One round = all blocks once, top to bottom.</p>`;
-    return;
-  }
-  const chip = (txt, kind, ic, c) =>
-      `<span class="sc ${kind || ''}"${c ? ` style="--c:${c}"` : ''}>${ic ? svgi(ic, 14) : ''}${txt}</span>`,
-    ar = '<span class="sa">→</span>';
-  const warm = bl.filter((b) => b.firstOnly),
-    fin = bl.filter((b) => b.lastOnly && !b.firstOnly);
-  const hm = holdMode(r),
-    tap1 = chip('Tap', 'wait', 'play') + ar;
-  const one = (list, isLast) =>
-    list
-      .map((b, i) => {
-        const d = bDur(b, r),
-          bt = BT[b.type] || [];
-        let h =
-          (hm === 'blocks' && i > 0 && b.type !== 'rest' ? tap1 : '') +
-          (b.type === 'rest'
-            ? chip(`${esc(b.name || 'Rest')} ${mmss(d)}`, 'rest', null)
-            : chip(
-                `${esc(b.name)} ${d == null ? '· tap' : mmss(d)}${b.type === 'seq' && seqSteps(b).some((x) => x.tap) ? ' + tap' : ''}`,
-                '',
-                b.type === 'reps' ? 'hash' : b.type === 'timed' ? 'timer' : b.type === 'seq' ? 'steps' : 'glove',
-                COLORS[bt[2]],
-              ));
-        const lastInRound = i === list.length - 1;
-        if (b.restAfter > 0 && b.type !== 'rest' && !(isLast && lastInRound))
-          h += ar + chip(`Rest ${mmss(b.restAfter)}`, 'rest');
-        return h;
-      })
-      .join(ar);
-  const n = Math.max(1, r.rounds | 0);
-  let html = `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-2)"><b>Structure</b><span class="muted fs-sm">one round = all blocks, top to bottom</span></div><div class="sflow">`;
-  if (r.prep > 0) html += chip(`Get ready ${mmss(r.prep)}`, 'prep');
-  const at = (k) => bl.filter((b) => inRound(b, k === 1, k === n)),
-    box = (lbl, k) =>
-      `<div class="sround"><div class="sl">${lbl}</div><div class="sflow">${one(at(k), false) || '<span class="muted">(no blocks)</span>'}${r.rest > 0 ? ar + chip(`Rest between rounds ${mmss(r.rest)}`, 'rrest') : ''}${hm ? ar + chip('Tap to start next round', 'wait', 'play') : ''}</div></div>`;
-  if (n > 1 && warm.length) {
-    html += box('Round 1 (first)', 1);
-    if (n > 2) html += box(n > 3 ? `Rounds 2–${n - 1}` : 'Round 2', 2);
-  } else if (n > 1) html += box(n > 2 ? `Rounds 1–${n - 1}` : 'Round 1', 1);
-  html += `<div class="sround last"><div class="sl">${n > 1 ? `Round ${n} (last)` : 'Round 1 (only)'}</div><div class="sflow">${one(at(n), true)}${chip('Done', 'done', 'check')}</div></div></div>`;
-  html += `<p class="muted" style="margin:var(--space-2) 0 0;font-size:var(--fs-sm)">${n} round${n !== 1 ? 's' : ''}${warm.length ? ` · ${warm.map((b) => esc(b.name)).join(', ')} only in the first round` : ''}${fin.length ? ` · ${fin.map((b) => esc(b.name)).join(', ')} only in the last round` : ''}${r.rest > 0 && n > 1 ? ` · no round rest after the last round` : ''}${hm === 'blocks' ? ` · each next block starts when you tap` : hm && n > 1 ? ` · each next round starts when you tap` : ''}</p>`;
-  html += `<p id="eSummary" style="margin:var(--space-3) 0 0;font-size:var(--fs-sm);font-weight:600;color:var(--text)"></p>`;
-  el.innerHTML = html;
-}
+/* after every change: the routine read from its fields, the outline drawn again, and saved shortly */
 function summary() {
   readHead();
-  renderStruct();
-  if (newEd()) renderOutline();
+  renderOutline();
   queueAutosave();
-  const st = build(cur);
-  const t = st.reduce((a, s) => a + (s.dur || 0), 0);
-  const reps = st.filter((s) => s.type === 'reps').reduce((a, s) => a + s.reps, 0);
-  const sm = document.getElementById('eSummary');
-  if (sm) sm.textContent = `Total ≈ ${fmt(t)}${reps ? ` · ${reps} reps` : ''} · ${st.length} steps`;
 }
 function saveRoutine(start) {
   clearTimeout(autoT);
@@ -791,7 +607,6 @@ export {
   pickColor,
   setWhen,
   toggleDay,
-  pickIcon,
   fillEditor,
   vMeasure,
   setB,
@@ -811,7 +626,6 @@ export {
   vfAll,
   setCur,
   BT,
-  blockCard,
   dur,
   durSet,
   num,

@@ -72,7 +72,7 @@ The app is read at arm's length in the middle of a workout, so text is short and
 
 - One flat stroke set (`IC` in `ui/html.js`, drawn by `svgi()`): 24px grid, stroke width 2, round caps and joins, no fill, `currentColor` so an icon takes its text colour. `play`, `pause`, `prev` and `next` use a filled shape.
 - 20px by default, 14–18px in chips and compact rows, 22–30px on run controls.
-- Routines pick from the twenty sport icons (`activity` … `bounce`, the first entries of `IC`). A new icon is drawn the same way: on the 24px grid, strokes only, no colours of its own.
+- A routine is known by its colour, not an icon (#188): the twenty sport icons (`activity` … `bounce`, the first entries of `IC`) stay only so stored routines keep their `icon`. A new UI icon is drawn the same way: on the 24px grid, strokes only, no colours of its own.
 - An icon next to a label sits before it, `--space-2` apart (`.ib`).
 
 ## Logo

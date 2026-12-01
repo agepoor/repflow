@@ -33,7 +33,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 - **Keeps track:** workouts are logged, with streaks and a week overview.
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
 - **Fits your settings:** light or dark like your phone, or set it in _Settings → Mode_; text follows the text size set in your browser, and flashes and pops stay off when your device is set to reduce motion.
-- **A new editor to try:** _Settings → Try the new editor_ shows a routine as a short outline under a timeline drawn to scale: tap a part of the timeline to find it, tap a step to change it. On a tablet, a computer or a phone turned sideways, what you open shows beside the outline. Still being built; the old editor stays the default.
+- **Edits at a glance:** the editor shows a routine as numbered steps under a timeline drawn to scale, in the routine's colour: tap a part of the timeline to find it, tap a step to change it, and add one with a tap. A card on top sums up when it's planned, its sound and logging, and your notes; _Edit_ opens them. On a tablet, a computer or a phone turned sideways, what you open shows beside the steps.
 - **Screen readers and keyboards:** every button and field says what it is, everything works with only a keyboard, each screen starts reading at its heading, and with the voice coach off a screen reader says each new step.
 
 ## Feedback

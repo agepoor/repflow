@@ -1,7 +1,7 @@
-/* The new editor's step sheets (issue 153): one per kind of step, as drawn for the redesign. The name and a summary line
+/* The editor's step sheets (issue 153): one per kind of step, as drawn for the redesign. The name and a summary line
    on top; the step's length and Rest after first; then what the step says (combos and count words as chips, a
    sequence's moves one per row with a time chip); choices as one-line rows; the rarely changed timing folded away;
-   Runs in, and Move, Duplicate and Remove at the bottom. Every field writes through the old editor's setB, so the
+   Runs in, and Move, Duplicate and Remove at the bottom. Every field writes through ui/editor.js's setB, so the
    routine format is the one it always was. */
 import { does } from './actions.js';
 import { bDur, seqSteps } from '../core/routine.js';

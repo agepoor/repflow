@@ -9,6 +9,7 @@ const FILES = [
   'tokens.css',
   'styles.css',
   'cloud.js',
+  'core/about.js',
   'core/engine.js',
   'core/merge.js',
   'core/move.js',

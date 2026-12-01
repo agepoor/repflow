@@ -1,31 +1,24 @@
-/* Browser test: the new editor behind Settings → Try the new editor (#152). Off, the editor is as it was. On, it opens
-   on the outline under a timeline, and the tasks from the editor prototype's test (#150) work: make a routine from
-   nothing (1), change the rest after a step (3), move a step up and remove one (6). A routine edited in one editor
-   opens the same in the other, and the screen works with only the keyboard. */
+/* Browser test: the editor (#152, the only one since #191). It opens on the outline under a timeline, and the tasks
+   from the editor prototype's test (#150) work: make a routine from nothing (1), change the rest after a step (3), set
+   a step to round 1 only (4), the routine's settings (5), move a step up and remove one (6). A routine saved by the old
+   editor opens with its rows and stays as it was, and the screen works with only the keyboard. */
 import { test, expect } from '@playwright/test';
 
 const edit = (page) => page.locator('#edit');
 const sheet = (page) => page.locator('#edSheet');
 
-async function setNewEditor(page, on) {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const box = page.getByRole('checkbox', { name: 'Try the new editor' });
-  if (on) await box.check();
-  else await box.uncheck();
-  await page.locator('#set').getByRole('button', { name: 'Back' }).click();
-}
 // the routine as stored on this device
 const stored = (page, name) =>
   page.evaluate((name) => JSON.parse(localStorage.getItem('rf2_routines')).find((r) => r.name === name), name);
-// adds a step of a kind from Add step, and leaves its sheet with Done
-async function addStep(page, kind) {
-  await edit(page).getByRole('button', { name: 'Add step' }).click();
-  await sheet(page).getByRole('button', { name: kind, exact: true }).click();
-  await expect(sheet(page).locator('#edSheetT')).toHaveText(kind);
+// adds a step of a kind with its chip under the timeline, and closes the sheet it opens
+const ADD = (page) => page.getByRole('group', { name: 'Add a step' });
+async function addStep(page, chip) {
+  await ADD(page).getByRole('button', { name: chip, exact: true }).click();
+  await expect(sheet(page)).toBeVisible();
   await sheet(page).locator('.shhead .shclose').click();
   await expect(sheet(page)).not.toBeVisible();
-  // focus is back on Add step once the sheet has closed
-  await expect(edit(page).getByRole('button', { name: 'Add step' })).toBeFocused();
+  // focus is back on the chip once the sheet has closed
+  await expect(ADD(page).getByRole('button', { name: chip, exact: true })).toBeFocused();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -33,19 +26,112 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
 });
 
-test('off by default: the editor is as it was', async ({ page }) => {
+test('one editor: no switch in Settings, the outline opens', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Try the new editor' })).toHaveCount(0);
+  await page.locator('#set').getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'New routine' }).click();
-  await expect(page.locator('#edNew')).not.toBeVisible();
-  await expect(edit(page).getByRole('button', { name: 'Timed', exact: true })).toBeVisible();
+  await expect(page.locator('#e2List')).toBeVisible();
+  await expect(page.locator('#blocks')).toHaveCount(0);
+});
+
+// a routine as the old editor saved it (with the defaults it filled in): an icon, three rounds, a step with a rest after it in round 1 only, a step in
+// the last round only and a Rest block
+const OLD = {
+  id: 'old',
+  name: 'Old one',
+  icon: 'glove',
+  color: 'green',
+  cv: 3,
+  rounds: 3,
+  rest: 45,
+  prep: 10,
+  sec: 1,
+  notes: 'Keep it',
+  days: [1, 3],
+  blocks: [
+    {
+      id: 'r',
+      type: 'reps',
+      name: 'Squats',
+      reps: 5,
+      counts: 2,
+      mode: 'guided',
+      repPause: 0,
+      cues: '',
+      display: 'both',
+      restAfter: 15,
+      firstOnly: true,
+      lastOnly: false,
+    },
+    { id: 't', type: 'timed', name: 'Plank', work: 40, cue: '', restAfter: 0, lastOnly: true },
+    { id: 'z', type: 'rest', name: 'Rest', work: 30, restAfter: 0, lastOnly: false },
+  ],
+};
+test('a routine from the old editor opens with its rows and is stored unchanged', async ({ page }) => {
+  await page.evaluate((r) => localStorage.setItem('rf2_routines', JSON.stringify([r])), OLD);
+  await page.reload();
+  await page.locator('#list button.info', { hasText: 'Old one' }).click();
+  const keys = await page
+    .locator('#e2List [data-k]')
+    .evaluateAll((L) => L.map((e) => e.dataset.k).filter((k) => /^(prep|b:|a:|round)/.test(k)));
+  expect(keys).toEqual(['prep', 'b:r', 'a:r', 'b:t', 'b:z', 'round']);
+  await page.locator('#edit').getByTitle('Back').click();
+  const r = await stored(page, 'Old one');
+  const { upd, ...rest } = r;
+  expect(rest).toEqual(OLD);
+});
+
+test('editor as the Focus board: name, settings and notes card, numbered rows, chips', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await expect(page.locator('label[for="e2Name"]')).toHaveText('Routine name');
+  await page.locator('#e2Name').fill('Morning mobility');
+  // the header: Back, Test and Done; a routine starts from Home
+  for (const name of ['Back', 'Test', 'Done'])
+    await expect(edit(page).getByRole('button', { name, exact: true })).toBeVisible();
+  await expect(edit(page).getByRole('button', { name: 'Start', exact: true })).toHaveCount(0);
+  const card = page.locator('#e2About');
+  await expect(card.getByRole('heading', { name: 'Settings and notes' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Edit routine settings' })).toBeVisible();
+  await expect(card).toContainText('Any day');
+  await expect(card).toContainText('Get ready 0:10 · sound from Settings · log + streak');
+  await addStep(page, 'Timed');
+  await expect(edit(page).getByRole('heading', { name: 'Timeline' })).toBeVisible();
+  await expect(page.locator('#e2Shape')).toHaveText('1 step');
+  const rows = page.locator('#e2List .olrow');
+  await expect(rows.nth(0)).toHaveText(/^1\s*Get ready\s*0:10/);
+  await expect(rows.nth(1)).toHaveText(/^2\s*Work\s*0:30/);
+  // a work step's bar is the routine's colour, Get ready's isn't
+  const bar = (row) => row.locator('.olbar').evaluate((e) => getComputedStyle(e).backgroundColor);
+  const dot = await page.locator('#e2About .dot').evaluate((e) => getComputedStyle(e).backgroundColor);
+  expect(await bar(rows.nth(1))).toBe(dot);
+  expect(await bar(rows.nth(0))).not.toBe(dot);
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
+  expect((await stored(page, 'Morning mobility')).blocks).toHaveLength(1);
+});
+
+test('rounds, rest between rounds and what comes after still save', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Rounds');
+  await addStep(page, 'Timed');
+  await page.getByRole('button', { name: 'One round more' }).click();
+  await page.getByRole('button', { name: 'One round more' }).click();
+  await page.locator('#e2List .olrend').click();
+  await sheet(page).getByLabel('Length').fill('0:45');
+  await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
+  await sheet(page).locator('.shhead .shclose').click();
+  await page.reload();
+  const r = await stored(page, 'Rounds');
+  expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds' });
 });
 
 test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await expect(page.locator('#edNew')).toBeVisible();
   await page.locator('#e2Name').fill('Task one');
   await addStep(page, 'Timed');
-  await addStep(page, 'Reps / counts');
+  await addStep(page, 'Reps');
   await page.getByRole('button', { name: 'One round more' }).click();
   await page.getByRole('button', { name: 'One round more' }).click();
   await expect(page.locator('#e2Rounds')).toHaveText('3');
@@ -54,7 +140,8 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
     `≈ ${Math.floor((10 + 3 * 150 + 120) / 60)}:${String((10 + 3 * 150 + 120) % 60).padStart(2, '0')}`,
   );
   await expect(page.locator('#e2List .olcard .olrow')).toHaveCount(2);
-  await edit(page).getByRole('button', { name: 'Start', exact: true }).click();
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Start Task one' }).first().click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   const r = await stored(page, 'Task one');
   expect(r.rounds).toBe(3);
@@ -62,7 +149,6 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
 });
 
 test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task three');
   await addStep(page, 'Timed');
@@ -71,24 +157,23 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await sheet(page).getByLabel('Rest after').fill('0:15');
   await sheet(page).locator('.shhead .shclose').click();
   const chip = page.locator('#e2List .olr').first();
-  await expect(chip).toHaveText('Rest 0:15');
+  await expect(chip).toHaveText(/Rest.*0:15/);
   const before = await page.locator('#e2Tot').textContent();
   await chip.click();
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Rest after Work');
   await sheet(page).getByLabel('Rest', { exact: false }).first().fill('0:30');
   await sheet(page).locator('.shhead .shclose').click();
-  await expect(chip).toHaveText('Rest 0:30');
+  await expect(chip).toHaveText(/Rest.*0:30/);
   await expect(page.locator('#e2Tot')).not.toHaveText(before);
   await expect(chip).toBeFocused();
 });
 
 test('task 6: move a step up, and remove one', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task six');
   await addStep(page, 'Timed');
   await addStep(page, 'Sequence');
-  await addStep(page, 'Boxing combos');
+  await addStep(page, 'Boxing');
   const names = () => page.locator('#e2List .olcard .olrow b').allTextContents();
   expect(await names()).toEqual(['Work', 'Sequence', 'Shadow boxing']);
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
@@ -102,32 +187,7 @@ test('task 6: move a step up, and remove one', async ({ page }) => {
   expect(await names()).toEqual(['Shadow boxing', 'Sequence']);
 });
 
-test('a routine edited in the new editor opens the same in the old one, and the other way round', async ({ page }) => {
-  await setNewEditor(page, true);
-  await page.getByRole('button', { name: 'New routine' }).click();
-  await page.locator('#e2Name').fill('Both ways');
-  await addStep(page, 'Timed');
-  await page.locator('#edit').getByTitle('Back').click();
-  await setNewEditor(page, false);
-  await page.locator('#list button.info', { hasText: 'Both ways' }).click();
-  await expect(page.locator('#blocks .block')).toHaveCount(1);
-  await edit(page).getByRole('button', { name: 'Rest', exact: true }).click();
-  await page.locator('#edit').getByTitle('Back').click();
-  await setNewEditor(page, true);
-  await page.locator('#list button.info', { hasText: 'Both ways' }).click();
-  await expect(page.locator('#e2List .olcard .olrow:not(.olrb)')).toHaveCount(1);
-  await expect(page.locator('#e2List .olrb')).toContainText('0:30');
-  // More settings: the routine settings, and back to the workout
-  await page.getByRole('button', { name: /More settings/ }).click();
-  await expect(page.locator('#e2SetT')).toBeFocused();
-  await expect(page.locator('#e2Set').getByLabel('Logging')).toBeVisible();
-  await page.getByRole('button', { name: 'Workout' }).click();
-  await expect(page.locator('#edNew')).toBeVisible();
-  await expect(page.locator('#e2MoreBtn')).toBeFocused();
-});
-
 test('keyboard only: the timeline names each part, a step opens and closes, focus comes back', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await addStep(page, 'Timed');
   await page.locator('#e2Name').focus();
@@ -166,7 +226,6 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
 });
 
 test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task four');
   await addStep(page, 'Sequence');
@@ -191,16 +250,12 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
 });
 
 test('each kind of step saves what its sheet changes, in the routine format as before', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Every sheet');
-  const open = async (kind) => {
-    await edit(page).getByRole('button', { name: 'Add step' }).click();
-    await sheet(page).getByRole('button', { name: kind, exact: true }).click();
-  };
+  const open = (chip) => ADD(page).getByRole('button', { name: chip, exact: true }).click();
   const done = () => sheet(page).locator('.shhead .shclose').click();
 
-  await open('Reps / counts');
+  await open('Reps');
   await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
   await sheet(page).getByRole('radio', { name: 'Tap to count' }).click();
   await sheet(page).getByRole('button', { name: '+ Word' }).click();
@@ -230,7 +285,7 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await page.keyboard.type('Jumping jacks');
   await done();
 
-  await open('Boxing combos');
+  await open('Boxing');
   await sheet(page).locator('.chips .chip').first().click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.type('1-6-3-2');
@@ -251,41 +306,88 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
 });
 
-test('task 5: days, part of day, colour, icon, sound, tracking and notes are in More settings, and saved', async ({
+test('task 5: days, part of day, colour, sound, tracking and notes are in Routine settings, and saved', async ({
   page,
 }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task five');
   await addStep(page, 'Timed');
-  await page.getByRole('button', { name: /More settings/ }).click();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
   const more = page.locator('#e2Set');
   await more.getByTitle('Mon').click();
   await more.getByTitle('Thu').click();
   await more.getByRole('button', { name: 'Evening' }).click();
   await more.getByRole('radio', { name: 'blue' }).click();
-  // every icon is there to pick, without opening anything first
-  await more.getByRole('group', { name: 'Icon' }).getByRole('button', { name: 'Boxing glove' }).click();
   await more.getByLabel('Logging').selectOption('log');
   await more.getByLabel('Notes').fill('Hands up');
-  await more.getByLabel('Sound & voice').selectOption('own');
+  await more.getByLabel('Sound and voice').selectOption('own');
   await expect(page.locator('#eSndBox')).toBeVisible();
-  await page.getByRole('button', { name: 'Workout' }).click();
+  await more.getByRole('button', { name: 'Done', exact: true }).click();
   await page.locator('#edit').getByTitle('Back').click();
   const r = await stored(page, 'Task five');
-  expect(r).toMatchObject({ days: [1, 4], when: 'pm', color: 'blue', icon: 'glove', streak: false, notes: 'Hands up' });
+  expect(r).toMatchObject({ days: [1, 4], when: 'pm', color: 'blue', streak: false, notes: 'Hands up' });
   expect(r.snd).toBeTruthy();
-  // switched off again, the old editor has every one of them back in its card
-  await setNewEditor(page, false);
-  await page.locator('#list button.info', { hasText: 'Task five' }).click();
-  await expect(page.locator('#edit .edset #eDays')).toBeVisible();
-  await expect(page.locator('#edit .edset #eNotes')).toHaveValue('Hands up');
+});
+
+test('routine settings: no icon, every setting, Done goes back to the editor', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.locator('#e2Name').fill('Settings');
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  const set = page.locator('#e2Set');
+  await expect(set.getByRole('heading', { name: 'Routine settings' })).toBeFocused();
+  for (const name of ['Colour', 'When', 'Sound, tracking and timing', 'Notes'])
+    await expect(set.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Icon' })).toHaveCount(0);
+  await set.getByLabel('Get ready').fill('0:20');
+  await set.getByLabel('Logging').selectOption('log');
+  await set.getByLabel('Notes').fill('Breathe');
+  await set.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
+  await expect(page.locator('#e2About')).toContainText('Get ready 0:20 · sound from Settings · log only');
+  await expect(page.locator('#e2About')).toContainText('“Breathe”');
+  // Back does the same
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await set.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.locator('#e2List')).toBeVisible();
+  await page.locator('#edit').getByTitle('Back').click();
+  expect(await stored(page, 'Settings')).toMatchObject({ prep: 20, streak: false, notes: 'Breathe' });
+});
+
+// What the reviews of #191 found (#151)
+test('multi-line notes keep their lines on the card', async ({ page }) => {
+  await page.getByRole('button', { name: 'New routine' }).click();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await page.locator('#e2Set').getByLabel('Notes').fill('Warm up first\nThen go');
+  await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
+  expect(await page.locator('#e2Notes').evaluate((e) => e.innerText)).toBe('“Warm up first\nThen go”');
+});
+
+test.describe('with text at 200%', () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+  test("a row's name and its time don't run into each other", async ({ page, context }) => {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+    await page.reload();
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await addStep(page, 'Timed');
+    await page.getByRole('button', { name: 'One round more' }).click();
+    for (const row of await page.locator('#e2List .olrow').all()) {
+      const [name, time] = await Promise.all([
+        row.locator('.grow').evaluate((e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect().right;
+        }),
+        row.locator(':scope > .tnum:not(.olno)').evaluate((e) => e.getBoundingClientRect().left),
+      ]);
+      expect(name, await row.textContent()).toBeLessThanOrEqual(time);
+    }
+  });
 });
 
 // Wide screens (issue 156): what you open shows in a panel beside the outline instead of a sheet over it
 const wideRoutine = (page) =>
   page.evaluate(() => {
-    localStorage.setItem('rf2_set', JSON.stringify({ newEd: true }));
     localStorage.setItem(
       'rf2_routines',
       JSON.stringify([
@@ -333,8 +435,8 @@ for (const [name, viewport] of [
       await page.keyboard.press('Escape');
       await expect(sheet(page)).not.toBeVisible();
       await expect(page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' })).toBeFocused();
-      // More settings in the panel too, and nothing sideways
-      await page.getByRole('button', { name: /More settings/ }).click();
+      // Routine settings in the panel too, and nothing sideways
+      await page.getByRole('button', { name: 'Edit routine settings' }).click();
       await expect(page.locator('#e2Set')).toBeVisible();
       await expect(page.locator('#e2List')).toBeVisible();
       expect((await box(page.locator('#e2Set'))).left).toBeGreaterThanOrEqual(list.right);
@@ -343,7 +445,6 @@ for (const [name, viewport] of [
   });
 
 test('the timeline: hovering a part highlights its step, a click opens it', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await addStep(page, 'Timed');
   const work = page.locator('#e2Tl .tls.work');
@@ -364,8 +465,69 @@ test('the timeline: hovering a part highlights its step, a click opens it', asyn
 
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
+  test('Routine settings in the panel: one way to close it, not a second Back and Done', async ({ page }) => {
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
+    const set = page.locator('#e2Set');
+    await expect(set.getByRole('button', { name: 'Done', exact: true })).not.toBeVisible();
+    await expect(set.getByRole('button', { name: 'Back', exact: true })).not.toBeVisible();
+    await set.getByRole('button', { name: 'Close routine settings' }).click();
+    await expect(set).not.toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
+  });
+
+  test("the open step's row is outlined in the routine's colour", async ({ page }) => {
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'rf2_routines',
+        JSON.stringify([
+          {
+            id: 'b',
+            name: 'Blue',
+            color: 'blue',
+            cv: 3,
+            rounds: 1,
+            prep: 10,
+            rest: 0,
+            blocks: [{ id: 'a', type: 'timed', name: 'Plank', work: 30 }],
+          },
+        ]),
+      ),
+    );
+    await page.reload();
+    await page.locator('#list button.info', { hasText: 'Blue' }).click();
+    const row = page.locator('#e2List .olwork').first();
+    await row.click();
+    await expect(row).toHaveAttribute('aria-current', 'true');
+    const [edge, dot] = await Promise.all([
+      row.evaluate((e) => getComputedStyle(e).borderTopColor),
+      page.locator('#e2About .dot').evaluate((e) => getComputedStyle(e).backgroundColor),
+    ]);
+    expect(edge).toBe(dot);
+  });
+
+  test('the settings and notes card and the colour follow Routine settings open beside them', async ({ page }) => {
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await addStep(page, 'Timed');
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
+    const set = page.locator('#e2Set');
+    await set.getByRole('radio', { name: 'blue' }).click();
+    await set.getByTitle('Mon').click();
+    await set.getByLabel('Logging').selectOption('off');
+    await set.getByLabel('Notes').fill('Hands up');
+    const card = page.locator('#e2About');
+    await expect(card).toContainText('Mon');
+    await expect(card).toContainText('not logged');
+    await expect(card).toContainText('“Hands up”');
+    const colour = (sel) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await colour('#e2About .dot')).toBe(await colour('#e2List .olwork .olbar'));
+    expect(await page.locator('#edit').evaluate((e) => e.style.getPropertyValue('--rc'))).toContain('blue');
+  });
   test('a click on the open part closes it again, and the panel shows its placeholder', async ({ page }) => {
-    await setNewEditor(page, true);
     await page.getByRole('button', { name: 'New routine' }).click();
     await addStep(page, 'Timed');
     const work = page.locator('#e2Tl .tls.work');

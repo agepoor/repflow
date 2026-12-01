@@ -127,8 +127,7 @@ describe.each(MODES)('contrast rules, %s mode', (mode) => {
     expect(contrast(mix(V[t], mixp, V['--text']), under)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('text on a rest step, in a danger message and on a note is readable', () => {
-    expect(contrast(V['--step-rest-text'], alpha(V['--step-rest'], 0.12), V['--surface'])).toBeGreaterThanOrEqual(4.5);
+  it('text in a danger message and on a note is readable', () => {
     expect(contrast(V['--text'], V['--danger-surface'])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(V['--text'], V['--accent-soft'], V['--surface'])).toBeGreaterThanOrEqual(4.5);
   });
