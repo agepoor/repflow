@@ -24,6 +24,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 - ✓ Text and icons on a bright fill (the accent, routine colours, step colours) use `--on-accent`.
 - ✓ The focus ring (`--focus`) is at least **3:1** against every background.
 - Meaning isn't carried by colour alone: done, skipped and errors also have an icon or text.
+- A routine's **dot** says which routine it is (its colour), never its state: it is always a filled dot in the routine's colour, on Home, in Up next and wherever a routine is listed. State has a mark of its own, the same on Home and in This week: done is a ✓ (and a muted name) and skipped is the name struck through; This week also shows added once as a dashed outline, and on Home not planned today is the section it sits in (Other routines) with a muted name. Up next's progress bars count today's routines; they are bars, not dots.
 - Tints of a colour (a routine's icon circle, a move tag) are made with `color-mix()`, not by adding hex alpha to a colour.
 - ✓ Each token is used somewhere; remove tokens that aren't.
 
@@ -79,7 +80,7 @@ The app is read at arm's length in the middle of a workout, so text is short and
 - The mark is two interlocking italic Ps: the front P and the word in `--logo-word`, the rear P in `--logo-mark`. The header wordmark (`#appName`) is at most 214px wide.
 - `icon.svg` is the mark on a `#252525` rounded square, for the favicon and other small places. The install icons in `icons/` show the same mark.
 - The logo takes its colours from `--logo-word` and `--logo-mark`, which have a value for each mode. Don't recolour it any other way.
-- The brand slash, a 4px bar skewed −16° (`.sech::before`), marks **every section heading** (small caps in Inter) and echoes the italic logo. On headings it is grey (`--text-muted`), so it doesn't compete with the routines' colour dots; on the run screen it takes the step's colour. Orange is kept for the main action, progress and the logo. Field labels and small groups inside a section (parts of the day, days) stay plain. It is the only ornament.
+- The brand slash, a 4px bar skewed −16° (`.sech::before`), marks **every section heading** (small caps in Inter) and echoes the italic logo. On headings it is grey (`--text-muted`), so it doesn't compete with the routines' colour dots; on the run screen it takes the step's colour. Orange is kept for the main action, progress and the logo. Field labels and small groups inside a section (the days of the week) stay plain; on Home each part of the day is a section of its own. It is the only ornament.
 
 ## Changing a token
 

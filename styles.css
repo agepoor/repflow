@@ -804,9 +804,11 @@ h2 {
   flex: none;
   white-space: nowrap;
 }
-.rcard.skipped .dot,
+/* skipped today: the name struck through and muted, like Skipped in This week; the dot stays as it is, as it says which
+   routine, never its state (design/README.md) */
 .rcard.skipped b {
-  opacity: 0.6;
+  color: var(--text-muted);
+  text-decoration: line-through;
 }
 /* done today: the name turns muted (not faded with opacity, which would drop below 4.5:1), a check beside it */
 .rcard.done b {
@@ -871,14 +873,10 @@ h2 {
   font-size: var(--fs-sm);
 }
 /* other routines (not planned today) read quieter than today's, so the two lists don't blur into one: the name in
-   regular weight and muted, the dot a ring in the routine's colour instead of filled (issue 204) */
+   regular weight and muted; the dot stays filled (it says which routine, never its state) */
 #list .grp.others .rcard .info b {
   font-weight: 500;
   color: var(--text-muted);
-}
-#list .grp.others .rcard .dot {
-  background: none;
-  box-shadow: inset 0 0 0 2px var(--c);
 }
 .days {
   display: flex;
