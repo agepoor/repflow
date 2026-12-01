@@ -1,6 +1,6 @@
-/* The new editor's main screen (issue 152), behind Settings → Try the new editor: the routine as a flat outline under a
-   timeline drawn to scale. It edits the same routine as the old editor (ui/editor.js) and reads and writes its fields:
-   the routine settings stay in the old card, shown by More settings, and a step opens its old fields in a sheet. */
+/* The editor's main screen (issue 152, the only editor since 191): the routine as a flat outline under a timeline drawn
+   to scale. It writes the routine through the fields ui/editor.js reads (readHead): the routine settings are in More
+   settings, the rest in a hidden holder (#edFields), and a step opens in a sheet. */
 import { does } from './actions.js';
 import { bDur, seqSteps } from '../core/routine.js';
 import { mmss } from '../core/time.js';
@@ -8,41 +8,19 @@ import { timeline, tlTotal } from '../core/timeline.js';
 import { BT, addBlock, cur, dur, durIn, playCombo, setB, setRun, summary } from './editor.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
-import { S } from './storage.js';
-
-const newEd = () => !!S.newEd;
 /* wide enough for two columns (issue 156): what you open shows in a panel beside the outline instead of a sheet over
    it. In em, so a larger text size keeps the phone layout longer */
 const WIDE = matchMedia('(min-width: 48em)');
-const wide = () => WIDE.matches && newEd();
+const wide = () => WIDE.matches;
 let SEL = -1; // the timeline part that's picked, -1: none
 let PARTS = [];
 let SHEET = null; // what the sheet shows: { kind, id, at }
 let OPENER = null; // where focus goes back to when the sheet closes
 
-/* the editor in the new or the old layout, from the setting; More settings starts closed */
-function edMode() {
-  edit.classList.toggle('ed2', newEd());
+/* a routine opens on its outline: More settings closed, nothing picked on the timeline */
+function edReset() {
   edit.classList.remove('more');
-  placeSettings(newEd());
   SEL = -1;
-}
-/* More settings (issue 154) holds the old card's fields for what you set once, moved into its groups while the new
-   editor is on and back when it's off: one field per setting, with its listeners, hints and saving as they are */
-const SLOTS = ['eIconBtn', 'iconGrid', 'eColorPick', 'eDaysW', 'eWhenW', 'eSndW', 'eSndBox', 'eLogW', 'eNotesW'];
-const HOME = new Map(); // where each one sits in the old card: a marker left there
-function placeSettings(on) {
-  for (const id of SLOTS) {
-    const el = document.getElementById(id);
-    if (on) {
-      if (!HOME.has(id)) {
-        const m = document.createComment(id);
-        el.before(m);
-        HOME.set(id, m);
-      }
-      e2Set.querySelector(`[data-slot="${id}"]`).append(el);
-    } else if (HOME.has(id)) HOME.get(id).after(el);
-  }
 }
 
 // what happens after each round (the routine's Continue setting), as said under Rest between rounds
@@ -66,7 +44,7 @@ const keyOf = (p) => (p.bid ? 'b:' + p.bid : p.after ? 'a:' + p.after : p.kind);
 
 /* fills in the outline and the timeline from the routine being edited */
 function renderOutline() {
-  if (!cur || !newEd()) return;
+  if (!cur) return;
   if (document.activeElement !== e2Name) e2Name.value = cur.name;
   if (document.activeElement !== e2Sec) e2Sec.value = cur.sec || 1;
   renderTimeline();
@@ -524,8 +502,7 @@ const SHEET_ACTS = {
 };
 export {
   SHEET_ACTS,
-  newEd,
-  edMode,
+  edReset,
   renderOutline,
   refreshSheet,
   openSheet,

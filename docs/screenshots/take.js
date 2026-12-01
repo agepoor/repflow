@@ -103,18 +103,10 @@ const run = async (page, name) => {
   await expect(page.locator('#big')).toHaveText('2:54');
   await shot(page, name, 'jpeg'); // the run screen's gradient is smaller as a JPEG
 };
-// the boxing block, with each combo's moves in their tone colours
+// the editor: the routine's outline under its timeline
 const editor = async (page, name) => {
   await page.locator(`[data-id="${rid('Shadow boxing 3 × 3')}"] .info`).click();
-  await expect(page.locator('#edit')).toHaveClass(/\bon\b/);
-  await page.locator('summary', { hasText: 'Show moves per combo' }).click();
-  await page
-    .locator('#blocks .block')
-    .first()
-    .evaluate((e) => {
-      e.scrollIntoView({ block: 'start' });
-      scrollBy(0, -16);
-    });
+  await expect(page.locator('#e2List')).toBeVisible();
   await shot(page, name);
 };
 

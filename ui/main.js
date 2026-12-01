@@ -3,7 +3,6 @@ import './errors.js'; // first, so it catches errors from the modules below too
 import { sndCopy } from '../core/routine.js';
 import { acts, initActions, plainActs } from './actions.js';
 import {
-  addBlock,
   closeEditor,
   cur,
   deleteRoutine,
@@ -17,7 +16,6 @@ import {
   newRoutine,
   openEditor,
   pickColor,
-  pickIcon,
   playCombo,
   pvUpd,
   queueAutosave,
@@ -26,7 +24,6 @@ import {
   rm,
   saveRoutine,
   setB,
-  setRun,
   setWhen,
   summary,
   toggleArchiveCur,
@@ -135,7 +132,6 @@ applyMode();
 if (await forwardFromOldAddress()) await new Promise(() => {});
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
-  addBlock,
   setMode,
   e2Add,
   e2HoldSet,
@@ -168,7 +164,6 @@ plainActs({
   openSettings,
   openWeek,
   pickColor,
-  pickIcon,
   playCombo,
   removeProv,
   resetAll,
@@ -209,7 +204,6 @@ acts({
   setBV: (el, e, id, k) => setB(id, k, val(el)),
   setBN: (el, e, id, k) => setB(id, k, num(el)),
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
-  setRunV: (el, e, id) => setRun(id, val(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
   // the new editor (ui/outline.js)
   e2Name: (el) => (eName.value = el.value),
@@ -261,7 +255,6 @@ acts({
     togglePause();
     return false;
   },
-  toggleIconGrid: () => (iconGrid.hidden = !iconGrid.hidden),
   restorePresets: () => {
     if (
       confirm(

@@ -27,28 +27,21 @@ test.beforeEach(async ({ page }) => {
   await page.reload();
 });
 
-for (const newEd of [false, true])
-  test(`opens read-only with how to update, and leaving writes nothing${newEd ? ' (new editor)' : ''}`, async ({
-    page,
-  }) => {
-    if (newEd) {
-      await page.evaluate(() => localStorage.setItem('rf2_set', JSON.stringify({ newEd: true })));
-      await page.reload();
-    }
-    // loading the app didn't repair it either
-    expect(await stored(page)).toEqual([LATER]);
-    await page.locator('#list button.info', { hasText: 'From a later app' }).click();
-    const ro = page.locator('#edRO');
-    await expect(ro).toBeVisible();
-    await expect(ro).toContainText('newer version of PunchPace');
-    await expect(ro).toContainText('Combos twice');
-    await expect(page.locator('#eName')).not.toBeVisible();
-    await expect(page.locator('#edNew')).not.toBeVisible();
-    await expect(page.locator('#edit').getByRole('button', { name: 'Start', exact: true })).not.toBeVisible();
-    await page.locator('#edit').getByTitle('Back').click();
-    await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
-    expect(await stored(page)).toEqual([LATER]);
-  });
+test('opens read-only with how to update, and leaving writes nothing', async ({ page }) => {
+  // loading the app didn't repair it either
+  expect(await stored(page)).toEqual([LATER]);
+  await page.locator('#list button.info', { hasText: 'From a later app' }).click();
+  const ro = page.locator('#edRO');
+  await expect(ro).toBeVisible();
+  await expect(ro).toContainText('newer version of PunchPace');
+  await expect(ro).toContainText('Combos twice');
+  await expect(page.locator('#e2Name')).not.toBeVisible();
+  await expect(page.locator('#edNew')).not.toBeVisible();
+  await expect(page.locator('#edit').getByRole('button', { name: 'Start', exact: true })).not.toBeVisible();
+  await page.locator('#edit').getByTitle('Back').click();
+  await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
+  expect(await stored(page)).toEqual([LATER]);
+});
 
 test("Start says to update the app and doesn't start it", async ({ page }) => {
   await page.getByRole('button', { name: 'Start From a later app' }).click();

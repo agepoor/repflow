@@ -1,19 +1,12 @@
-/* Browser test: the new editor behind Settings → Try the new editor (#152). Off, the editor is as it was. On, it opens
-   on the outline under a timeline, and the tasks from the editor prototype's test (#150) work: make a routine from
-   nothing (1), change the rest after a step (3), move a step up and remove one (6). A routine edited in one editor
-   opens the same in the other, and the screen works with only the keyboard. */
+/* Browser test: the editor (#152, the only one since #191). It opens on the outline under a timeline, and the tasks
+   from the editor prototype's test (#150) work: make a routine from nothing (1), change the rest after a step (3), set
+   a step to round 1 only (4), the routine's settings (5), move a step up and remove one (6). A routine saved by the old
+   editor opens with its rows and stays as it was, and the screen works with only the keyboard. */
 import { test, expect } from '@playwright/test';
 
 const edit = (page) => page.locator('#edit');
 const sheet = (page) => page.locator('#edSheet');
 
-async function setNewEditor(page, on) {
-  await page.getByRole('button', { name: 'Settings' }).click();
-  const box = page.getByRole('checkbox', { name: 'Try the new editor' });
-  if (on) await box.check();
-  else await box.uncheck();
-  await page.locator('#set').getByRole('button', { name: 'Back' }).click();
-}
 // the routine as stored on this device
 const stored = (page, name) =>
   page.evaluate((name) => JSON.parse(localStorage.getItem('rf2_routines')).find((r) => r.name === name), name);
@@ -33,14 +26,63 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
 });
 
-test('off by default: the editor is as it was', async ({ page }) => {
+test('one editor: no switch in Settings, the outline opens', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Try the new editor' })).toHaveCount(0);
+  await page.locator('#set').getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'New routine' }).click();
-  await expect(page.locator('#edNew')).not.toBeVisible();
-  await expect(edit(page).getByRole('button', { name: 'Timed', exact: true })).toBeVisible();
+  await expect(page.locator('#e2List')).toBeVisible();
+  await expect(page.locator('#blocks')).toHaveCount(0);
+});
+
+// a routine as the old editor saved it (with the defaults it filled in): an icon, three rounds, a step with a rest after it in round 1 only, a step in
+// the last round only and a Rest block
+const OLD = {
+  id: 'old',
+  name: 'Old one',
+  icon: 'glove',
+  color: 'green',
+  cv: 3,
+  rounds: 3,
+  rest: 45,
+  prep: 10,
+  sec: 1,
+  notes: 'Keep it',
+  days: [1, 3],
+  blocks: [
+    {
+      id: 'r',
+      type: 'reps',
+      name: 'Squats',
+      reps: 5,
+      counts: 2,
+      mode: 'guided',
+      repPause: 0,
+      cues: '',
+      display: 'both',
+      restAfter: 15,
+      firstOnly: true,
+      lastOnly: false,
+    },
+    { id: 't', type: 'timed', name: 'Plank', work: 40, cue: '', restAfter: 0, lastOnly: true },
+    { id: 'z', type: 'rest', name: 'Rest', work: 30, restAfter: 0, lastOnly: false },
+  ],
+};
+test('a routine from the old editor opens with its rows and is stored unchanged', async ({ page }) => {
+  await page.evaluate((r) => localStorage.setItem('rf2_routines', JSON.stringify([r])), OLD);
+  await page.reload();
+  await page.locator('#list button.info', { hasText: 'Old one' }).click();
+  const keys = await page
+    .locator('#e2List [data-k]')
+    .evaluateAll((L) => L.map((e) => e.dataset.k).filter((k) => /^(prep|b:|a:|round)/.test(k)));
+  expect(keys).toEqual(['prep', 'b:r', 'a:r', 'b:t', 'b:z', 'round']);
+  await page.locator('#edit').getByTitle('Back').click();
+  const r = await stored(page, 'Old one');
+  const { upd, ...rest } = r;
+  expect(rest).toEqual(OLD);
 });
 
 test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await expect(page.locator('#edNew')).toBeVisible();
   await page.locator('#e2Name').fill('Task one');
@@ -62,7 +104,6 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
 });
 
 test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task three');
   await addStep(page, 'Timed');
@@ -83,7 +124,6 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
 });
 
 test('task 6: move a step up, and remove one', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task six');
   await addStep(page, 'Timed');
@@ -102,32 +142,7 @@ test('task 6: move a step up, and remove one', async ({ page }) => {
   expect(await names()).toEqual(['Shadow boxing', 'Sequence']);
 });
 
-test('a routine edited in the new editor opens the same in the old one, and the other way round', async ({ page }) => {
-  await setNewEditor(page, true);
-  await page.getByRole('button', { name: 'New routine' }).click();
-  await page.locator('#e2Name').fill('Both ways');
-  await addStep(page, 'Timed');
-  await page.locator('#edit').getByTitle('Back').click();
-  await setNewEditor(page, false);
-  await page.locator('#list button.info', { hasText: 'Both ways' }).click();
-  await expect(page.locator('#blocks .block')).toHaveCount(1);
-  await edit(page).getByRole('button', { name: 'Rest', exact: true }).click();
-  await page.locator('#edit').getByTitle('Back').click();
-  await setNewEditor(page, true);
-  await page.locator('#list button.info', { hasText: 'Both ways' }).click();
-  await expect(page.locator('#e2List .olcard .olrow:not(.olrb)')).toHaveCount(1);
-  await expect(page.locator('#e2List .olrb')).toContainText('0:30');
-  // More settings: the routine settings, and back to the workout
-  await page.getByRole('button', { name: /More settings/ }).click();
-  await expect(page.locator('#e2SetT')).toBeFocused();
-  await expect(page.locator('#e2Set').getByLabel('Logging')).toBeVisible();
-  await page.getByRole('button', { name: 'Workout' }).click();
-  await expect(page.locator('#edNew')).toBeVisible();
-  await expect(page.locator('#e2MoreBtn')).toBeFocused();
-});
-
 test('keyboard only: the timeline names each part, a step opens and closes, focus comes back', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await addStep(page, 'Timed');
   await page.locator('#e2Name').focus();
@@ -166,7 +181,6 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
 });
 
 test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task four');
   await addStep(page, 'Sequence');
@@ -191,7 +205,6 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
 });
 
 test('each kind of step saves what its sheet changes, in the routine format as before', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Every sheet');
   const open = async (kind) => {
@@ -251,10 +264,9 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
 });
 
-test('task 5: days, part of day, colour, icon, sound, tracking and notes are in More settings, and saved', async ({
+test('task 5: days, part of day, colour, sound, tracking and notes are in More settings, and saved', async ({
   page,
 }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await page.locator('#e2Name').fill('Task five');
   await addStep(page, 'Timed');
@@ -264,8 +276,6 @@ test('task 5: days, part of day, colour, icon, sound, tracking and notes are in 
   await more.getByTitle('Thu').click();
   await more.getByRole('button', { name: 'Evening' }).click();
   await more.getByRole('radio', { name: 'blue' }).click();
-  // every icon is there to pick, without opening anything first
-  await more.getByRole('group', { name: 'Icon' }).getByRole('button', { name: 'Boxing glove' }).click();
   await more.getByLabel('Logging').selectOption('log');
   await more.getByLabel('Notes').fill('Hands up');
   await more.getByLabel('Sound & voice').selectOption('own');
@@ -273,19 +283,13 @@ test('task 5: days, part of day, colour, icon, sound, tracking and notes are in 
   await page.getByRole('button', { name: 'Workout' }).click();
   await page.locator('#edit').getByTitle('Back').click();
   const r = await stored(page, 'Task five');
-  expect(r).toMatchObject({ days: [1, 4], when: 'pm', color: 'blue', icon: 'glove', streak: false, notes: 'Hands up' });
+  expect(r).toMatchObject({ days: [1, 4], when: 'pm', color: 'blue', streak: false, notes: 'Hands up' });
   expect(r.snd).toBeTruthy();
-  // switched off again, the old editor has every one of them back in its card
-  await setNewEditor(page, false);
-  await page.locator('#list button.info', { hasText: 'Task five' }).click();
-  await expect(page.locator('#edit .edset #eDays')).toBeVisible();
-  await expect(page.locator('#edit .edset #eNotes')).toHaveValue('Hands up');
 });
 
 // Wide screens (issue 156): what you open shows in a panel beside the outline instead of a sheet over it
 const wideRoutine = (page) =>
   page.evaluate(() => {
-    localStorage.setItem('rf2_set', JSON.stringify({ newEd: true }));
     localStorage.setItem(
       'rf2_routines',
       JSON.stringify([
@@ -343,7 +347,6 @@ for (const [name, viewport] of [
   });
 
 test('the timeline: hovering a part highlights its step, a click opens it', async ({ page }) => {
-  await setNewEditor(page, true);
   await page.getByRole('button', { name: 'New routine' }).click();
   await addStep(page, 'Timed');
   const work = page.locator('#e2Tl .tls.work');
@@ -365,7 +368,6 @@ test('the timeline: hovering a part highlights its step, a click opens it', asyn
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
   test('a click on the open part closes it again, and the panel shows its placeholder', async ({ page }) => {
-    await setNewEditor(page, true);
     await page.getByRole('button', { name: 'New routine' }).click();
     await addStep(page, 'Timed');
     const work = page.locator('#e2Tl .tls.work');

@@ -12,16 +12,23 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors, 'console errors').toEqual([]));
 
+// adds a step of a kind from the editor's Add step, and closes its sheet
+async function addStep(page, kind) {
+  await page.locator('#edit').getByRole('button', { name: 'Add step' }).click();
+  await page.locator('#edSheet').getByRole('button', { name: kind, exact: true }).click();
+  await page.locator('#edSheet .shhead .shclose').click();
+}
+
 test('make a routine, run it, open the app offline', async ({ page, context }) => {
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
 
-  // Make a routine with one timed block
+  // Make a routine with one timed step
   await page.getByRole('button', { name: 'New routine' }).click();
   await expect(page.locator('#edit')).toHaveClass(/\bon\b/);
-  await page.locator('#eName').fill('Browser test');
-  await page.getByRole('button', { name: 'Timed' }).click();
-  await expect(page.locator('#blocks')).toContainText('Work');
+  await page.locator('#e2Name').fill('Browser test');
+  await addStep(page, 'Timed');
+  await expect(page.locator('#e2List')).toContainText('Work');
 
   // Start it: the run screen opens and the get-ready count goes down
   await page.locator('#edit').getByRole('button', { name: 'Start', exact: true }).click();

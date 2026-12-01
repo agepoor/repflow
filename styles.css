@@ -927,15 +927,6 @@ h2 {
   display: flex;
   gap: var(--space-2);
 }
-.tips {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-5);
-  margin-top: var(--space-3);
-}
-.tips > details[open] {
-  flex-basis: 100%;
-}
 .days button.on {
   background: var(--c);
   border-color: var(--c);
@@ -1011,18 +1002,6 @@ label .dh {
 label .dh.bad {
   color: var(--danger-text);
   opacity: 1;
-}
-.block {
-  border-left: 4px solid var(--accent);
-}
-.block .head {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  margin-bottom: var(--space-3);
-}
-.block .head input {
-  font-weight: 600;
 }
 .tag {
   font-size: var(--fs-xs);
@@ -1573,36 +1552,10 @@ header {
 .lfoot button:hover {
   color: var(--text);
 }
-.iconpick {
-  width: 52px;
-  flex: none;
-  align-self: stretch;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: var(--bg);
-  border: 1px solid var(--border);
-}
-.iconpick:hover {
-  background: var(--surface);
-}
-.icongrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-.icongrid[hidden] {
-  display: none;
-}
-/* More settings shows every icon at once, like the colours */
-#e2Set .icongrid {
-  display: grid;
-}
-/* under their label, 8px like any field */
-#e2Set :is(.icongrid, .swatches) {
+#e2Set .swatches {
   margin-top: 0;
 }
+/* under their label, 8px like any field */
 .swatches {
   display: flex;
   gap: var(--space-2); /* all 8 colours on one row on a phone */
@@ -1631,26 +1584,12 @@ header {
     0 0 0 2px var(--surface),
     0 0 0 4px var(--c);
 }
-.icongrid button {
-  height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  color: var(--text-muted);
-}
 .rcard .go {
   display: grid;
   place-items: center;
 }
 .rcard .go .ic {
   margin-left: var(--space-1);
-}
-.block .head .icon {
-  display: grid;
-  place-items: center;
-  width: var(--size-target);
-  padding: 0;
-  flex: none;
 }
 .cuecount span {
   display: inline-flex;
@@ -1721,17 +1660,7 @@ header {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.block .head input {
-  flex: 1;
-  min-width: 0;
-}
 @media (max-width: 30em) {
-  .block .head {
-    gap: var(--space-half);
-  }
-  .block .head input {
-    margin-right: var(--space-1);
-  }
   .grid {
     gap: var(--space-3);
   }
@@ -2123,65 +2052,6 @@ header .eb.danger {
     gap: var(--space-2);
   }
 }
-.sflow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-.sround {
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-2) var(--space-3) var(--space-3);
-  width: 100%;
-}
-.sround .sflow {
-  margin-top: var(--space-1);
-}
-.sround .sl {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  font-weight: 600;
-}
-.sc {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--fs-sm);
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  color: var(--text);
-  max-width: 100%; /* one line where it fits (the row wraps first); wider than the screen (large text size), it wraps */
-}
-.sc svg {
-  color: var(--c, var(--text-muted));
-}
-.sc.rest,
-.sc.rrest {
-  background: color-mix(in srgb, var(--step-rest) 12%, transparent);
-  border-color: color-mix(in srgb, var(--step-rest) 35%, transparent);
-  color: var(--step-rest-text);
-}
-.sc.rrest {
-  border-style: dashed;
-}
-.sc.prep {
-  color: var(--text-muted);
-}
-.sc.wait {
-  color: var(--text-muted);
-  border-style: dashed;
-}
-.sc.done {
-  color: var(--success);
-}
-.sa {
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-}
 #run .lw {
   display: flex;
   justify-content: center;
@@ -2484,16 +2354,13 @@ pre.report {
   margin: 0;
   padding-left: var(--space-5);
 }
-/* The new editor (#152, ui/outline.js), behind Settings → Try the new editor. #edit.ed2 swaps the old layout (.ed1) for
-   the outline (#edNew); .more shows the old routine card again as More settings, with a way back to the workout. */
-#edit:not(.ed2) .e2,
-#edit:not(.ed2) .e2back,
-#edit.ed2 .ed1,
-#edit.ed2.more #edNew,
-#edit.ed2:not(.more) .e2back {
+/* The editor (#152, ui/outline.js): the outline (#edNew), or with .more the routine's settings (#e2Set), with a way
+   back to the workout. */
+#edit.more #edNew,
+#edit:not(.more) .e2back {
   display: none;
 }
-#edit.ed2:not(.more) #e2Set {
+#edit:not(.more) #e2Set {
   display: none;
 }
 .e2set h2 {
@@ -2875,12 +2742,6 @@ dialog.sheet::backdrop {
   justify-content: center;
   color: var(--text-muted);
 }
-dialog.sheet .card.block {
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-}
 dialog.sheet > p {
   margin: var(--space-2) 0 var(--space-3);
 }
@@ -2899,7 +2760,7 @@ dialog.sheet > p {
   display: none;
 }
 @media (min-width: 48em) {
-  #edit.ed2.on:not(.ro) {
+  #edit.on:not(.ro) {
     display: grid;
     max-width: 75rem;
     grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr); /* the outline a third, what's open two thirds */
@@ -2907,21 +2768,21 @@ dialog.sheet > p {
     row-gap: var(--space-6);
     align-items: start;
   }
-  #edit.ed2 > header {
+  #edit > header {
     grid-column: 1 / -1;
     margin-bottom: 0;
   }
-  #edit.ed2 #edNew,
-  #edit.ed2.more #edNew {
+  #edit #edNew,
+  #edit.more #edNew {
     display: contents;
   }
-  #edit.ed2 #edNew > :not(#e2List) {
+  #edit #edNew > :not(#e2List) {
     grid-column: 1 / -1;
   }
-  #edit.ed2 #e2List {
+  #edit #e2List {
     grid-column: 1;
   }
-  #edit.ed2 > :is(#edSheet[open], #e2Set, .e2hint) {
+  #edit > :is(#edSheet[open], #e2Set, .e2hint) {
     grid-column: 2;
     grid-row: 4;
     position: sticky;
@@ -2929,7 +2790,7 @@ dialog.sheet > p {
     max-height: calc(100vh - 2 * var(--space-4));
     overflow-y: auto;
   }
-  #edit.ed2 > .e2hint {
+  #edit > .e2hint {
     display: block;
     margin: 0;
     padding: var(--space-5);
@@ -2937,10 +2798,10 @@ dialog.sheet > p {
     border-radius: var(--radius-lg);
     color: var(--text-muted);
   }
-  #edit.ed2:is(.more, :has(#edSheet[open])) > .e2hint {
+  #edit:is(.more, :has(#edSheet[open])) > .e2hint {
     display: none;
   }
-  #edit.ed2 > #edSheet[open] {
+  #edit > #edSheet[open] {
     inset: auto;
     width: auto;
     max-width: none;
