@@ -433,6 +433,27 @@ test('the timeline: hovering a part highlights its step, a click opens it', asyn
 
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
+  test('the settings and notes card and the colour follow Routine settings open beside them', async ({ page }) => {
+    await page.getByRole('button', { name: 'New routine' }).click();
+    await addStep(page, 'Timed');
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
+    const set = page.locator('#e2Set');
+    await set.getByRole('radio', { name: 'blue' }).click();
+    await set.getByTitle('Mon').click();
+    await set.getByLabel('Logging').selectOption('off');
+    await set.getByLabel('Notes').fill('Hands up');
+    const card = page.locator('#e2About');
+    await expect(card).toContainText('Mon');
+    await expect(card).toContainText('not logged');
+    await expect(card).toContainText('“Hands up”');
+    const colour = (sel) =>
+      page
+        .locator(sel)
+        .first()
+        .evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await colour('#e2About .dot')).toBe(await colour('#e2List .olwork .olbar'));
+    expect(await page.locator('#edit').evaluate((e) => e.style.getPropertyValue('--rc'))).toContain('blue');
+  });
   test('a click on the open part closes it again, and the panel shows its placeholder', async ({ page }) => {
     await page.getByRole('button', { name: 'New routine' }).click();
     await addStep(page, 'Timed');

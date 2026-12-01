@@ -294,7 +294,8 @@ initHistoryNav();
   );
 })();
 ['input', 'change'].forEach((t) => document.getElementById('edit').addEventListener(t, queueAutosave));
-['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold'].forEach((id) =>
+// the fields the card and the outline show: a change draws them again (Routine settings can be open beside them)
+['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold', 'eNotes', 'eLog', 'eSnd'].forEach((id) =>
   document.getElementById(id).addEventListener('input', () => {
     readHead();
     summary();

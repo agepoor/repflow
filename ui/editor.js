@@ -163,7 +163,7 @@ function pickColor(n) {
   cur.color = n;
   renderSwatches();
   renderDays();
-  queueAutosave();
+  summary(); // the card, the timeline and the rows take the new colour
 }
 function renderDays() {
   const d = rDays(cur);
@@ -193,7 +193,7 @@ function setWhen(x) {
   if (x && partOf(cur) !== x) cur.when = x;
   else delete cur.when;
   renderWhen();
-  queueAutosave();
+  summary();
 }
 function toggleDay(x) {
   const d = rDays(cur);
@@ -201,7 +201,7 @@ function toggleDay(x) {
   if (n.length) cur.days = DOW.filter((y) => n.includes(y));
   else delete cur.days;
   renderDays();
-  queueAutosave();
+  summary();
 }
 function fillEditor() {
   cur = norm(mig(cur));
