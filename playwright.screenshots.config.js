@@ -9,7 +9,13 @@ export default defineConfig({
   testMatch: 'take.js',
   reporter: 'list',
   // Dates and parts of the day are local time, and times follow the browser's clock format: pin both (24-hour)
-  use: { baseURL: `http://127.0.0.1:${PORT}/`, locale: 'en-GB', timezoneId: 'Europe/Amsterdam' },
+  // Silent like the browser test: --mute-audio for the beeps, the voice at volume 0 (QUIET in ui/sound.js)
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}/`,
+    locale: 'en-GB',
+    timezoneId: 'Europe/Amsterdam',
+    launchOptions: { args: ['--mute-audio'] },
+  },
   webServer: {
     command: `node scripts/serve.js --build --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/`,

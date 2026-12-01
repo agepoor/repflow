@@ -48,6 +48,10 @@ try {
 let AC = null,
   OUT = null,
   muted = false;
+// A browser driven by a test (Playwright sets navigator.webdriver): the voice speaks at volume 0. Chrome hands speech to the
+// system's own voice engine, which no browser mute reaches, so test runs in the background would otherwise talk out loud.
+// Only the volume changes: phrases still start, end and are timed as usual, so tests see the same behaviour.
+const QUIET = !!navigator.webdriver;
 function ac() {
   if (!AC) {
     AC = new (window.AudioContext || window.webkitAudioContext)();
@@ -244,7 +248,7 @@ function say(t, interrupt = true, cue = false, o) {
           }
           u.rate = (o && o.rate) || so.rate;
           u.pitch = so.pitch || 1;
-          u.volume = S.volume; // the app volume, read when the phrase starts
+          u.volume = QUIET ? 0 : S.volume; // the app volume, read when the phrase starts
           u.cue = cue;
           u.call = !!(o && o.call);
           // ended without ever starting while still the newest phrase: the engine dropped it, so say it once more while still on time
