@@ -280,7 +280,7 @@ const spacingProblems = (page, scope) =>
     };
     const walk = (el) => {
       if (el.matches('svg, svg *, select, details:not([open]) > :not(summary)')) return;
-      // a wrapper with display: contents lays out its children as the parent's (the new editor on a wide screen)
+      // a wrapper with display: contents lays out its children as the parent's (the editor on a wide screen)
       const flat = (e) => [...e.children].flatMap((k) => (getComputedStyle(k).display === 'contents' ? flat(k) : [k]));
       const kids = flat(el).filter(shown);
       // in a block of text, inline elements (code, links, a bold word) flow with the text: not boxes to space
@@ -405,8 +405,8 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
   });
 });
 
-// The new editor on a wide screen (issue 156): the outline with a step open in the panel beside it, and More settings
-test.describe('the new editor on a computer', () => {
+// The editor on a wide screen (issue 156): the outline with a step open in the panel beside it, and Routine settings
+test.describe('the editor on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
   test('tap areas, WCAG A/AA and the spacing rule, with the panel open', async ({ page }) => {
     await page.goto('./');
@@ -520,7 +520,7 @@ test('reduce motion: nothing flashes or pops', async ({ page }) => {
     return [document.getElementById('big'), card, badge].map((e) => getComputedStyle(e).animationName);
   });
   expect(animations).toEqual(['none', 'none', 'none']);
-  // the new editor's picked timeline part grows at once (#152)
+  // the editor's picked timeline part grows at once (#152)
   const grow = await page.evaluate(() => {
     const seg = Object.assign(document.createElement('span'), { className: 'tls on' });
     document.getElementById('e2Tl').append(seg);

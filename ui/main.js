@@ -203,7 +203,7 @@ acts({
   setBN: (el, e, id, k) => setB(id, k, num(el)),
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
-  // the new editor (ui/outline.js)
+  // the editor (ui/outline.js)
   e2Name: (el) => (eName.value = el.value),
   e2Add: (el, e, t) => e2Add(t, el),
   e2Dur: (el, e, id) =>

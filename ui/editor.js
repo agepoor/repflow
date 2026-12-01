@@ -409,7 +409,7 @@ function setRun(id, v) {
   b.lastOnly = v === 'last';
   summary();
 }
-/* adds a block at the end, or at index at (the new editor's + between steps); returns its id */
+/* adds a block at the end (or at index at); returns its id */
 function addBlock(t, at) {
   const base = { id: uid(), type: t, lastOnly: false, restAfter: 0 };
   const d = {

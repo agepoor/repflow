@@ -19,7 +19,7 @@ let PARTS = [];
 let SHEET = null; // what the sheet shows: { kind, id, at }
 let OPENER = null; // where focus goes back to when the sheet closes
 
-/* a routine opens on its outline: More settings closed, nothing picked on the timeline */
+/* a routine opens on its outline: Routine settings closed, nothing picked on the timeline */
 function edReset() {
   edit.classList.remove('more');
   SEL = -1;
@@ -304,7 +304,7 @@ function openSheet(kind, x, opener) {
   if (opener) OPENER = opener;
   edSheet.innerHTML = sheetHtml(SHEET);
   if (wide()) {
-    // the panel: More settings makes way for it, and another step just takes its place
+    // the panel: Routine settings makes way for it, and another step just takes its place
     edit.classList.remove('more');
     if (!edSheet.open) edSheet.show();
   } else if (!edSheet.open) edSheet.showModal();
@@ -366,7 +366,7 @@ WIDE.addEventListener('change', () => {
 // Back on the phone leaves the editor: the sheet (in the top layer, over every view) goes with it
 addEventListener('popstate', closeSheet);
 
-/* changes the new screen makes to the old editor's fields, which keep the routine settings (and trigger the summary,
+/* changes the outline makes to the routine's fields (#edFields, Routine settings), which readHead reads (and trigger the summary,
    the autosave and everything else that listens to them) */
 function copyTo(id, v) {
   const el = document.getElementById(id);

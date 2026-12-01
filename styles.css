@@ -1847,7 +1847,7 @@ header {
     padding: 0;
     justify-content: center;
   }
-} /* editor actions: Back, Archive and Delete icon-only before the row gets too wide */
+} /* editor actions: Back icon-only before the row gets too wide */
 @media (max-width: 25em) {
   header .eb.tst .lbl {
     display: none;
@@ -1857,8 +1857,8 @@ header {
     padding: 0;
     justify-content: center;
   }
-} /* small phones: Test icon-only too, so the sound control fits */
-/* editor actions: one style (outlined, icon + label, same height); Start only differs in colour */
+} /* small phones: Test icon-only too */
+/* editor actions: one style (outlined, icon + label, same height); Done is filled in the text colour */
 header .eb {
   min-height: var(--size-target);
   padding: 0 var(--space-4);
@@ -2789,7 +2789,7 @@ dialog.sheet > p {
   gap: var(--space-3);
 }
 /* wide screens (issue 156): two columns. The name and the timeline across the top, the outline on the left, and on the
-   right a panel with what's open (a step's sheet, opened in place rather than over the page, or More settings), or a
+   right a panel with what's open (a step's sheet, opened in place rather than over the page, or Routine settings), or a
    hint when nothing is. The panel stays in view and scrolls on its own. In em, so larger text keeps the phone layout */
 .e2hint {
   display: none;
