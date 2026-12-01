@@ -37,7 +37,6 @@
   --heat-log: rgba(242, 239, 227, 0.28);
   --step-prep: #9d9a90;
   --step-rest: #46a171;
-  --step-rest-text: #9fd4b3;
   --routine-orange: #ff4b16;
   --routine-red: #ff4d5e;
   --routine-blue: #4d94ff;
@@ -132,7 +131,6 @@
     --heat-log: rgba(20, 20, 20, 0.24);
     --step-prep: #67665f;
     --step-rest: #15803d;
-    --step-rest-text: #14532d;
     --routine-orange: #c4390b;
     --routine-red: #dc2626;
     --routine-blue: #2563eb;
@@ -197,7 +195,6 @@
   --heat-log: rgba(20, 20, 20, 0.24);
   --step-prep: #67665f;
   --step-rest: #15803d;
-  --step-rest-text: #14532d;
   --routine-orange: #c4390b;
   --routine-red: #dc2626;
   --routine-blue: #2563eb;
