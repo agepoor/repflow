@@ -170,7 +170,7 @@ describe('streaks', () => {
 describe('weekDays: this week, day by day', () => {
   // Thursday 19 November 2026: the week runs Monday 16 to Sunday 22
   const today = '2026-11-19',
-    w = (rid, d, h = 9) => ({ rid, ts: new Date(2026, 10, d, h).getTime() }),
+    w = (rid, d, h = 9, m = 10) => ({ rid, ts: new Date(2026, m, d, h).getTime(), name: 'Old ' + rid, color: 'red' }),
     mobility = { id: 'mob', days: [1, 2, 3, 4, 5], when: 'am' },
     boxing = { id: 'box', days: [2, 4], when: 'pm' },
     stretch = { id: 'str', days: [4] },
@@ -212,7 +212,7 @@ describe('weekDays: this week, day by day', () => {
       { ...mobility, skip: [today] },
       { ...boxing, add: ['2026-11-20'] },
     ];
-    const days = weekDays(r, [w('str', 19), w('box', 18)], today);
+    const days = weekDays(r, [w('box', 18)], today);
     const thu = day(days, today);
     expect(thu.items.map((x) => [x.rid, x.state])).toEqual([
       ['box', 'open'],
@@ -220,9 +220,27 @@ describe('weekDays: this week, day by day', () => {
     ]);
     expect(dayLine(thu)).toBe('0 of 1 · 1 skipped');
     expect(day(days, '2026-11-20').items.find((x) => x.rid === 'box')).toMatchObject({ added: true, state: 'open' });
-    // an extra: done on a day it isn't planned; a routine not in the list (archived, deleted) is left out
+    // an extra: done on a day it isn't planned
     expect(day(days, '2026-11-18').items.find((x) => x.rid === 'box')).toMatchObject({ added: true, state: 'done' });
-    expect(thu.items.some((x) => x.rid === 'str')).toBe(false);
+  });
+
+  it('a workout of a routine that is gone (archived, deleted) shows as done, with its name and colour, last', () => {
+    const thu = day(weekDays([mobility], [w('gone', 19, 7), w('gone', 19, 8)], today), today);
+    expect(thu.items.map((x) => [x.rid, x.state])).toEqual([
+      ['mob', 'open'],
+      ['gone', 'done'],
+    ]);
+    expect(thu.items[1]).toMatchObject({ name: 'Old gone', color: 'red', count: 2 });
+    expect(dayLine(thu)).toBe('1 of 2');
+  });
+
+  it('an earlier week shows only what was done: nothing planned, missed or skipped', () => {
+    // the week of 9 November: mobility is on its days, done on Monday 9 only
+    const days = weekDays([{ ...mobility, skip: ['2026-11-10'] }], [w('mob', 9)], today, '2026-11-09');
+    expect(days[0]).toMatchObject({ key: '2026-11-09', when: 'past', doneOnly: true, done: 1, total: 1 });
+    expect(dayLine(days[0])).toBe('1 done');
+    expect(days.slice(1).every((x) => !x.items.length && dayLine(x) === 'Rest day')).toBe(true);
+    expect(weekDays([], [], today).every((x) => !x.doneOnly)).toBe(true);
   });
 
   it('a skipped routine done anyway counts as done', () => {

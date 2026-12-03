@@ -30,7 +30,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 - **Guides you by voice:** it counts, times and calls out each step, so you never have to look.
 - **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like.
 - **Plans your day:** routines show up on the days and times of day you choose. The one to do next sits on top as _Up next_, with how many of today's routines are done, when you last did it and how often this week; _Not now_ moves on to the next one.
-- **Keeps track:** workouts are logged, with streaks, a history and a week that shows what is done and what is still to do.
+- **Keeps track:** workouts are logged, with streaks, a history, and a week that shows what is done and what is still to do (and what you did in earlier weeks).
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
 - **Fits your settings:** light or dark like your phone, or set it in _Settings → Mode_; text follows the text size set in your browser, and flashes and pops stay off when your device is set to reduce motion.
 - **Edits at a glance:** the editor shows a routine as numbered steps under a timeline drawn to scale, in the routine's colour: tap a part of the timeline to find it, tap a step to change it, and add one with a tap. A card on top sums up when it's planned, its sound and logging, and your notes; _Edit_ opens them. On a tablet, a computer or a phone turned sideways, what you open shows beside the steps.
