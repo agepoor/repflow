@@ -364,23 +364,25 @@
         <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
       </section>
 
-      <!-- SETTINGS -->
+      <!-- SETTINGS: sections with the slash heading (Focus, #192), each a stack spaced by one rule (design/README.md) -->
       <section id="set" class="view">
-        <header>
-          <button class="ghost" data-on="click:show" data-args='["lib"]'>← Back</button>
+        <header class="sethead">
+          <button class="ghost ib" data-on="click:show" data-args='["lib"]'><i data-ic="back"></i>Back</button>
           <h2>Settings</h2>
-          <span></span>
         </header>
-        <div class="card">
-          <h2>This device</h2>
-          <p class="muted">For the whole app, on this device.</p>
-          <div class="settings" id="devForm"></div>
-        </div>
-        <div class="card">
-          <h2>Sound &amp; voice for routines</h2>
-          <p class="muted">Each routine uses these unless it has its own (editor → Sound &amp; voice → Own).</p>
-          <div class="settings" id="setForm"></div>
+        <section class="sset">
+          <h3 class="sech">Appearance</h3>
+          <div id="modeForm"></div>
+        </section>
+        <section class="sset">
+          <h3 class="sech">Run</h3>
+          <div class="srows" id="devForm"></div>
           <div class="sgrp">
+            <h4 class="ssub">Sound &amp; voice for routines</h4>
+            <p class="muted">
+              Each routine uses these unless it has its own (Routine settings → Sound and voice → Own).
+            </p>
+            <div class="settings" id="setForm"></div>
             <div class="row">
               <button class="ib" data-on="click:testAudio"><i data-ic="vol"></i>Test sound & voice</button
               ><button class="ib ghost" data-on="click:resetAudio"><i data-ic="refresh"></i>Reset to defaults</button>
@@ -392,56 +394,53 @@
               style="font-size: var(--fs-xs); line-height: 1.5; word-break: break-word"
             ></div>
             <p class="muted fs-sm">
-              Reset restores the settings above to their defaults. This device and routines with their own sound &amp;
-              voice stay as they are.
+              Reset restores these settings to their defaults. Volume, vibrate, keep screen on and routines with their
+              own sound &amp; voice stay as they are.
             </p>
           </div>
-        </div>
-        <div class="card">
-          <h2>Parts of the day</h2>
-          <p class="muted">
-            Groups Today by Morning, Midday, Evening and Anytime, marks the current part “now”, labels one routine Up
-            next and offers it as Next after a workout. Set a routine's part in the editor (Part of day). Synced across
-            your devices.
-          </p>
-          <div class="settings" id="partForm"></div>
-          <p class="muted fs-sm" id="partSum"></p>
-        </div>
-        <div class="card" id="syncCard"></div>
-        <div class="card">
-          <h2>Backup</h2>
-          <p class="muted">Save your routines to a file, or load them from one.</p>
-          <div class="row">
-            <button class="ib" data-on="click:exportAll">Export JSON</button>
-            <label
-              class="ib"
-              style="
-                cursor: pointer;
-                border: 1px solid var(--border);
-                background: var(--surface);
-                border-radius: var(--radius-md);
-                padding: var(--space-2) var(--space-4);
-                color: var(--text);
-                font-size: var(--fs-md);
-              "
-              >Import JSON<input type="file" accept=".json" hidden data-on="change:importAll"
-            /></label>
+        </section>
+        <section class="sset">
+          <h3 class="sech">Guidance</h3>
+          <div id="partForm"></div>
+        </section>
+        <section class="sset">
+          <h3 class="sech">Data</h3>
+          <div class="sgrp" id="syncCard"></div>
+          <div class="sgrp">
+            <h4 class="ssub">Backup</h4>
+            <p class="muted">Save your routines to a file, or load them from one.</p>
+            <div class="row">
+              <button class="ib" data-on="click:exportAll">Export JSON</button>
+              <label
+                class="ib"
+                style="
+                  cursor: pointer;
+                  border: 1px solid var(--border);
+                  background: var(--surface);
+                  border-radius: var(--radius-md);
+                  padding: var(--space-2) var(--space-4);
+                  color: var(--text);
+                  font-size: var(--fs-md);
+                "
+                >Import JSON<input type="file" accept=".json" hidden data-on="change:importAll"
+              /></label>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <h2>Reset</h2>
-          <p class="muted">
-            <b class="text">Restore presets</b> resets the 5 default routines and keeps your own.
-            <b class="text">Reset all</b> clears this device: routines, history and settings. Your account, if you're
-            signed in, keeps its data.
-          </p>
-          <div class="row">
-            <button class="" data-on="click:restorePresets">Restore presets</button>
-            <button class="danger" data-on="click:resetAll">Reset all</button>
+          <div class="sgrp">
+            <h4 class="ssub">Reset</h4>
+            <p class="muted">
+              <b class="text">Restore presets</b> resets the 5 default routines and keeps your own.
+              <b class="text">Reset all</b> clears this device: routines, history and settings. Your account, if you're
+              signed in, keeps its data.
+            </p>
+            <div class="row">
+              <button class="" data-on="click:restorePresets">Restore presets</button>
+              <button class="danger" data-on="click:resetAll">Reset all</button>
+            </div>
           </div>
-        </div>
-        <div class="card">
-          <h2>About</h2>
+        </section>
+        <section class="sset">
+          <h3 class="sech">About</h3>
           <div class="sgrp">
             <p class="muted">PunchPace is free and open source. No ads, no analytics, no tracking.</p>
             <div class="links">
@@ -451,9 +450,10 @@
             </div>
           </div>
           <div class="sgrp">
+            <h4 class="ssub">Something not working?</h4>
             <p class="muted">
-              <b class="text">Something not working?</b> Send a report. It opens with the version, your browser and
-              recent errors filled in, and you see it before it's sent. A GitHub issue is public; an email isn't.
+              Send a report. It opens with the version, your browser and recent errors filled in, and you see it before
+              it's sent. A GitHub issue is public; an email isn't.
             </p>
             <div class="row">
               <a class="btn" href="mailto:hello@punchpace.app" data-on="click:fillReport" data-args='["email"]'
@@ -483,7 +483,7 @@
             <!-- build.sh fills in the version from package.json and the commit -->
             <p class="muted fs-sm" id="appVersion">Version dev</p>
           </div>
-        </div>
+        </section>
       </section>
     </main>
 

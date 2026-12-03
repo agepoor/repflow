@@ -715,7 +715,7 @@ function refreshAcct() {
   setSync(syncState);
 }
 function syncCard() {
-  const h = `<h2>Account & sync</h2>`,
+  const h = `<h4 class="ssub">Account &amp; sync</h4>`,
     msg = authMsg ? `<p class="amsg">${esc(authMsg)}</p>` : '';
   if (CS === 'off') return h + `<p class="muted">Sign-in isn’t set up yet.</p>`;
   if (CS === 'fail')

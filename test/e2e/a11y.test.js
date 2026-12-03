@@ -241,8 +241,9 @@ test.describe('home on a 384px phone screen', () => {
   });
 });
 
-// Settings cards space their parts with one rule (#143, design/README.md): 8px under the heading, 20px (and a line)
-// before a group of its own (.sgrp), 12px between everything else. Every gap that doesn't fit, with the card it's in.
+// Settings sections space their parts with one rule (#143, #192, design/README.md): 8px under a heading (the section's
+// or a group's own), 20px (and a line) before a group of its own (.sgrp), 12px between everything else. Every gap that
+// doesn't fit, with the section it's in.
 // Every vertical gap between two stacked boxes on a screen (issue 169, design/README.md): one of the five gaps of the
 // spacing rule, a label 8px above its field, and nothing touching unless a line divides it. Lines of one text and
 // inline content flow with their text and don't count; side-by-side boxes aren't stacked.
@@ -328,15 +329,15 @@ const settingsGaps = (page) =>
     const out = [];
     const shown = (e) => e.getBoundingClientRect().height > 0;
     const label = (e) => e.tagName.toLowerCase() + (e.className ? '.' + e.className.split(' ').join('.') : '');
-    for (const box of document.querySelectorAll('#set .card, #set .card > .sgrp')) {
-      const card = box.closest('.card').querySelector('h2')?.textContent;
+    for (const box of document.querySelectorAll('#set .sset, #set .sset > .sgrp')) {
+      const sec = box.closest('.sset').querySelector('.sech')?.textContent;
       const kids = [...box.children].filter(shown);
       for (const [i, b] of kids.entries()) {
         const a = kids[i - 1];
         if (!a) continue;
-        const want = a.tagName === 'H2' ? 8 : b.classList.contains('sgrp') ? 20 : 12;
+        const want = a.matches('.sech, .ssub') ? 8 : b.classList.contains('sgrp') ? 20 : 12;
         const gap = Math.round((b.getBoundingClientRect().top - a.getBoundingClientRect().bottom) * 2) / 2;
-        if (gap !== want) out.push(`${card}: ${label(a)} → ${label(b)} ${gap}px (want ${want})`);
+        if (gap !== want) out.push(`${sec}: ${label(a)} → ${label(b)} ${gap}px (want ${want})`);
       }
     }
     return out;

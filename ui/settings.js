@@ -29,10 +29,13 @@ function setOpt(k, v) {
 } // a device setting from its checkbox
 // Mode: light, dark or as the phone is (ui/theme.js); a row of radio buttons like the editor's choices
 const modeChoice = () =>
-  `<div class="span-all"><span class="lbl2" id="modeL">Mode</span><div class="seg" role="radiogroup" aria-labelledby="modeL">${MODES.map(
+  `<span class="lbl2" id="modeL">Mode</span><div class="seg" role="radiogroup" aria-labelledby="modeL">${MODES.map(
     ([v, l]) =>
       `<button type="button" role="radio" id="mode-${v}" aria-checked="${v === modeOf()}" class="${v === modeOf() ? 'on' : ''}" ${does('click:setMode', v)}>${l}</button>`,
-  ).join('')}</div></div>`;
+  ).join('')}</div>`;
+// a row of Settings with a switch at its end: the name, a hint under it, and the checkbox the label taps
+const switchRow = (name, hint, on, act) =>
+  `<label class="chk srow"><span class="srt">${name}${hint ? `<span class="muted">${hint}</span>` : ''}</span><input type="checkbox" ${on ? 'checked' : ''} ${act}></label>`;
 function setMode(v) {
   S.mode = v;
   persist();
@@ -46,9 +49,13 @@ function setMode(v) {
 }
 function openSettings() {
   setTimeout(vdShow);
-  devForm.innerHTML = `${modeChoice()}<div class="span-all"><label>Volume</label>${volCtl('inline')}</div>
-  <div class="tg"><label class="chk"><input type="checkbox" ${S.vibrate ? 'checked' : ''} ${does('change:setOptChk', 'vibrate')}> Vibrate (Android)</label>
-  <label class="chk"><input type="checkbox" ${S.wake ? 'checked' : ''} ${does('change:setOptChk', 'wake')}> Keep screen on</label></div>`;
+  modeForm.innerHTML = modeChoice();
+  devForm.innerHTML = `<div class="srow"><span class="srt">Volume</span>${volCtl('inline')}</div>${switchRow(
+    'Vibrate',
+    'Android only',
+    S.vibrate,
+    does('change:setOptChk', 'vibrate'),
+  )}${switchRow('Keep screen on', '', S.wake, does('change:setOptChk', 'wake'))}`;
   setForm.innerHTML = sndForm(S, 'S');
   volShow();
   renderParts();
@@ -89,4 +96,4 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export { resetAll, addPresets, setOpt, setMode, openSettings, fillReport, copyReport };
+export { switchRow, resetAll, addPresets, setOpt, setMode, openSettings, fillReport, copyReport };

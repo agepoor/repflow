@@ -500,7 +500,7 @@ function renderSnd() {
   eSnd.value = o ? 'own' : '';
   eSndBox.hidden = !o;
   eSndBox.innerHTML = o
-    ? `<div class="muted span-all fs-sm">This routine uses these instead of Settings → Sound &amp; voice for routines. Volume, vibrate and keep screen on are for the whole app (Settings → This device).</div>` +
+    ? `<div class="muted span-all fs-sm">This routine uses these instead of Settings → Sound &amp; voice for routines. Volume, vibrate and keep screen on are for the whole app (Settings → Run).</div>` +
       sndForm(o, 'R')
     : '';
 }
