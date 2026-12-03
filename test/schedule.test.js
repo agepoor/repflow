@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  dayLine,
   daysTxt,
   lastDone,
   nextUp,
@@ -10,6 +11,7 @@ import {
   streakOf,
   todayCount,
   weekCount,
+  weekDays,
 } from '../core/schedule.js';
 
 afterEach(() => vi.useRealTimers());
@@ -162,5 +164,83 @@ describe('streaks', () => {
     vi.useFakeTimers({ now: at(13) });
     const oct = [29, 30, 31].map((d) => ({ ts: new Date(2026, 9, d, 9).getTime() }));
     expect(streakOf([...oct, day(1), day(19)])).toEqual({ cur: 1, best: 4, today: true });
+  });
+});
+
+describe('weekDays: this week, day by day', () => {
+  // Thursday 19 November 2026: the week runs Monday 16 to Sunday 22
+  const today = '2026-11-19',
+    w = (rid, d, h = 9) => ({ rid, ts: new Date(2026, 10, d, h).getTime() }),
+    mobility = { id: 'mob', days: [1, 2, 3, 4, 5], when: 'am' },
+    boxing = { id: 'box', days: [2, 4], when: 'pm' },
+    stretch = { id: 'str', days: [4] },
+    day = (days, key) => days.find((x) => x.key === key);
+
+  it('seven days, Monday first, each past, today or ahead', () => {
+    const days = weekDays([], [], today);
+    expect(days.map((x) => x.key)).toEqual([16, 17, 18, 19, 20, 21, 22].map((d) => `2026-11-${d}`));
+    expect(days.map((x) => x.when)).toEqual(['past', 'past', 'past', 'today', 'ahead', 'ahead', 'ahead']);
+    expect(days.every((x) => !x.items.length && dayLine(x) === 'Rest day')).toBe(true);
+  });
+
+  it('done, missed on a past day, still open today and ahead', () => {
+    const days = weekDays([mobility, boxing], [w('mob', 16), w('box', 17, 19), w('mob', 19, 7)], today);
+    expect(day(days, '2026-11-16')).toMatchObject({ done: 1, total: 1, missed: 0 });
+    expect(day(days, '2026-11-17')).toMatchObject({ done: 1, total: 2, missed: 1 });
+    expect(day(days, '2026-11-17').items.map((x) => [x.rid, x.state])).toEqual([
+      ['mob', 'missed'],
+      ['box', 'done'],
+    ]);
+    expect(dayLine(day(days, '2026-11-17'))).toBe('1 of 2 · 1 missed');
+    const thu = day(days, today);
+    expect(thu.items.map((x) => [x.rid, x.state])).toEqual([
+      ['mob', 'done'],
+      ['box', 'open'],
+    ]);
+    expect(thu.items[0].at).toBe(new Date(2026, 10, 19, 7).getTime());
+    expect(dayLine(thu)).toBe('1 of 2');
+    expect(dayLine(day(days, '2026-11-20'))).toBe('1 planned');
+  });
+
+  it('morning first, anytime last, then in the routines’ order', () => {
+    const thu = day(weekDays([stretch, boxing, mobility], [], today), today);
+    expect(thu.items.map((x) => x.rid)).toEqual(['mob', 'box', 'str']);
+  });
+
+  it('skipped at the end and not counted; added once and extras marked as added', () => {
+    const r = [
+      { ...mobility, skip: [today] },
+      { ...boxing, add: ['2026-11-20'] },
+    ];
+    const days = weekDays(r, [w('str', 19), w('box', 18)], today);
+    const thu = day(days, today);
+    expect(thu.items.map((x) => [x.rid, x.state])).toEqual([
+      ['box', 'open'],
+      ['mob', 'skipped'],
+    ]);
+    expect(dayLine(thu)).toBe('0 of 1 · 1 skipped');
+    expect(day(days, '2026-11-20').items.find((x) => x.rid === 'box')).toMatchObject({ added: true, state: 'open' });
+    // an extra: done on a day it isn't planned; a routine not in the list (archived, deleted) is left out
+    expect(day(days, '2026-11-18').items.find((x) => x.rid === 'box')).toMatchObject({ added: true, state: 'done' });
+    expect(thu.items.some((x) => x.rid === 'str')).toBe(false);
+  });
+
+  it('a skipped routine done anyway counts as done', () => {
+    const thu = day(weekDays([{ ...boxing, skip: [today] }], [w('box', 19)], today), today);
+    expect(thu.items[0].state).toBe('done');
+    expect(dayLine(thu)).toBe('1 of 1');
+  });
+
+  it('No logging is listed but never counted', () => {
+    const days = weekDays([{ ...stretch, nolog: true }], [], today);
+    expect(day(days, today).items[0].state).toBe('nolog');
+    expect(day(days, today)).toMatchObject({ done: 0, total: 0 });
+    expect(dayLine(day(days, today))).toBe('No logging');
+  });
+
+  it('two workouts of one routine on a day count once, with the count kept', () => {
+    const thu = day(weekDays([boxing], [w('box', 19, 8), w('box', 19, 18)], today), today);
+    expect(thu.items[0]).toMatchObject({ state: 'done', count: 2, at: new Date(2026, 10, 19, 18).getTime() });
+    expect(dayLine(thu)).toBe('1 of 1');
   });
 });

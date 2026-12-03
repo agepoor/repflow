@@ -103,6 +103,92 @@ function daysTxt(r) {
   }
   return out.join(' · ');
 }
+/**
+ * @typedef {object} WeekItem one routine on one day of the week view
+ * @property {string} rid the routine's id
+ * @property {'done' | 'open' | 'missed' | 'skipped' | 'nolog'} state done that day; planned and still to do (today or
+ *   ahead); planned and not done on a past day; skipped; planned but with No logging, so never marked done
+ * @property {boolean} added not on its usual days: added once, or done as an extra
+ * @property {number} count workouts logged for it that day
+ * @property {number} [at] when the last of them was logged (ms)
+ */
+/**
+ * @typedef {object} WeekDay
+ * @property {string} key the day (YYYY-MM-DD)
+ * @property {'past' | 'today' | 'ahead'} when
+ * @property {WeekItem[]} items by part of the day (morning first, anytime last), then in the routines' order;
+ *   skipped ones at the end
+ * @property {number} done how many of the routines that count are done
+ * @property {number} total the routines that count: planned or done, not skipped and not No logging
+ * @property {number} missed planned on a past day and not done
+ * @property {number} skipped
+ */
+const PART_ORDER = { am: 0, mid: 1, pm: 2 };
+/* This week (issue 190): per day, Monday first, what was planned (on its days, or added once), done, missed or skipped.
+   A workout done on a day it wasn't planned counts as an extra; routines with No logging are listed but never counted,
+   as they are never marked done. Pass the routines that aren't archived, in the user's order. */
+/**
+ * @param {Array<{id: string, days?: number[], when?: string, nolog?: boolean, skip?: string[], add?: string[]}>} routines
+ * @param {Array<{rid: string, ts: number}>} hist
+ * @param {string} today day key
+ * @returns {WeekDay[]}
+ */
+function weekDays(routines, hist, today) {
+  const start = weekStart(today),
+    out = [];
+  for (let i = 0; i < 7; i++) {
+    const key = dayAdd(start, i),
+      weekday = (i + 1) % 7,
+      when = key < today ? 'past' : key === today ? 'today' : 'ahead',
+      workouts = hist.filter((h) => dk(h.ts) === key),
+      items = [];
+    routines.forEach((r, order) => {
+      const onItsDays = rDays(r).includes(weekday),
+        done = workouts.filter((h) => h.rid === r.id),
+        skipped = onItsDays && onDay(r, 'skip', key) && !done.length,
+        planned = (onItsDays || onDay(r, 'add', key)) && !skipped;
+      if (!planned && !skipped && !done.length) return;
+      const state = done.length
+        ? 'done'
+        : skipped
+          ? 'skipped'
+          : r.nolog
+            ? 'nolog'
+            : when === 'past'
+              ? 'missed'
+              : 'open';
+      /** @type {WeekItem} */
+      const item = { rid: r.id, state, added: !onItsDays, count: done.length };
+      if (done.length) item.at = Math.max(...done.map((h) => h.ts));
+      items.push([skipped ? 1 : 0, PART_ORDER[partOf(r)] ?? 3, order, item]);
+    });
+    const list = items.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map((x) => x[3]),
+      counted = list.filter((x) => x.state !== 'skipped' && x.state !== 'nolog');
+    out.push({
+      key,
+      when,
+      items: list,
+      done: counted.filter((x) => x.state === 'done').length,
+      total: counted.length,
+      missed: counted.filter((x) => x.state === 'missed').length,
+      skipped: list.filter((x) => x.state === 'skipped').length,
+    });
+  }
+  return out;
+}
+/* a day's counts in words, for its row: "2 of 3 · 1 missed", "3 planned" ahead, "Rest day" without routines */
+/**
+ * @param {WeekDay} day
+ * @returns {string}
+ */
+function dayLine(day) {
+  const parts = [];
+  if (day.total) parts.push(day.when === 'ahead' ? `${day.total} planned` : `${day.done} of ${day.total}`);
+  if (day.missed) parts.push(`${day.missed} missed`);
+  if (day.skipped) parts.push(`${day.skipped} skipped`);
+  if (!parts.length) parts.push(day.items.length ? 'No logging' : 'Rest day');
+  return parts.join(' · ');
+}
 function streakOf(list) {
   const days = new Set(list.filter((h) => h.streak !== false).map((h) => dk(h.ts))),
     today = dk(Date.now());
@@ -141,5 +227,7 @@ export {
   DN,
   rDays,
   daysTxt,
+  weekDays,
+  dayLine,
   streakOf,
 };

@@ -8,11 +8,11 @@ PunchPace talks you through the routines you repeat every day or week, from a mo
   <img src="docs/screenshots/home.png" width="200" alt="Home screen: Up next on top, with Start, today's progress and when it was last done; below it the rest of today, grouped by morning, midday and evening">
   <img src="docs/screenshots/run.jpg" width="200" alt="Run screen during a boxing round: the combo 1-2 slip slip in large type above a countdown ring at 2:54">
   <img src="docs/screenshots/editor.png" width="200" alt="Editor: a boxing block's combo pool, each move shown in the colour of its tone">
-  <img src="docs/screenshots/week.png" width="200" alt="Week view: the routines planned for each day, with the done ones ticked">
+  <img src="docs/screenshots/week.png" width="200" alt="Week view: today open with its routines, the other days with a dot per routine, filled when done">
 </p>
 <p>
   <img src="docs/screenshots/tablet-run.jpg" width="260" alt="On a tablet: the run screen during a boxing round, the combo above a large countdown ring">
-  <img src="docs/screenshots/computer-week.png" width="540" alt="On a computer: the week view, each day's routines in a row with the done ones ticked">
+  <img src="docs/screenshots/computer-week.png" width="540" alt="On a computer: the week view, each day with a dot per routine and how many are done">
 </p>
 
 ## Try it
@@ -30,7 +30,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 - **Guides you by voice:** it counts, times and calls out each step, so you never have to look.
 - **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like.
 - **Plans your day:** routines show up on the days and times of day you choose. The one to do next sits on top as _Up next_, with how many of today's routines are done, when you last did it and how often this week; _Not now_ moves on to the next one.
-- **Keeps track:** workouts are logged, with streaks and a week overview.
+- **Keeps track:** workouts are logged, with streaks, a history and a week that shows what is done and what is still to do.
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
 - **Fits your settings:** light or dark like your phone, or set it in _Settings → Mode_; text follows the text size set in your browser, and flashes and pops stay off when your device is set to reduce motion.
 - **Edits at a glance:** the editor shows a routine as numbered steps under a timeline drawn to scale, in the routine's colour: tap a part of the timeline to find it, tap a step to change it, and add one with a tap. A card on top sums up when it's planned, its sound and logging, and your notes; _Edit_ opens them. On a tablet, a computer or a phone turned sideways, what you open shows beside the steps.

@@ -206,7 +206,8 @@ h2 {
    section spaces its parts with one rule, so no line picks its own margin (#143, design/README.md): 12px between
    parts, 8px under a heading, and a section with more than one topic puts each in a group (.sgrp, under its own .ssub
    heading), set off by 20px. test/e2e/a11y.test.js measures every gap. */
-#set > header {
+#set > header,
+.vhead {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
@@ -604,192 +605,151 @@ h2 {
 .sech .shb .sbtn:not(:last-child) {
   margin-right: 0;
 }
-/* week */
-.wsum {
-  margin: 0 0 var(--space-3);
-  font-size: var(--fs-sm);
+/* Week and History (Focus, #190): the title under Back, as in Settings (above); the week's dates and streak under the
+   title */
+.vhead p {
+  margin: 0;
 }
-.wseg {
-  display: inline-flex;
-  gap: var(--space-half);
-  padding: var(--space-1);
-  margin: -16px 0 var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-.wseg {
-  max-width: 100%;
-}
-.wseg button {
-  white-space: normal; /* a large text size wraps the label instead of pushing the screen wider */
-  border: none;
-  background: none;
-  padding: var(--space-1) var(--space-4);
-  font-size: var(--fs-sm);
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-}
-.wseg button.on {
-  background: var(--border);
-  color: var(--text);
-  font-weight: 600;
-}
-.wday.plan .wd b {
-  font-size: var(--fs-sm);
-  padding-top: var(--space-2);
-}
-.wsum > span {
+/* a routine's dot in its colour: filled when done, a ring when not. Colour is never the only signal: each day says
+   its counts in words, each routine its name and state */
+.wdot {
   display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-round);
+  border: 1.5px solid var(--c, var(--text));
 }
-.wcard {
-  padding: 0 var(--space-4);
+.wdot.on {
+  background: var(--c, var(--text));
 }
-.wday {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
+.wdot.none {
+  border-color: transparent;
+}
+/* the week: one row per day, divided by lines; open, a day lists its routines */
+.wdays {
   border-bottom: 1px solid var(--border);
 }
-.wday:last-child {
-  border-bottom: none;
+.wday + .wday {
+  border-top: 1px solid var(--border);
 }
-.wday .wd {
-  width: 2.5rem; /* 40px at the default text size; rem so the day and date keep fitting at a larger one */
+/* the day's row; with large text it wraps, the counts moving under the name */
+.wsum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--size-target);
+  padding: var(--space-2) 0;
+  list-style: none;
+}
+.wday > summary {
+  cursor: pointer;
+}
+.wday > summary::-webkit-details-marker {
+  display: none;
+}
+.wsum b {
+  flex: 0 1 6.5em; /* the dots of every day start in one column */
+  font-weight: 600;
+}
+.wday.rest .wline {
+  margin-left: auto;
+}
+.wdots {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.wline {
+  min-width: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-align: end;
+}
+.wday > summary .ic {
   flex: none;
+  margin-left: auto;
+  color: var(--text-muted);
+  transition: transform var(--duration-fast);
+}
+.wday[open] > summary .ic {
+  transform: rotate(180deg);
+}
+.witems {
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0 0 var(--space-2);
+}
+/* a routine that day: a button that looks like a row of text, so a keyboard reaches it; it opens the routine */
+.witem button {
+  display: flex;
   align-items: center;
-  line-height: 1.2;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--size-target);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-weight: 400;
+  text-align: start;
+  white-space: normal;
 }
-.wday .wd b {
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.wday .wd span {
-  font-family: var(--font-display);
-  font-size: var(--fs-xl);
-  font-weight: 700;
-  width: 1.6em; /* 32px at the default text size, growing with it */
-  height: 1.6em;
-  display: grid;
-  place-items: center;
-  border-radius: var(--radius-round);
-}
-.wday.today .wd span {
-  background: var(--accent);
-  color: var(--on-accent);
-}
-.wday.today .wd b {
-  color: var(--accent-text);
-}
-.wl {
+.wname {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-top: var(--space-1);
 }
-.wday .wt {
-  flex-basis: 100%;
+.wwhat {
+  min-width: 0;
+  color: var(--text-muted);
   font-size: var(--fs-sm);
-  padding: 1px 0 0 var(--space-half);
+  text-align: end;
 }
-.wdn {
-  color: var(--success);
-  white-space: nowrap;
-}
-.wdn .ic {
-  display: inline;
-  vertical-align: -1px;
-  margin-right: var(--space-1);
-}
-.wrest {
-  font-size: var(--fs-sm);
-  padding-top: var(--space-1);
-}
-.wchip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-pill);
-  font-size: var(--fs-sm);
-  max-width: 100%;
-  line-height: 1.3;
-}
-.wchip > .ic:first-child {
-  color: var(--c);
-  flex: none;
-}
-.wchip span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.wchip.add {
-  border-style: dashed;
-  border-color: var(--c);
-}
-.wchip.sk {
+.witem.done .wname,
+.witem.skipped .wname {
   color: var(--text-muted);
 }
-.wchip.sk span {
+.witem.skipped .wname {
   text-decoration: line-through;
 }
-/* missed or skipped: muted text and a faded mark, not half opacity, so the name stays readable (4.5:1) */
-.wday.past .wchip:not(.done):not(.nl),
-.wchip.miss {
-  color: var(--text-muted);
-}
-.wday.past .wchip:not(.done):not(.nl) > .ic,
-.wchip.miss > .ic,
-.wchip.sk > .ic {
-  opacity: 0.5;
-}
-.wchip small {
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  margin-left: -4px;
-}
-.wchip.nl > .ic:last-child {
-  color: var(--text-muted);
-  flex: none;
-}
-.wkey {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-top: var(--space-3); /* the week's legend belongs to it */
-}
-.wkey .wchip {
-  border: 1px solid var(--border);
+/* what the colours and dots mean, at the bottom */
+.wlegend {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
   background: var(--surface);
   font-size: var(--fs-sm);
-  padding: var(--space-1) var(--space-2);
-  --c: var(--text-muted);
 }
-.wkey .wchip.add {
-  border-style: dashed;
-  border-color: var(--text-muted);
+.wlegend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.wchip.done > .ic:last-child {
-  color: var(--success);
-  flex: none;
+.wlegend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
 }
-.wleg {
-  font-size: var(--fs-sm);
-  margin: var(--space-3) 0 0;
-  line-height: 1.6;
+.wlkey {
+  margin-top: var(--space-3) !important;
+  padding-top: var(--space-3) !important;
+  border-top: 1px solid var(--border);
 }
-.wleg b {
-  color: var(--text);
-  font-weight: 600;
+.wdot.key {
+  --c: var(--text);
+}
+.wempty {
+  margin: var(--space-5) 0 0;
 }
 .card.noday {
   display: flex;
@@ -1949,47 +1909,33 @@ header .eb.danger {
   font-size: var(--fs-lg);
   font-variant-numeric: tabular-nums;
 }
+/* History (Focus, #190): three big figures, the heatmap, then the workouts under a heading per day */
 .hstats {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
+  gap: var(--space-2) var(--space-6);
+  margin-bottom: var(--space-5);
 }
 .hstat {
-  flex: 1 1 0; /* equal widths; with a large text size a stat that no longer fits moves to the next line */
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-2);
-  text-align: center;
+  display: flex;
+  flex-direction: column;
 }
 .hstat b {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--fs-3xl);
-  font-weight: 700;
+  font: italic 700 var(--fs-3xl) / 1.1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
 .hstat span {
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   color: var(--text-muted);
-}
-.hstat.fire b {
-  color: var(--accent-text);
 }
 .heat {
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(7, 1fr);
-  grid-auto-columns: minmax(0, 1fr); /* the weeks share the width, so larger day labels can't push it off screen */
-  min-width: 0;
+  grid-template-rows: repeat(7, auto);
+  grid-auto-columns: minmax(0, 1fr); /* the weeks share the width */
   gap: var(--space-1);
 }
 .heat i {
-  align-self: center; /* square, in the middle of a row that a larger day label made taller */
   aspect-ratio: 1;
   border-radius: var(--radius-sm);
   background: var(--heat-0);
@@ -2013,40 +1959,18 @@ header .eb.danger {
   outline: 1.5px solid var(--text-muted);
   outline-offset: 1px;
 }
-.heatwrap {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-2);
-  align-items: stretch;
-}
-.heatdays {
-  display: grid;
-  grid-template-rows: repeat(7, 1fr);
-  gap: var(--space-1);
-  font-size: var(--fs-xs);
-  color: var(--text-muted);
-  line-height: 1;
-}
-.heatdays span {
-  display: flex;
-  align-items: center;
-}
 .legend {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--space-1);
+  margin-top: var(--space-2);
   font-size: var(--fs-xs);
   color: var(--text-muted);
-  margin-top: var(--space-2);
 }
 .legend i {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: var(--radius-sm);
-  display: inline-block;
-}
-.legend .l0 {
   background: var(--heat-0);
 }
 .legend .l1 {
@@ -2062,43 +1986,66 @@ header .eb.danger {
   background: var(--heat-log);
   margin-left: var(--space-3);
 }
+/* a day's heading: small caps, like a list's label (no brand slash: it's a date, not a section) */
 .hday {
-  font-size: var(--fs-sm);
+  margin: var(--space-6) 0 0;
+  font: 600 var(--fs-xs) / 1.3 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-muted);
-  margin: var(--space-4) 0 var(--space-2);
-  font-weight: 600;
+}
+.hlist {
+  margin-top: var(--space-1);
 }
 .hitem {
+  border-bottom: 1px solid var(--border);
+}
+.hitem > summary {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-3) var(--space-3);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  margin-bottom: var(--space-2);
+  min-height: var(--size-target);
+  padding: var(--space-2) 0;
+  cursor: pointer;
+  list-style: none;
 }
-.hitem .dot {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-round);
-  display: grid;
-  place-items: center;
+.hitem > summary::-webkit-details-marker {
+  display: none;
+}
+.htime,
+.hdur {
   flex: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
-.hitem .info {
+.hitem > summary b {
   flex: 1;
   min-width: 0;
+  font-weight: 500;
 }
-.hitem .info b {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.hdur {
+  color: var(--text);
 }
-.hitem .info span {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+/* opened: what was done, and Remove */
+.hmore {
+  margin-top: var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-2);
+}
+.hmore button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--danger-text);
+}
+.hnone {
+  margin: var(--space-6) 0 0;
+  text-align: center;
 }
 #doneView .streak {
   display: inline-flex;
@@ -2108,14 +2055,6 @@ header .eb.danger {
   font-weight: 700;
   font-size: var(--fs-md);
   margin-top: -8px;
-}
-@media (max-width: 30em) {
-  .hstat b {
-    font-size: var(--fs-2xl);
-  }
-  .hstats {
-    gap: var(--space-2);
-  }
 }
 #run .lw {
   display: flex;
