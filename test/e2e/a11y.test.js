@@ -242,7 +242,7 @@ test.describe('home on a 384px phone screen', () => {
 });
 
 // Settings sections space their parts with one rule (#143, #192, design/README.md): 8px under a heading (the section's
-// or a group's own), 20px (and a line) before a group of its own (.sgrp), 12px between everything else. Every gap that
+// or a group's own), 20px before a group of its own (.sgrp), 12px between everything else. Every gap that
 // doesn't fit, with the section it's in.
 // Every vertical gap between two stacked boxes on a screen (issue 169, design/README.md): one of the five gaps of the
 // spacing rule, a label 8px above its field, and nothing touching unless a line divides it. Lines of one text and

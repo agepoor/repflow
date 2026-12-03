@@ -202,17 +202,25 @@ h2 {
   padding: var(--space-4);
   margin-bottom: var(--space-3);
 }
-/* Settings (Focus, #192): sections with the slash heading, 24px apart, no cards. Each section spaces its parts with one
-   rule, so no line picks its own margin (#143, design/README.md): 12px between parts, 8px under a heading, and a
-   section with more than one topic puts each in a group (.sgrp, under its own .ssub heading), set off by a line and
-   20px. test/e2e/a11y.test.js measures every gap. */
+/* Settings (Focus, #192): sections with the slash heading, each after the first starting with a line, no cards. Each
+   section spaces its parts with one rule, so no line picks its own margin (#143, design/README.md): 12px between
+   parts, 8px under a heading, and a section with more than one topic puts each in a group (.sgrp, under its own .ssub
+   heading), set off by 20px. test/e2e/a11y.test.js measures every gap. */
 #set > header {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--space-2);
 }
+/* a section starts with a line across, 24px above and below it, so sections read apart; the groups inside a section
+   have only space between them (20px), so a group never looks like a section of its own */
 #set .sset + .sset {
   margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+/* the section's name in the text colour: the slash stays grey, the name is what you scan for */
+#set .sset > .sech {
+  color: var(--text);
 }
 #set .sset,
 .sgrp {
@@ -230,8 +238,6 @@ h2 {
 }
 #set .sset > :not(.sech) + .sgrp {
   margin-top: calc(var(--space-5) - var(--space-3));
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
 }
 /* Guidance: the switch row, then the hours it uses, 12px apart as fields of one group */
 #partForm {
@@ -259,6 +265,10 @@ h2 {
   padding-block: var(--space-1);
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-md);
+}
+/* lines divide the rows; the list itself ends without one (no second line where a group or section follows) */
+.srow:last-child {
+  border-bottom: 0;
 }
 .srt {
   display: flex;
