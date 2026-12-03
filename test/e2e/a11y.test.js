@@ -529,3 +529,64 @@ test('reduce motion: nothing flashes or pops', async ({ page }) => {
   });
   expect(grow).toBe('0s');
 });
+
+// Week and History with something in them (#190): the screens tour above sees them empty. Days and workouts open and
+// close by keyboard, tap areas and contrast pass, and the gaps follow the spacing rule.
+test('week and history with workouts: open by keyboard, tap areas, contrast and gaps', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('rf2_routines') !== null) return;
+    const now = Date.now(),
+      r = (id, name, color, when) => ({
+        id,
+        name,
+        color,
+        when,
+        days: [0, 1, 2, 3, 4, 5, 6],
+        rounds: 1,
+        blocks: [{ id: id + '-b', type: 'timed', name: 'Work', work: 30 }],
+      });
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([r('wk-a', 'Morning mobility', 'blue', 'am'), r('wk-b', 'Wind down', 'pink', 'pm')]),
+    );
+    const day = 864e5,
+      hist = [0, 1, 2, 3].map((ago, i) => ({
+        id: 'wk-h' + i,
+        rid: 'wk-a',
+        name: 'Morning mobility',
+        color: 'blue',
+        ts: now - ago * day - 6e4,
+        dur: 390,
+        rounds: 1,
+        reps: 0,
+        calls: 0,
+      }));
+    localStorage.setItem('rf2_hist', JSON.stringify(hist));
+  });
+  await page.goto('./');
+  await page.getByRole('button', { name: 'This week' }).click();
+  const today = page.locator('#week details.wday.today');
+  await expect(today).toHaveAttribute('open', '');
+  await expect(today.locator('summary')).toContainText('Today');
+  await expect(today.locator('.witem')).toHaveCount(2);
+  // the day's counts in words, not only in the dots' colours
+  await expect(today.locator('.wline')).toHaveText('1 of 2');
+  await tabTo(page, '#week details.wday.today > summary');
+  await page.keyboard.press('Enter');
+  await expect(today).not.toHaveAttribute('open', '');
+  await page.keyboard.press('Space');
+  await expect(today).toHaveAttribute('open', '');
+  await check(page, '#week');
+  expect.soft(await spacingProblems(page, '#week'), 'gaps in #week').toEqual([]);
+  await page.locator('#week').getByTitle('Back').click();
+
+  await page.getByRole('button', { name: 'History' }).click();
+  await expect(page.locator('#hist .hstat').first()).toContainText('day streak');
+  const workout = page.locator('#hist details.hitem').first();
+  await tabTo(page, '#hist details.hitem > summary');
+  await page.keyboard.press('Enter');
+  await expect(workout).toHaveAttribute('open', '');
+  await expect(workout.getByRole('button', { name: 'Remove' })).toBeVisible();
+  await check(page, '#hist');
+  expect.soft(await spacingProblems(page, '#hist'), 'gaps in #hist').toEqual([]);
+});

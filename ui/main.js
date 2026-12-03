@@ -109,7 +109,7 @@ import {
   skipToday,
   toggleArch,
 } from './views.js';
-import { openWeek, wkMode } from './week.js';
+import { openWeek, wkDay } from './week.js';
 import {
   SHEET_ACTS,
   closeSheet,
@@ -188,13 +188,14 @@ plainActs({
   toggleMute,
   togglePause,
   vMeasure,
-  wkMode,
 });
 const val = (el) => el.value,
   num = (el) => +el.value,
   num0 = (el) => +el.value || 0;
 acts({
   durIn: (el) => durIn(el),
+  // a day in the week view opened or closed: kept that way when the week is drawn again
+  wkDay: (el, e, key) => wkDay(el, key),
   durInB: (el, e, id, k) => durIn(el, (s) => setB(id, k, s)),
   durOut: (el) => durOut(el),
   importAll: (el) => importAll(el),

@@ -3,7 +3,7 @@ import { does } from './actions.js';
 import { isNewer, mig, norm, uid } from '../core/routine.js';
 import { streakOf } from '../core/schedule.js';
 import { dayAdd, dk, kd, mmss, weekStart } from '../core/time.js';
-import { COLORS, esc, nsTag, plural, svgi, tint, toast } from './html.js';
+import { COLORS, esc, nsTag, plural, svgi, toast } from './html.js';
 // The shared data keeps its short names for now (H: history, HDEL: removed workouts, R: routines, S: settings):
 // they are renamed in storage.js and every module that uses them at once, in a later step of #71.
 import { H, HDEL, R, S, persist, saveH, setH, setS } from './storage.js';
@@ -45,32 +45,33 @@ function delHist(id) {
   updHistBtn();
 }
 
-/* history: streaks and counts, the last weeks as a heatmap, and the workouts, newest first */
+/* History (Focus, issue 190): three figures (streak, sessions, total time), the last weeks as a heatmap, and the workouts
+   under a heading per day, newest first. A workout opens to show its details and Remove. */
 function renderHist() {
   const today = dk(Date.now());
   histBody.innerHTML =
-    histStats(today) +
+    histStats() +
     heatmap(today) +
     (H.length
-      ? ''
-      : '<p class="muted" style="text-align:center;margin-top:var(--space-6)">' +
-        'No workouts yet. Finish a routine and it shows up here.</p>') +
-    workoutList(today);
+      ? workoutList(today)
+      : '<p class="muted hnone">No workouts yet. Finish a routine and it shows up here.</p>');
 }
-function histStats(today) {
-  const streak = streaks(),
-    thisWeek = H.filter((h) => dk(h.ts) >= weekStart(today)).length,
-    stat = (value, label, classes = '') => `<div class="hstat${classes}"><b>${value}</b><span>${label}</span></div>`;
+// all the time logged, as "9h 40" or "40 min"
+function totalTime(sec) {
+  const min = Math.round(sec / 60);
+  return min < 60 ? `${min} min` : `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, '0')}`;
+}
+function histStats() {
+  const stat = (value, label) => `<div class="hstat"><b>${value}</b><span>${label}</span></div>`;
   return (
     '<div class="hstats">' +
-    stat(svgi('flame', 20) + streak.cur, 'day streak', ' fire') +
-    stat(streak.best, 'best streak') +
-    stat(thisWeek, 'this week') +
-    stat(H.length, 'workouts') +
+    stat(streaks().cur, 'day streak') +
+    stat(H.length, H.length === 1 ? 'session' : 'sessions') +
+    stat(totalTime(H.reduce((sum, h) => sum + (h.dur || 0), 0)), 'total') +
     '</div>'
   );
 }
-const HEAT_WEEKS = 17;
+const HEAT_WEEKS = 15; // fits a phone's width with squares large enough to see
 // a square per day, darker with more workouts; days with only Log only workouts (not counted for streaks) apart
 function heatmap(today) {
   const perDay = {},
@@ -82,25 +83,20 @@ function heatmap(today) {
   });
   const start = dayAdd(weekStart(today), -(HEAT_WEEKS - 1) * 7);
   let cells = '',
+    days = 0,
     logOnlyDays = 0;
   for (let i = 0; i < HEAT_WEEKS * 7; i++) {
     const key = dayAdd(start, i),
       count = perDay[key] || 0,
       logOnly = count > 0 && !countsForStreak[key];
+    if (count) days++;
     if (logOnly) logOnlyDays++;
     cells += heatCell(key, today, count, logOnly);
   }
-  const minutes = Math.round(H.reduce((sum, h) => sum + (h.dur || 0), 0) / 60),
-    weekdays = ['M', '', 'W', '', 'F', '', 'S'].map((d) => `<span>${d}</span>`).join(''),
-    levels = '<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i>';
+  const levels = '<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i>';
   return (
-    '<div class="card">' +
-    '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--space-3)">' +
-    `<b>Last ${HEAT_WEEKS} weeks</b><span class="muted fs-sm">${minutes} min total</span>` +
-    '</div>' +
-    `<div class="heatwrap"><div class="heatdays">${weekdays}</div><div class="heat">${cells}</div></div>` +
-    `<div class="legend">Less ${levels} More${logOnlyDays ? '<i class="lo"></i> Log only' : ''}</div>` +
-    '</div>'
+    `<div class="heat" role="img" aria-label="Last ${HEAT_WEEKS} weeks: workouts on ${plural(days, 'day')}">${cells}</div>` +
+    `<div class="legend" aria-hidden="true">Less ${levels} More${logOnlyDays ? '<i class="lo"></i> Log only' : ''}</div>`
   );
 }
 function heatCell(key, today, count, logOnly) {
@@ -116,7 +112,9 @@ function workoutList(today) {
         ? 'Today'
         : key === yesterday
           ? 'Yesterday'
-          : kd(key).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'short' });
+          : key > dayAdd(today, -7)
+            ? kd(key).toLocaleDateString('en', { weekday: 'long' })
+            : kd(key).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'short' });
   let html = '',
     lastDay = '';
   [...H]
@@ -125,32 +123,29 @@ function workoutList(today) {
     .forEach((h) => {
       const key = dk(h.ts);
       if (key !== lastDay) {
+        html += (lastDay ? '</div>' : '') + `<h3 class="hday">${dayName(key)}</h3><div class="hlist">`;
         lastDay = key;
-        html += `<div class="hday">${dayName(key)}</div>`;
       }
       html += workoutRow(h);
     });
-  return html;
+  return html + '</div>';
 }
+// a workout: time, its routine's dot and name, how long; opened, what was done and Remove
 function workoutRow(h) {
-  const color = COLORS[h.color] || COLORS.blue,
-    bits = [
-      new Date(h.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      mmss(h.dur),
-      plural(h.rounds, 'round'),
-    ];
+  const bits = [plural(h.rounds, 'round')];
   if (h.reps) bits.push(`${h.reps} reps`);
   if (h.calls) bits.push(`${h.calls} combos`);
   if (h.streak === false) bits.push(nsTag('log only', 'Logged, not counted for streak', 12));
   return (
-    '<div class="hitem">' +
-    `<div class="dot" style="background:${tint(color, 15)};color:${color}">${svgi(h.icon || 'activity', 18)}</div>` +
-    `<div class="info"><b>${esc(h.name)}</b><span>${bits.join(' · ')}</span></div>` +
-    `<button class="ghost icon" ${does('click:delHist', h.id)} title="Remove"` +
-    ' style="padding:var(--space-2);color:var(--text-muted)">' +
-    svgi('trash', 16) +
-    '</button>' +
-    '</div>'
+    '<details class="hitem">' +
+    '<summary>' +
+    `<span class="htime">${new Date(h.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>` +
+    `<i class="wdot on" style="--c:${COLORS[h.color] || COLORS.blue}"></i>` +
+    `<b>${esc(h.name)}</b><span class="hdur">${mmss(h.dur)}</span>` +
+    '</summary>' +
+    `<div class="hmore"><span class="muted">${bits.join(' · ')}</span>` +
+    `<button class="ghost" ${does('click:delHist', h.id)}>${svgi('trash', 16)}Remove</button></div>` +
+    '</details>'
   );
 }
 
