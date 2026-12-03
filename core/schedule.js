@@ -111,11 +111,14 @@ function daysTxt(r) {
  * @property {boolean} added not on its usual days: added once, or done as an extra
  * @property {number} count workouts logged for it that day
  * @property {number} [at] when the last of them was logged (ms)
+ * @property {string} [name] for a routine that is gone (archived or deleted): its name and colour from the workout
+ * @property {string} [color]
  */
 /**
  * @typedef {object} WeekDay
  * @property {string} key the day (YYYY-MM-DD)
  * @property {'past' | 'today' | 'ahead'} when
+ * @property {boolean} doneOnly a day of an earlier week: only what was done, nothing planned or missed
  * @property {WeekItem[]} items by part of the day (morning first, anytime last), then in the routines' order;
  *   skipped ones at the end
  * @property {number} done how many of the routines that count are done
@@ -124,29 +127,35 @@ function daysTxt(r) {
  * @property {number} skipped
  */
 const PART_ORDER = { am: 0, mid: 1, pm: 2 };
-/* This week (issue 190): per day, Monday first, what was planned (on its days, or added once), done, missed or skipped.
-   A workout done on a day it wasn't planned counts as an extra; routines with No logging are listed but never counted,
-   as they are never marked done. Pass the routines that aren't archived, in the user's order. */
+/* The week view (issue 190): per day, Monday first, what was planned (on its days, or added once), done, missed or
+   skipped. A workout done on a day it wasn't planned counts as an extra; routines with No logging are listed but never
+   counted, as they are never marked done; a workout of a routine that is gone (archived, deleted) still shows as done.
+   Pass the routines that aren't archived, in the user's order.
+   An earlier week (start before this week's Monday) shows only what was done: routines don't say since when they exist,
+   and skips are kept 14 days (setDay), so missed and skipped can't be told apart from "didn't exist yet" there. */
 /**
  * @param {Array<{id: string, days?: number[], when?: string, nolog?: boolean, skip?: string[], add?: string[]}>} routines
- * @param {Array<{rid: string, ts: number}>} hist
+ * @param {Array<{rid: string, ts: number, name?: string, color?: string}>} hist
  * @param {string} today day key
+ * @param {string} [start] the week's Monday (day key); this week when left out
  * @returns {WeekDay[]}
  */
-function weekDays(routines, hist, today) {
-  const start = weekStart(today),
+function weekDays(routines, hist, today, start = weekStart(today)) {
+  const doneOnly = start < weekStart(today),
     out = [];
   for (let i = 0; i < 7; i++) {
     const key = dayAdd(start, i),
       weekday = (i + 1) % 7,
       when = key < today ? 'past' : key === today ? 'today' : 'ahead',
       workouts = hist.filter((h) => dk(h.ts) === key),
-      items = [];
+      items = [],
+      known = new Set();
     routines.forEach((r, order) => {
+      known.add(r.id);
       const onItsDays = rDays(r).includes(weekday),
         done = workouts.filter((h) => h.rid === r.id),
-        skipped = onItsDays && onDay(r, 'skip', key) && !done.length,
-        planned = (onItsDays || onDay(r, 'add', key)) && !skipped;
+        skipped = !doneOnly && onItsDays && onDay(r, 'skip', key) && !done.length,
+        planned = !doneOnly && (onItsDays || onDay(r, 'add', key)) && !skipped;
       if (!planned && !skipped && !done.length) return;
       const state = done.length
         ? 'done'
@@ -162,11 +171,26 @@ function weekDays(routines, hist, today) {
       if (done.length) item.at = Math.max(...done.map((h) => h.ts));
       items.push([skipped ? 1 : 0, PART_ORDER[partOf(r)] ?? 3, order, item]);
     });
+    // workouts of routines that are gone: after the others, in the order they were done
+    workouts
+      .filter((h) => !known.has(h.rid))
+      .sort((x, y) => x.ts - y.ts)
+      .forEach((h) => {
+        const same = items.find((x) => x[3].rid === h.rid);
+        if (same) {
+          same[3].count++;
+          same[3].at = h.ts;
+          return;
+        }
+        const item = { rid: h.rid, state: 'done', added: true, count: 1, at: h.ts, name: h.name, color: h.color };
+        items.push([0, 4, items.length, /** @type {WeekItem} */ (item)]);
+      });
     const list = items.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]).map((x) => x[3]),
       counted = list.filter((x) => x.state !== 'skipped' && x.state !== 'nolog');
     out.push({
       key,
       when,
+      doneOnly,
       items: list,
       done: counted.filter((x) => x.state === 'done').length,
       total: counted.length,
@@ -176,12 +200,14 @@ function weekDays(routines, hist, today) {
   }
   return out;
 }
-/* a day's counts in words, for its row: "2 of 3 · 1 missed", "3 planned" ahead, "Rest day" without routines */
+/* a day's counts in words, for its row: "2 of 3 · 1 missed", "3 planned" ahead, "2 done" in an earlier week, "Rest
+   day" without routines */
 /**
  * @param {WeekDay} day
  * @returns {string}
  */
 function dayLine(day) {
+  if (day.doneOnly) return day.items.length ? `${day.done} done` : 'Rest day';
   const parts = [];
   if (day.total) parts.push(day.when === 'ahead' ? `${day.total} planned` : `${day.done} of ${day.total}`);
   if (day.missed) parts.push(`${day.missed} missed`);

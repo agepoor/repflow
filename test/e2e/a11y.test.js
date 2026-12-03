@@ -550,7 +550,7 @@ test('week and history with workouts: open by keyboard, tap areas, contrast and 
       JSON.stringify([r('wk-a', 'Morning mobility', 'blue', 'am'), r('wk-b', 'Wind down', 'pink', 'pm')]),
     );
     const day = 864e5,
-      hist = [0, 1, 2, 3].map((ago, i) => ({
+      hist = [0, 1, 2, 3, 10].map((ago, i) => ({
         id: 'wk-h' + i,
         rid: 'wk-a',
         name: 'Morning mobility',
@@ -578,6 +578,15 @@ test('week and history with workouts: open by keyboard, tap areas, contrast and 
   await expect(today).toHaveAttribute('open', '');
   await check(page, '#week');
   expect.soft(await spacingProblems(page, '#week'), 'gaps in #week').toEqual([]);
+  // a step back shows last week, only what was done; forward again, and no further than this week
+  await page.getByRole('button', { name: 'Earlier week' }).click();
+  await expect(page.locator('#weekTitle')).toHaveText('Last week');
+  await expect(page.locator('#week .wline').filter({ hasText: /planned|missed/ })).toHaveCount(0);
+  await expect(page.locator('#week .wline').filter({ hasText: '1 done' })).toHaveCount(1);
+  await check(page, '#week');
+  await page.getByRole('button', { name: 'Later week' }).click();
+  await expect(page.locator('#weekTitle')).toHaveText('This week');
+  await expect(page.getByRole('button', { name: 'Later week' })).toBeDisabled();
   await page.locator('#week').getByTitle('Back').click();
 
   await page.getByRole('button', { name: 'History' }).click();

@@ -633,15 +633,42 @@ h2 {
 .wday + .wday {
   border-top: 1px solid var(--border);
 }
-/* the day's row; with large text it wraps, the counts moving under the name */
+/* the day's row: on a phone the day and its counts on top, the dots under the day; from 40em one line. With large text
+   the counts wrap under the day */
 .wsum {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'name line ic' 'dots dots dots';
   align-items: center;
   gap: var(--space-1) var(--space-3);
   min-height: var(--size-target);
   padding: var(--space-2) 0;
   list-style: none;
+}
+.wsum b {
+  grid-area: name;
+}
+.wsum .wdots {
+  grid-area: dots;
+}
+.wsum .wline {
+  grid-area: line;
+}
+.wsum .ic {
+  grid-area: ic;
+}
+.wday.rest .wsum {
+  grid-template-areas: 'name line';
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+@media (min-width: 40em) {
+  .wsum {
+    grid-template-columns: 10em minmax(0, 1fr) auto auto;
+    grid-template-areas: 'name dots line ic';
+  }
+  .wday.rest .wsum {
+    grid-template-columns: 10em minmax(0, 1fr);
+  }
 }
 .wday > summary {
   cursor: pointer;
@@ -650,14 +677,45 @@ h2 {
   display: none;
 }
 .wsum b {
-  flex: 0 1 6.5em; /* the dots of every day start in one column */
   font-weight: 600;
 }
-.wday.rest .wline {
-  margin-left: auto;
+.wdate {
+  font-weight: 400;
+  color: var(--text-muted);
 }
+.wday.today .wsum b {
+  color: var(--accent-text);
+}
+/* the days still ahead are greyed: planned, not yet due */
+.wday.ahead .wsum b {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+/* the week shown, with a step back and forward on either side of its dates */
+.wnav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: calc(-1 * var(--space-3)); /* the arrow lines up with the title, its tap area sticking out to the left */
+}
+.wstep {
+  width: var(--size-target);
+  height: var(--size-target);
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.wstep.prev .ic {
+  transform: rotate(180deg);
+}
+.wstep:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .wdots {
-  flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -670,8 +728,6 @@ h2 {
   text-align: end;
 }
 .wday > summary .ic {
-  flex: none;
-  margin-left: auto;
   color: var(--text-muted);
   transition: transform var(--duration-fast);
 }
@@ -687,7 +743,7 @@ h2 {
   padding: 0 0 var(--space-2);
 }
 /* a routine that day: a button that looks like a row of text, so a keyboard reaches it; it opens the routine */
-.witem button {
+.wrow {
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -730,7 +786,7 @@ h2 {
 .wlegend ul {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  gap: var(--space-2) var(--space-4);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -739,6 +795,11 @@ h2 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
+}
+/* the routines one per line, in columns where there is room, so each name is easy to find */
+.wlegend .wlnames {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
 }
 .wlkey {
   margin-top: var(--space-3) !important;

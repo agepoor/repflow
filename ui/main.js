@@ -109,7 +109,7 @@ import {
   skipToday,
   toggleArch,
 } from './views.js';
-import { openWeek, wkDay } from './week.js';
+import { openWeek, wkDay, wkWeek } from './week.js';
 import {
   SHEET_ACTS,
   closeSheet,
@@ -188,6 +188,7 @@ plainActs({
   toggleMute,
   togglePause,
   vMeasure,
+  wkWeek,
 });
 const val = (el) => el.value,
   num = (el) => +el.value,
