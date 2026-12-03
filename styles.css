@@ -218,9 +218,13 @@ h2 {
   padding-top: var(--space-6);
   border-top: 1px solid var(--border);
 }
-/* the section's name in the text colour: the slash stays grey, the name is what you scan for */
+/* the section's name in the text colour and its slash in the accent, so each section's start stands out. Home keeps
+   the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots */
 #set .sset > .sech {
   color: var(--text);
+}
+#set .sset > .sech::before {
+  background: var(--accent);
 }
 #set .sset,
 .sgrp {
