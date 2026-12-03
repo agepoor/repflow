@@ -9,7 +9,9 @@ export default defineConfig({
   testDir: 'test/e2e',
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['github'], ['list']] : 'list',
-  use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: 'retain-on-failure' },
+  // --mute-audio silences the beeps; the voice goes through the system's speech engine, so the app speaks at volume 0 itself
+  // when a test drives it (QUIET in ui/sound.js)
+  use: { baseURL: `http://127.0.0.1:${PORT}/`, trace: 'retain-on-failure', launchOptions: { args: ['--mute-audio'] } },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
   webServer: {
     command: `node scripts/serve.js --build --port ${PORT}`,
