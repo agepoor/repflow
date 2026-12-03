@@ -25,7 +25,7 @@ import { openHist, updHistBtn } from './history.js';
 import { openWeek, renderWeek } from './week.js';
 import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
 import { MINI, X, liveCard, liveIn, minRun, miniTx, stopRun } from './runner.js';
-import { openSettings } from './settings.js';
+import { openSettings, switchRow } from './settings.js';
 import { buzz } from './sound.js';
 import { H, META, R, persist, saveRaw, setR, store } from './storage.js';
 import { banner, scheduleSync } from './sync.js';
@@ -173,8 +173,9 @@ function renderParts() {
   const t = partT(),
     on = partsOn(),
     d = on ? '' : ' disabled';
-  el.innerHTML = `<div class="tg"><label class="chk"><input type="checkbox" ${on ? 'checked' : ''} ${does('change:setGuideChk')}> Guide me through the day</label></div>
-  <div${on ? '' : ' class="dim"'}><label for="pMid">Midday starts</label><input id="pMid" type="time" value="${hhmm(t.mid)}" ${does('change:setPart')}${d}></div><div${on ? '' : ' class="dim"'}><label for="pEve">Evening starts</label><input id="pEve" type="time" value="${hhmm(t.eve)}" ${does('change:setPart')}${d}></div>`;
+  // one switch with the parts' hours under it (partSum), then the hours themselves, for while it's on
+  el.innerHTML = `<div class="srows">${switchRow('Parts of the day and Up next', '<span id="partSum"></span>', on, does('change:setGuideChk'))}</div>
+  <div class="settings"><div${on ? '' : ' class="dim"'}><label for="pMid">Midday starts</label><input id="pMid" type="time" value="${hhmm(t.mid)}" ${does('change:setPart')}${d}></div><div${on ? '' : ' class="dim"'}><label for="pEve">Evening starts</label><input id="pEve" type="time" value="${hhmm(t.eve)}" ${does('change:setPart')}${d}></div></div>`;
   partSum();
 }
 function setGuide(on) {

@@ -202,26 +202,90 @@ h2 {
   padding: var(--space-4);
   margin-bottom: var(--space-3);
 }
-/* Settings cards space their parts with one rule, so no line picks its own margin (#143, design/README.md): 12px
-   between parts, 8px under the heading, and a card with more than one topic puts each in a group (.sgrp), set off by
-   a line and 20px. test/e2e/a11y.test.js measures every gap. */
-#set .card,
+/* Settings (Focus, #192): sections with the slash heading, each after the first starting with a line, no cards. Each
+   section spaces its parts with one rule, so no line picks its own margin (#143, design/README.md): 12px between
+   parts, 8px under a heading, and a section with more than one topic puts each in a group (.sgrp, under its own .ssub
+   heading), set off by 20px. test/e2e/a11y.test.js measures every gap. */
+#set > header {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+/* a section starts with a line across, 24px above and below it, so sections read apart; the groups inside a section
+   have only space between them (20px), so a group never looks like a section of its own */
+#set .sset + .sset {
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--border);
+}
+/* the section's name in the text colour and its slash in the accent, so each section's start stands out. Home keeps
+   the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots */
+#set .sset > .sech {
+  color: var(--text);
+}
+#set .sset > .sech::before {
+  background: var(--accent);
+}
+#set .sset,
 .sgrp {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
-#set .card > *,
+#set .sset > *,
 .sgrp > * {
   margin: 0;
 }
-#set .card > h2 + * {
+#set .sset > .sech + *,
+.sgrp > .ssub + * {
   margin-top: calc(var(--space-2) - var(--space-3));
 }
-#set .card > :not(h2) + .sgrp {
+#set .sset > :not(.sech) + .sgrp {
   margin-top: calc(var(--space-5) - var(--space-3));
-  padding-top: var(--space-5);
-  border-top: 1px solid var(--border);
+}
+/* Guidance: the switch row, then the hours it uses, 12px apart as fields of one group */
+#partForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* a group's own heading: the topic in the body font, under the section's slash heading */
+.ssub {
+  font: 600 var(--fs-md) / 1.3 var(--font-body);
+  color: var(--text);
+}
+/* rows of a section, divided by lines as a list (Volume, Vibrate, Keep screen on): the name, a hint under it, and the
+   control at the end */
+.srows {
+  display: flex;
+  flex-direction: column;
+}
+.srow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  padding-block: var(--space-1);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--fs-md);
+}
+/* lines divide the rows; the list itself ends without one (no second line where a group or section follows) */
+.srow:last-child {
+  border-bottom: 0;
+}
+.srt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.srt > .muted {
+  font-size: var(--fs-sm);
+}
+.srow .volrow {
+  flex: 1;
+  max-width: 20rem;
 }
 .rcard {
   display: flex;
