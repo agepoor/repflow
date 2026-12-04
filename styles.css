@@ -307,15 +307,6 @@ h2 {
   box-shadow: 0 8px 24px var(--shadow);
   background: var(--surface-raised);
 }
-.handle {
-  color: var(--text-muted);
-  touch-action: none;
-  cursor: grab;
-  padding: var(--space-3) var(--space-1);
-  margin: -12px 0 -12px -8px;
-  display: flex;
-  opacity: 0.6;
-}
 /* Home (Focus, #188): routines are plain rows with a line between them, known by a dot in their colour (--c on the
    row); the paused workout's live card keeps its card */
 .rcard:where(:not(.live)) {
@@ -328,12 +319,14 @@ h2 {
 }
 /* Home's rows: no lines, 8px apart (items in a list), each as tall as its tap targets; sections stand apart by space
    and their titles (issue 204) */
-#list .grp {
+#list .grp,
+#rlist .grp {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
 }
-#list .grp > .rcard:where(:not(.live)) {
+#list .grp > .rcard:where(:not(.live)),
+#rlist .grp > .rcard {
   min-height: var(--size-target);
 }
 .rcard .dot {
@@ -393,6 +386,7 @@ h2 {
 }
 .nxhero .nxhead {
   display: flex;
+  row-gap: var(--space-1);
   align-items: center;
   gap: var(--space-3); /* as in the rows, so "Up next" starts where the routine names below it do */
   margin: 0 0 var(--space-1); /* 12px to the name with the block's gap: the title needs more air than a row does */
@@ -491,6 +485,13 @@ h2 {
 .nxbody .go:hover {
   background: var(--accent-hover);
 }
+/* larger text on a phone (under 20em wide): today's progress goes under Up next instead of off the screen; at the
+   usual size its bars get shorter instead */
+@media (max-width: 19.99em) {
+  .nxhero .nxhead {
+    flex-wrap: wrap;
+  }
+}
 /* how this routine is going, after a hairline; Not now at the end, quiet, where the play buttons end */
 .nxstats {
   display: flex;
@@ -562,48 +563,6 @@ h2 {
 .grp + .sech,
 .noday + .sech {
   margin-top: var(--space-6);
-}
-/* Order button: opens the order view (all routines in their real order, drag to reorder, Done to go back) */
-.sech.shead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 24px;
-}
-.sech .sht {
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.sech .sbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-half) var(--space-2);
-  margin-right: -8px;
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-transform: none;
-  letter-spacing: 0;
-  border-radius: var(--radius-md);
-  opacity: 0.8;
-}
-.sech .sbtn:hover {
-  opacity: 1;
-}
-.sech .sbtn.on {
-  color: var(--accent-text);
-  opacity: 1;
-}
-.sech .shb {
-  display: flex;
-  gap: var(--space-1);
-  flex: none;
-}
-.sech .shb .sbtn:not(:last-child) {
-  margin-right: 0;
 }
 /* Week and History (Focus, #190): the title under Back, as in Settings (above); the week's dates and streak under the
    title */
@@ -835,15 +794,11 @@ h2 {
 .rcard .skip:hover {
   opacity: 1;
 }
-.rcard.mini.tod {
-  border-color: var(--c);
-  box-shadow: inset 3px 0 0 var(--c);
-} /* drag state: today's routines keep a colour mark */
-#list.sorting {
+#rlist.sorting {
   touch-action: none;
   user-select: none;
 }
-#list {
+#rlist {
   position: relative;
 }
 .dslot {
@@ -883,17 +838,27 @@ h2 {
     outline-offset: 6px;
   }
 }
+/* Undo on a skipped row: in the text colour, as wide as × and play together so the details line up with the other
+   rows'; a done row keeps × 's place empty (.nogo) for the same reason */
+.rcard .nogo {
+  width: 28px; /* × below: 32px with -4px margin */
+  flex: none;
+}
 .rcard .undo {
-  padding: var(--space-1) var(--space-2);
-  font-size: var(--fs-xs);
+  min-width: calc(28px + var(--space-3) + var(--size-target));
+  min-height: var(--size-target);
+  padding: 0 var(--space-3);
+  text-align: right;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--text);
   flex: none;
   white-space: nowrap;
 }
-/* skipped today: the name struck through and muted, like Skipped in This week; the dot stays as it is, as it says which
-   routine, never its state (design/README.md) */
+/* skipped today (#207): it keeps its place, the name muted and Skipped where the details were; the dot stays as it is,
+   as it says which routine, never its state (design/README.md) */
 .rcard.skipped b {
   color: var(--text-muted);
-  text-decoration: line-through;
 }
 /* done today: the name turns muted (not faded with opacity, which would drop below 4.5:1), a check beside it */
 .rcard.done b {
@@ -929,39 +894,104 @@ h2 {
   align-self: center;
   color: var(--success);
 }
-.rcard.mini {
-  gap: var(--space-3);
-}
-.rcard.mini .handle {
-  padding: var(--space-2) var(--space-1);
-  margin: -8px 0 -8px -8px;
-}
-.rcard:is(.mini, .today:not(.nxhero), .done) .info {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   column-gap: var(--space-2);
   line-height: 1.35;
-} /* name, then the details; on a narrow row the details move under the name */
-.rcard:is(.mini, .today:not(.nxhero), .done) .info b,
-.rcard:is(.mini, .today:not(.nxhero), .done) .info .muted {
+} /* one line (#207): the name, then its details at the end of the row */
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info b,
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info .muted {
   min-width: 0;
-  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rcard:is(.mini, .today:not(.nxhero), .done) .info b {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info b {
+  flex: 0 1 auto;
+  min-width: 3em;
   font-weight: 600;
 }
-.rcard:is(.mini, .today:not(.nxhero), .done) .info .muted {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info .muted {
+  flex: none;
+  max-width: 55%; /* a long name gives way before short details do */
+  margin-left: auto;
+  padding-left: var(--space-2);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+/* play again on a done row, and the Routines page's today toggle: just the icon, where play is on the other rows */
+.rcard .go.again,
+.rcard .tg {
+  color: var(--text-muted);
+}
+.rcard .tg {
+  width: var(--size-target);
+  height: var(--size-target);
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  background: none;
+}
+.rcard .tg.on {
+  color: var(--text);
+}
+.rcard .tg.ok {
+  color: var(--success);
+}
+/* All routines, at the end of Home: a quiet link to the Routines page, 20px under the list (8px under the note, which
+   keeps a card's 12px under it) */
+.card.noday + .allr {
+  margin-top: var(--space-2);
+}
+.allr {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-5);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 500;
+}
+.allr:hover {
+  background: none;
+  color: var(--accent-text);
+}
+/* the Routines page (#207): Back and New on one line, the title under them; the count and the sort above the list */
+.rtop {
+  display: flex;
+  justify-content: space-between;
+  align-self: stretch;
+}
+.rtools {
+  display: flex;
+  flex-wrap: wrap; /* larger text: the sort goes under the count */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: var(--space-3) calc(-1 * var(--space-3)) var(--space-1) 0;
   font-size: var(--fs-sm);
 }
-/* other routines (not planned today) read quieter than today's, so the two lists don't blur into one: the name in
-   regular weight and muted; the dot stays filled (it says which routine, never its state) */
-#list .grp.others .rcard .info b {
-  font-weight: 500;
+.rsort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
   color: var(--text-muted);
+}
+.rsort select {
+  width: auto;
+  max-width: 100%;
+  min-height: var(--size-target);
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
 }
 .days {
   display: flex;

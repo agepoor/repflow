@@ -402,7 +402,7 @@ function endRun() {
   if (X && X.steps && mine()) pushRun('stop');
   closeRun();
   if (!stay) show('lib');
-  else if (document.getElementById('lib').classList.contains('on')) renderList();
+  else if (document.querySelector('#lib.on, #routines.on')) renderList();
   banner();
   refocus();
 }

@@ -2,6 +2,13 @@
    editors; leaving the editor, Start and importing it change nothing about it, so this device never writes it back. */
 import { test, expect } from '@playwright/test';
 
+// opens a routine in the editor from the Routines page, where every routine is (#207)
+async function openRoutine(page, name) {
+  if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
+    await page.getByRole('button', { name: 'All routines' }).click();
+  await page.locator('#rlist button.info', { hasText: name }).click();
+}
+
 // as a later app might store it: a higher cv, a block type and fields this version doesn't know
 const LATER = {
   id: 'later1',
@@ -22,7 +29,7 @@ const stored = (page) =>
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
   await page.evaluate((r) => localStorage.setItem('rf2_routines', JSON.stringify([r])), LATER);
   await page.reload();
 });
@@ -30,7 +37,7 @@ test.beforeEach(async ({ page }) => {
 test('opens read-only with how to update, and leaving writes nothing', async ({ page }) => {
   // loading the app didn't repair it either
   expect(await stored(page)).toEqual([LATER]);
-  await page.locator('#list button.info', { hasText: 'From a later app' }).click();
+  await openRoutine(page, 'From a later app');
   const ro = page.locator('#edRO');
   await expect(ro).toBeVisible();
   await expect(ro).toContainText('newer version of PunchPace');
@@ -39,14 +46,14 @@ test('opens read-only with how to update, and leaving writes nothing', async ({ 
   await expect(page.locator('#edNew')).not.toBeVisible();
   await expect(page.locator('#edit').getByRole('button', { name: 'Start', exact: true })).not.toBeVisible();
   await page.locator('#edit').getByTitle('Back').click();
-  await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
   expect(await stored(page)).toEqual([LATER]);
 });
 
-test("Start says to update the app and doesn't start it", async ({ page }) => {
-  await page.getByRole('button', { name: 'Start From a later app' }).click();
+test('putting it on today says to update the app and changes nothing', async ({ page }) => {
+  await page.getByRole('button', { name: 'All routines' }).click();
+  await page.getByRole('button', { name: 'Today: From a later app' }).click();
   await expect(page.locator('#toast')).toContainText('newer version of PunchPace');
-  await expect(page.locator('#run')).not.toHaveClass(/\bon\b/);
   expect(await stored(page)).toEqual([LATER]);
 });
 

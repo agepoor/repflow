@@ -7,6 +7,13 @@
 import { createRequire } from 'node:module';
 import { test, expect } from '@playwright/test';
 
+// New routine is on the Routines page (#207): opened from Home's All routines, unless it is open already
+async function newRoutine(page) {
+  if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
+    await page.getByRole('button', { name: 'All routines' }).click();
+  await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+}
+
 const AXE = createRequire(import.meta.url).resolve('axe-core');
 const TARGET = 44;
 
@@ -62,7 +69,7 @@ const check = async (page, scope) => {
 // with one block of each kind (explainers open) and the run screen
 async function everyScreen(page, check) {
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
   await check(page, '#lib');
 
   await page.getByRole('button', { name: 'This week' }).click();
@@ -78,7 +85,11 @@ async function everyScreen(page, check) {
   await check(page, '#set');
   await page.locator('#set').getByRole('button', { name: 'Back' }).click();
 
-  await page.getByRole('button', { name: 'New routine' }).click();
+  // the Routines page (#207), its archived routines open
+  await page.getByRole('button', { name: 'All routines' }).click();
+  await check(page, '#routines');
+
+  await newRoutine(page);
   await page.locator('#e2Name').fill('Tap test');
   for (const kind of ['Reps', 'Timed', 'Sequence', 'Boxing', 'Rest']) await addStep(page, kind);
   // the editor (#152): the outline under its timeline, a step's sheet, adding a step
@@ -186,7 +197,7 @@ test.describe('run screen on a short screen (a browser tab) with text at 200%', 
     const cdp = await context.newCDPSession(page);
     await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
     await page.goto('./');
-    await page.getByRole('button', { name: 'New routine' }).click();
+    await newRoutine(page);
     await page.locator('#e2Name').fill('Morning boxing and mobility');
     await addStep(page, 'Boxing');
     await startFromHome(page, 'Morning boxing and mobility');
@@ -218,7 +229,7 @@ const underButtons = (page) =>
       if (getComputedStyle(node).textOverflow === 'ellipsis') return node.getBoundingClientRect().right;
       return Math.max(-Infinity, ...[...node.childNodes].map(right));
     };
-    for (const card of document.querySelectorAll('#lib .rcard:not(.mini)')) {
+    for (const card of document.querySelectorAll('#lib .rcard, #routines .rcard')) {
       const info = card.querySelector('.info'),
         next = card.querySelector('.info ~ button');
       if (!info || !next || !next.getBoundingClientRect().width) continue;
@@ -233,7 +244,7 @@ test.describe('home on a 384px phone screen', () => {
 
   test("a routine's name and details wrap instead of running under its buttons", async ({ page }) => {
     await page.goto('./');
-    await expect(page.locator('#list .rcard').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
     // planned for every day, so it shows as a row in Today (the first one planned is Up next): a long name, and details
     // with count 1.5 s and log only (the report in #144); another one archived
     await page.evaluate(() => {
@@ -248,6 +259,9 @@ test.describe('home on a 384px phone screen', () => {
     await page.reload();
     await expect(page.locator('#list .nxhero')).toHaveCount(1);
     await expect(page.locator('#list .rcard.today')).toHaveCount(1);
+    expect(await underButtons(page)).toEqual([]);
+    // the Routines page, its archived routines open
+    await page.getByRole('button', { name: 'All routines' }).click();
     await page.getByRole('button', { name: /^Archived/ }).click();
     await expect(page.locator('#arch .rcard')).toBeVisible();
     expect(await underButtons(page)).toEqual([]);
@@ -389,7 +403,8 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
     );
   });
   await page.reload();
-  await page.locator('#list button.info', { hasText: 'Spacing' }).click();
+  await page.getByRole('button', { name: 'All routines' }).click();
+  await page.locator('#rlist button.info', { hasText: 'Spacing' }).click();
   const gaps = await page.evaluate(() => {
     const q = (s) => document.querySelector(s).getBoundingClientRect();
     const tiles = [...document.querySelectorAll('#e2List .olcard .olrow:not(.olr)')].map((e) =>
@@ -424,7 +439,8 @@ test.describe('the editor on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
   test('tap areas, WCAG A/AA and the spacing rule, with the panel open', async ({ page }) => {
     await page.goto('./');
-    await page.locator('#list button.info').first().click();
+    await page.getByRole('button', { name: 'All routines' }).click();
+    await page.locator('#rlist button.info').first().click();
     await page.locator('#e2List .olcard .olrow').first().click();
     await expect(page.locator('#edSheet')).toBeVisible();
     await check(page, '#edit');
@@ -448,9 +464,11 @@ async function addStep(page, chip) {
   await page.getByRole('group', { name: 'Add a step' }).getByRole('button', { name: chip, exact: true }).click();
   await page.locator('#edSheet .shhead .shclose').click();
 }
-// leaves the editor with Done and starts the routine from Home
+// leaves the editor with Done (a new routine: to the Routines page), puts the routine on today and starts it from Home
 async function startFromHome(page, name) {
   await page.locator('#edit').getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('button', { name: 'Today: ' + name }).click();
+  await page.locator('#routines').getByRole('button', { name: 'Back' }).click();
   await page
     .getByRole('button', { name: 'Start ' + name })
     .first()
@@ -470,10 +488,14 @@ async function tabTo(page, sel, text = '') {
   throw new Error(`Tab never reached ${sel} ${text}`);
 }
 
-test('keyboard only: make a routine, start it and stop it; focus follows each screen', async ({ page }) => {
+test('keyboard only: make a routine, put it on today, move it, start it and stop it; focus follows each screen', async ({
+  page,
+}) => {
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
-  await tabTo(page, '[data-on="click:newRoutine"]');
+  await tabTo(page, '#lib [data-on="click:openRoutines"]');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#routines h2')).toBeFocused();
+  await tabTo(page, '#routines [data-on="click:newRoutine"]');
   await page.keyboard.press('Enter');
   // a view that opens moves focus to its heading, where a screen reader starts reading
   await expect(page.locator('#eTitle')).toBeFocused();
@@ -485,6 +507,24 @@ test('keyboard only: make a routine, start it and stop it; focus follows each sc
   await page.keyboard.press('Escape');
   await expect(page.locator('#e2List')).toContainText('Work');
   await tabTo(page, '#edit [data-on="click:closeEditor"]', 'Done');
+  await page.keyboard.press('Enter');
+  // a new routine is shown on the Routines page (#207), focus back on New; the today toggle puts it on today
+  await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+  await expect(page.locator('#routines [data-on="click:newRoutine"]')).toBeFocused();
+  const tog = page.getByRole('button', { name: 'Today: Keyboard test' });
+  await tabTo(page, '#rlist .tg[aria-label="Today: Keyboard test"]');
+  await page.keyboard.press('Enter');
+  await expect(tog).toHaveAttribute('aria-pressed', 'true');
+  await expect(tog).toBeFocused();
+  // Alt+↑ on its name moves it a place up in Your order, focus stays on it
+  const names = () => page.locator('#rlist .rcard b').allTextContents();
+  const before = await names();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Alt+ArrowUp');
+  const i = before.indexOf('Keyboard test');
+  expect((await names())[i - 1]).toBe('Keyboard test');
+  await expect(page.locator('#rlist button.info', { hasText: 'Keyboard test' })).toBeFocused();
+  await tabTo(page, '#routines button', 'Back');
   await page.keyboard.press('Enter');
   await tabTo(page, '#lib button.go');
   await page.keyboard.press('Enter');
@@ -508,7 +548,7 @@ test('the run screen tells a screen reader each new step when the voice coach is
   const voice = page.locator('#setForm').getByRole('checkbox', { name: 'Voice coach' });
   if (await voice.isChecked()) await voice.uncheck();
   await page.locator('#set').getByRole('button', { name: 'Back' }).click();
-  await page.getByRole('button', { name: 'New routine' }).click();
+  await newRoutine(page);
   await page.locator('#e2Name').fill('Announce test');
   await addStep(page, 'Timed');
   await startFromHome(page, 'Announce test');
@@ -523,12 +563,12 @@ test('the run screen tells a screen reader each new step when the voice coach is
 test('reduce motion: nothing flashes or pops', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
   // the classes the app adds: a new step on the run screen, a routine that moved, and the done screen's badge
   const animations = await page.evaluate(() => {
     const badge = Object.assign(document.createElement('div'), { className: 'badge' });
     document.getElementById('doneView').append(badge);
-    const card = document.querySelector('#list .rcard');
+    const card = document.querySelector('#rlist .rcard');
     document.getElementById('big').classList.add('flash');
     card.classList.add('flash');
     return [document.getElementById('big'), card, badge].map((e) => getComputedStyle(e).animationName);
