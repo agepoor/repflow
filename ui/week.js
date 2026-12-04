@@ -67,8 +67,9 @@ const dot = (r, done) => `<i class="wdot${done ? ' on' : ''}" style="--c:${COLOR
 function dayRow(day, byId) {
   const d = kd(day.key),
     isOpen = opened[day.key] ?? day.when === 'today',
-    // today says so instead of its weekday: in Monday-to-Sunday order the place shows which day it is
-    name = `<b>${day.when === 'today' ? 'Today' : WEEKDAY[d.getDay()]} <span class="wdate">${d.getDate()}</span></b>`,
+    // the date first, in a column of its own, so the dates line up and the names start on one line whatever their
+    // length; today says so instead of its weekday: in Monday-to-Sunday order the place shows which day it is
+    name = `<b><span class="wdate">${d.getDate()}</span>${day.when === 'today' ? 'Today' : WEEKDAY[d.getDay()]}</b>`,
     // skipped and No logging ones have no dot: they aren't to do, so they would only ever be an empty ring
     dots = day.items
       .filter((x) => x.state !== 'skipped' && x.state !== 'nolog')
