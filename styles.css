@@ -620,6 +620,7 @@ h2 {
 }
 .wsum .wdots {
   grid-area: dots;
+  margin-left: calc(2ch + var(--space-3)); /* under the day's name, past the date's column (.wdate) */
 }
 .wsum .wline {
   grid-area: line;
@@ -639,6 +640,9 @@ h2 {
   .wday.rest .wsum {
     grid-template-columns: 10em minmax(0, 1fr);
   }
+  .wsum .wdots {
+    margin-left: 0; /* a column of its own */
+  }
 }
 .wday > summary {
   cursor: pointer;
@@ -649,8 +653,14 @@ h2 {
 .wsum b {
   font-weight: 600;
 }
+/* the date: two figures wide and right-aligned, so every date ends at the same place and the names start together */
 .wdate {
+  display: inline-block;
+  min-width: 2ch;
+  margin-right: var(--space-3);
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   color: var(--text-muted);
 }
 .wday.today .wsum b {
@@ -661,12 +671,24 @@ h2 {
   color: var(--text-muted);
   font-weight: 500;
 }
-/* the week shown, with a step back and forward on either side of its dates */
+/* the week shown: its dates from the content's left edge, where the title starts; ‹ and › together at the right edge.
+   Each arrow is a 20px icon in a 44px tap area (inset --space-3): the last is pulled out by that inset so its icon ends
+   on the edge, and the two touch, so from icon to icon the gap is --space-6, as in the routine rows */
 .wnav {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
-  margin-left: calc(-1 * var(--space-3)); /* the arrow lines up with the title, its tap area sticking out to the left */
+  align-self: stretch;
+  gap: var(--space-3);
+}
+.wnav > span {
+  flex: 1;
+  min-width: 0;
+}
+.wnav .wstep + .wstep {
+  margin-left: calc(-1 * var(--space-3));
+}
+.wnav .wstep:last-child {
+  margin-right: calc(-1 * var(--space-3));
 }
 .wstep {
   width: var(--size-target);
@@ -731,6 +753,11 @@ h2 {
 .wname {
   flex: 1;
   min-width: 0;
+}
+/* an open day's routines: the dot in the date's column, ending where the dates end, so the names start where the days'
+   names do (10px: the dot, .wdot) */
+.witems .wdot {
+  margin-left: calc(2ch - 10px);
 }
 .wwhat {
   min-width: 0;
