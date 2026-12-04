@@ -832,10 +832,27 @@ function remoteEnd(v) {
 function runActive(v) {
   return runLive(v, NOW());
 }
-let BAN = '';
+// the routine of a workout running or paused on another device (its row above Up next), or null
+function liveElsewhere() {
+  const v = CR;
+  if (!v || (X && X.steps && X.sid === v.sid) || !runActive(v)) return null;
+  try {
+    return (JSON.parse(v.r) || {}).id || null;
+  } catch (e) {
+    return null;
+  }
+}
+let BAN = '',
+  LID = null;
 function banner() {
   const el = document.getElementById('liveBar');
   if (!el) return;
+  // another device started, stopped or switched its workout: Home leaves a different routine out of Up next and the list
+  const lid = liveElsewhere();
+  if (lid !== LID) {
+    LID = lid;
+    if (document.querySelector('#lib.on')) renderList();
+  }
   const v = CR;
   let h = '';
   // a workout minimized here, or one running on another device: a row of its own above Up next (issue 215)
@@ -895,6 +912,7 @@ export {
   keepNewAcct,
   syncCard,
   banner,
+  liveElsewhere,
   openLive,
   ask,
   localDoc,

@@ -393,7 +393,9 @@ test('a minimized workout is a Home row of its own, on the grid', async ({ page 
   await expect(page.locator('#liveBar #mcard')).toBeVisible();
   await expect(page.locator('#run')).not.toHaveClass(/\bon\b/);
   await check(page, '#lib');
-  expect.soft(await spacingProblems(page, '#lib'), 'gaps on Home').toEqual([]);
+  // the row's own gaps (the gap to the list is measured below; Up next's grid shows its details between its name and
+  // Start, which the gap check would read in markup order)
+  expect.soft(await spacingProblems(page, '#liveBar'), 'gaps in the row').toEqual([]);
   const edges = await page.evaluate(() => {
     const R = (e) => e.getBoundingClientRect();
     const list = R(document.getElementById('list')),

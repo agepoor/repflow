@@ -29,7 +29,7 @@ import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
 import { buzz } from './sound.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
-import { banner, scheduleSync } from './sync.js';
+import { banner, liveElsewhere, scheduleSync } from './sync.js';
 let ROUTING = false;
 /* Keyboard and screen reader (issue 131): a view that opens moves focus to its heading, so a screen reader starts reading
    there. Back on Home or the Routines page, focus returns to the button that left it, found again by its action as
@@ -243,6 +243,9 @@ function renderList() {
     { wd, skip, planned, added, done } = T;
   const tod = act.filter(T.on),
     LV = MINI && X && X.steps ? X.r.id : null; // LV: the minimized workout, shown in its own row above (sync.js banner)
+  // a routine whose workout is running or paused, here (minimized) or on another device, has its own row above (issue
+  // 215): Up next suggests from the others, and the list doesn't show it a second time
+  const busy = (r) => r.id === LV || r.id === liveElsewhere();
   const go = (r) =>
     `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 20)}</button>`;
   // a routine's details, kept short (Focus): how long, and only what's special about it (tap to count, an own count
@@ -291,7 +294,15 @@ function renderList() {
    <div class="nxstats"><span>${ld ? `Last done <b>${dayWords(ld, T.tk)}</b>` : 'Not done yet'}</span>${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
   };
   const grp = (a, f) => `<div class="grp">${a.map(f).join('')}</div>`;
-  const NX = partsOn() ? upNext() : null; // the suggestion (same one the done screen offers as Next): the Up next block on top; a guide, any order is fine
+  // the suggestion (as the done screen's Next, leaving out a routine that's running): the Up next block on top; a guide,
+  // any order is fine
+  const NX = partsOn()
+    ? nextUp(
+        R.filter((r) => !busy(r)),
+        H,
+        META.parts,
+      )
+    : null;
   const head = (t) => `<div class="sech">${t}</div>`;
   /* Today's routines: with the guidance on and any of them given a part of the day, each part is a section of its own
      (Morning · until 12:00, Midday · now, Evening, Anytime), so Home has one level of headings (issue 204); otherwise
@@ -311,8 +322,8 @@ function renderList() {
           .join('');
   /* Home is today only (issue 207): Up next, then the rest of today (skipped ones keep their place), or a quiet note when
      nothing is left; the routines themselves are on the Routines page, reached by All routines at the end */
-  const hx = NX && tod.includes(NX) && !done(NX) && NX.id !== LV ? NX : null,
-    rest = act.filter((r) => r !== hx && r.id !== LV && (tod.includes(r) || (planned(r) && skip(r))));
+  const hx = NX && tod.includes(NX) && !done(NX) ? NX : null,
+    rest = act.filter((r) => r !== hx && !busy(r) && (tod.includes(r) || (planned(r) && skip(r))));
   const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some(planned) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · add one from All routines</span></span></div>`;
   const all = `<button class="allr" ${does('click:openRoutines')}>All routines${svgi('right', 16)}</button>`;
   document.getElementById('list').innerHTML = !act.length

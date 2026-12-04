@@ -987,9 +987,12 @@ h2 {
   color: var(--success);
 }
 /* All routines, at the end of Home: a quiet link to the Routines page, 20px under the list (8px under the note, which
-   keeps a card's 12px under it) */
+   keeps a card's 12px under it; 24px under Up next alone, which keeps its own 24px) */
 .card.noday + .allr {
   margin-top: var(--space-2);
+}
+.nxhero + .allr {
+  margin-top: 0;
 }
 .allr {
   display: inline-flex;
