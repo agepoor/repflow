@@ -103,10 +103,12 @@ import {
   saveDraft,
   setArchived,
   setGuide,
+  openRoutines,
   setPart,
-  setSort,
+  setRSort,
   show,
   skipToday,
+  todayTog,
   toggleArch,
 } from './views.js';
 import { openWeek, wkDay, wkWeek } from './week.js';
@@ -169,8 +171,8 @@ plainActs({
   rm,
   saveRoutine,
   setArchived,
+  openRoutines,
   setPart,
-  setSort,
   setWhen,
   show,
   signIn,
@@ -182,6 +184,7 @@ plainActs({
   tap,
   testAudio,
   testVoice,
+  todayTog,
   toggleArch,
   toggleArchiveCur,
   toggleDay,
@@ -195,6 +198,7 @@ const val = (el) => el.value,
   num0 = (el) => +el.value || 0;
 acts({
   durIn: (el) => durIn(el),
+  setRSort: (el) => setRSort(el.value),
   // a day in the week view opened or closed: kept that way when the week is drawn again
   wkDay: (el, e, key) => wkDay(el, key),
   durInB: (el, e, id, k) => durIn(el, (s) => setB(id, k, s)),
@@ -345,13 +349,13 @@ setInterval(() => {
   const p = partNow();
   if (p === PNOW) return;
   PNOW = p;
-  if (document.getElementById('lib').classList.contains('on')) renderList();
+  if (document.querySelector('#lib.on, #routines.on')) renderList();
 }, 60000); // a new part of the day: Up next moves along
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     scheduleSync(300);
     banner();
-    if (document.getElementById('lib').classList.contains('on')) renderList();
+    if (document.querySelector('#lib.on, #routines.on')) renderList();
   }
 });
 // another window of the app on this device changed what's stored: take it over (ui/sync.js fromOtherWindow)

@@ -105,7 +105,7 @@ const run = async (page, name) => {
 };
 // the editor: the routine's outline under its timeline
 const editor = async (page, name) => {
-  await page.locator(`[data-id="${rid('Shadow boxing 3 × 3')}"] .info`).click();
+  await page.locator(`#lib [data-id="${rid('Shadow boxing 3 × 3')}"] .info`).click();
   await expect(page.locator('#e2List')).toBeVisible();
   await shot(page, name);
 };

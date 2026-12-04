@@ -52,7 +52,7 @@ import {
   snapOf,
   store,
 } from './storage.js';
-import { SORT, renderList, renderParts, show } from './views.js';
+import { renderList, renderParts, show } from './views.js';
 let syncState = '',
   syncBusy = false,
   syncAgain = false,
@@ -840,9 +840,8 @@ function banner() {
   const v = CR;
   let h = '';
   if (MINI && X && X.steps) {
-    if (!SORT && !liveIn()) h = liveCard();
-  } // the Order view shows only the order
-  else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
+    if (!liveIn()) h = liveCard();
+  } else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
     let r = {};
     try {
       r = JSON.parse(v.r) || {};
