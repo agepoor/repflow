@@ -17,13 +17,13 @@ import {
   closeRun,
   finish,
   liveCard,
+  stepOf,
   liveUI,
   mine,
   miniTx,
   ppIcon,
   pushRun,
   leaveRun,
-  stopShared,
   render,
   setLAST,
   setOFF,
@@ -855,15 +855,19 @@ function banner() {
   }
   const v = CR;
   let h = '';
-  // a workout minimized here, or one running on another device: a row of its own above Up next (issue 215)
-  if (MINI && X && X.steps) h = liveCard();
+  /* a workout minimized here, or one running on another device: a section of its own above Up next (issue 215), its
+     heading saying where it is. The other device's row has one action, play: it opens the workout, and stopping it
+     happens there, on the run screen, where you see what you stop */
+  if (MINI && X && X.steps) h = `<div class="sech">In progress</div>${liveCard()}`;
   else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
     let r = {};
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
     const c = COLORS[r.color] || COLORS.blue;
-    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><b>${esc(r.name || 'Workout')}</b><span class="muted">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</span></button><button class="ghost skip" ${does('click:endLive')} title="Stop this workout" aria-label="Stop this workout">${svgi('x', 20)}</button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
+    h =
+      `<div class="sech">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</div>` +
+      `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></button><span class="nogo" aria-hidden="true"></span><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;
@@ -874,23 +878,8 @@ function banner() {
 function openLive() {
   if (CR && runActive(CR) && adopt(CR)) banner();
 }
-/* × on the banner: stop the workout on every device without opening it, also one whose device is gone (issue 114) */
-function endLive() {
-  const v = CR;
-  if (!v || !runActive(v)) return;
-  const where = runDevice(v, DEV);
-  ask({
-    title: 'Stop this workout?',
-    text: `<p>It’s ${v.p != null ? 'paused' : 'playing'} on <b>${esc(where)}</b>. Stopping it ends it on every device.</p>`,
-    buttons: [
-      { label: 'Stop everywhere', cls: 'danger', run: () => CR && CR.sid === v.sid && stopShared(CR) },
-      { label: 'Cancel', cls: 'ghost' },
-    ],
-  });
-}
 export {
   SEEN,
-  endLive,
   syncState,
   CLOUD,
   CU,

@@ -399,18 +399,13 @@ h2 {
   display: flex;
   row-gap: var(--space-1);
   align-items: center;
-  gap: var(--space-3); /* as in the rows, so "Up next" starts where the routine names below it do */
+  gap: var(--space-2);
   margin: 0 0 var(--space-1); /* 12px to the name with the block's gap: the title needs more air than a row does */
 }
+/* the brand slash, as every section heading has (issue 215: no routine dot; the big name says which routine), 8px
+   before its text like the others: the flex gap gives the 8px */
 .nxhero .sech.nxhead::before {
-  display: none; /* the routine's dot instead of the brand slash: this heading is about one routine */
-}
-.nxhead .dot {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-round);
-  background: var(--c);
-  flex: none;
+  margin-right: 0;
 }
 /* "Up next · Midday" keeps to one line; on a narrow screen the bars get shorter instead */
 .nxhead .nxwhen {

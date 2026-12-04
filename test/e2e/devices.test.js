@@ -91,8 +91,12 @@ test('a routine running on another device is left out of Up next and the list, u
   await expect(banner(phone)).toContainText('Paused on Windows PC');
   await expect(phone.locator('#list .nxname')).toHaveText('Two');
   await expect(phone.locator('#list .rcard', { hasText: 'One' })).toHaveCount(0);
-  // stopped everywhere from the phone's row: One is Up next again
-  await banner(phone).getByRole('button', { name: 'Stop this workout' }).click();
+  // the row says where it is: its heading the device, its details the step
+  await expect(banner(phone).locator('.sech')).toHaveText('Paused on Windows PC');
+  await expect(banner(phone).locator('.muted')).toContainText('Round 1/1');
+  // opened on the phone and stopped everywhere: One is Up next again
+  await banner(phone).getByRole('button', { name: 'Open' }).click();
+  await phone.getByRole('button', { name: 'Stop', exact: true }).click();
   await phone.getByRole('button', { name: 'Stop everywhere' }).click();
   await expect(banner(phone)).toBeEmpty();
   await expect(phone.locator('#list .nxname')).toHaveText('One');
@@ -125,7 +129,7 @@ test('a following device asks: stop the workout everywhere, or only close it her
   expect(shared.end).toBe('stop');
 });
 
-test('a paused workout whose device is gone can be stopped from the banner', async ({ browser, baseURL }) => {
+test('a paused workout whose device is gone can be opened and stopped', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome');
   await startAndPause(pc);
   // the PC is gone, as after Reset all gave it a new device code: no device plays the workout any more
@@ -134,8 +138,8 @@ test('a paused workout whose device is gone can be stopped from the banner', asy
 
   const phone = await device(browser, baseURL, 'Pixel 7');
   await expect(banner(phone)).toContainText('Paused on Windows PC');
-  await banner(phone).getByRole('button', { name: 'Stop this workout' }).click();
-  await expect(phone.locator('#ask')).toContainText('Stopping it ends it on every device');
+  await banner(phone).getByRole('button', { name: 'Open' }).click();
+  await phone.getByRole('button', { name: 'Stop', exact: true }).click();
   await phone.getByRole('button', { name: 'Stop everywhere' }).click();
   await expect(banner(phone)).toBeEmpty();
   expect(shared.end).toBe('stop');

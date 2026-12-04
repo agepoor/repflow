@@ -288,7 +288,7 @@ function renderList() {
       ? `${does('click:addToday', r.id, false)} aria-label="Not now: take ${esc(r.name)} off today"`
       : `${does('click:skipToday', r.id, true)} aria-label="Not now: skip ${esc(r.name)} today"`;
     return `<section class="nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}" aria-label="Up next">
-   <div class="sech nxhead"><span class="dot" aria-hidden="true"></span><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span><span class="nxday">Today <b>${tc.done} of ${tc.total}</b><span class="nxbars" aria-hidden="true">${bars}</span></span></div>
+   <div class="sech nxhead"><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span><span class="nxday">Today <b>${tc.done} of ${tc.total}</b><span class="nxbars" aria-hidden="true">${bars}</span></span></div>
    <div class="nxbody"><button type="button" class="info tap nxname" ${does('click:openEditor', r.id)}>${esc(r.name)}</button>
    <button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
    <span class="muted nxmeta">${meta(r, true)}</span></div>

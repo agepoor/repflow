@@ -145,6 +145,18 @@ function liveCard() {
      action of its own: the click reaches the row's), so a keyboard and a screen reader reach it (issue 131) */
   return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
 }
+// where a workout shared by another device is, for its row on Home (issue 215): its step and round, as the minimized
+// card says them; '' when it can't be read
+function stepOf(v) {
+  try {
+    const r = norm(mig(typeof v.r === 'string' ? JSON.parse(v.r) : v.r)),
+      st = build(r),
+      s = st[Math.max(0, Math.min(st.length - 1, v.i | 0))];
+    return s ? `${s.seq && !s.label ? s.blk : s.label} · Round ${s.round}/${r.rounds}` : '';
+  } catch (e) {
+    return '';
+  }
+}
 const shown = (el) => (el && el.offsetParent ? el.getBoundingClientRect() : null);
 function minRun(back) {
   if (!X || !X.steps || MINI) return;
@@ -405,14 +417,6 @@ function endRun() {
   else if (document.querySelector('#lib.on, #routines.on')) renderList();
   banner();
   refocus();
-}
-/* ends a workout this device isn't showing (× on the home-screen banner), as stopped by this device, so every device
-   closes it. v is the run as the account stores it: the same fields as runDoc */
-function stopShared(v) {
-  if (!v || !v.sid || !(CU && CLOUD && CR1 && !SWITCH)) return;
-  const d = { ...v, by: DEV.id, dn: DEV.name, u: Math.max(NOW(), (+v.u || 0) + 1), end: 'stop' };
-  LASTDOC = d;
-  CLOUD.setRun(d, SEEN).catch(() => {});
 }
 /* before signing out on the controller (issue 118): the account learns the workout stopped, so the other devices close it
    instead of finishing and logging it on the clock. It keeps running here: the local copy gets the same time and device
@@ -1013,6 +1017,7 @@ export {
   pushRun,
   MINI,
   liveCard,
+  stepOf,
   minRun,
   maxRun,
   miniTx,
@@ -1021,7 +1026,6 @@ export {
   restoreRun,
   closeRun,
   stopRun,
-  stopShared,
   leaveRun,
   ppIcon,
   togglePause,
