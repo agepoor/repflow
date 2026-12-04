@@ -371,6 +371,16 @@ h2 {
   border-color: transparent;
   color: var(--c);
 }
+/* A row's icon buttons (issue 207): a 44px tap area around a 20px icon, so each icon sits --space-3 inside its
+   button. The last one is pulled out by that inset, so its icon ends on the content edge; two side by side overlap by
+   it, where the row's own gap (--space-3) would otherwise sit between two tap areas: icon to icon, every gap
+   (details to ×, × to play, details to the today toggle) is then --space-6. */
+.rcard:not(.live) > :is(.go, .tg, .nogo):last-child {
+  margin-right: calc(-1 * var(--space-3));
+}
+.rcard :is(.skip, .nogo) + .go {
+  margin-left: calc(-1 * var(--space-3));
+}
 .rcard:not(.live) .go:hover {
   background: var(--tint-1);
 }
@@ -506,6 +516,7 @@ h2 {
 }
 .nxstats .nxnot {
   margin-left: auto;
+  margin-right: calc(-1 * var(--space-3)); /* its text ends on the content edge, where the rows' icons end */
   min-height: var(--size-target);
   padding: 0 var(--space-3);
   border: 0;
@@ -782,14 +793,13 @@ h2 {
   font-size: var(--fs-sm);
 }
 .rcard .skip {
-  width: 32px;
-  height: 32px;
+  width: var(--size-target);
+  height: var(--size-target);
   padding: 0;
   display: grid;
   place-items: center;
   flex: none;
   opacity: 0.55;
-  margin-right: -4px;
 }
 .rcard .skip:hover {
   opacity: 1;
@@ -838,15 +848,16 @@ h2 {
     outline-offset: 6px;
   }
 }
-/* Undo on a skipped row: in the text colour, as wide as × and play together so the details line up with the other
-   rows'; a done row keeps × 's place empty (.nogo) for the same reason */
+/* Undo on a skipped row: in the text colour, as wide as × and play together and its text ending on the content edge,
+   so the details line up with the other rows'; a done row keeps ×'s place empty (.nogo) for the same reason */
 .rcard .nogo {
-  width: 28px; /* × below: 32px with -4px margin */
+  width: var(--size-target);
   flex: none;
 }
 .rcard .undo {
-  min-width: calc(28px + var(--space-3) + var(--size-target));
+  min-width: calc(2 * var(--size-target));
   min-height: var(--size-target);
+  margin-right: calc(-1 * var(--space-3));
   padding: 0 var(--space-3);
   text-align: right;
   font-size: var(--fs-sm);
@@ -972,7 +983,7 @@ h2 {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: var(--space-3) calc(-1 * var(--space-3)) var(--space-1) 0;
+  margin: var(--space-3) 0 var(--space-1);
   font-size: var(--fs-sm);
 }
 .rsort {
@@ -983,10 +994,11 @@ h2 {
   color: var(--text-muted);
 }
 .rsort select {
+  appearance: none; /* no arrow of its own: the sort icon says what it is, and its text ends on the content edge */
   width: auto;
   max-width: 100%;
   min-height: var(--size-target);
-  padding: 0 var(--space-3) 0 var(--space-1);
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text-muted);
@@ -1703,8 +1715,8 @@ header {
   display: grid;
   place-items: center;
 }
-.rcard .go .ic {
-  margin-left: var(--space-1);
+.rcard.live .go .ic {
+  margin-left: var(--space-1); /* the big round play: the triangle looks centred a little to the right */
 }
 .cuecount span {
   display: inline-flex;
@@ -3310,4 +3322,12 @@ dialog.sheet > p {
   font-size: var(--fs-sm);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
+}
+/* a text button at the start or end of a view's header (Back, New): its icon or text sits on the content edge, its
+   padding (the rest of its tap area) sticks out past it, as the week's arrows do (.wnav) */
+.edge-start {
+  margin-left: calc(-1 * var(--space-4));
+}
+.edge-end {
+  margin-right: calc(-1 * var(--space-4));
 }

@@ -244,7 +244,7 @@ function renderList() {
   const tod = act.filter(T.on),
     LV = MINI && X && X.steps && liveIn() ? X.r.id : null; // LV: the minimized workout, shown live in its own card
   const go = (r) =>
-    `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}</button>`;
+    `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 20)}</button>`;
   // a routine's details, kept short (Focus): how long, and only what's special about it (tap to count, an own count
   // length, not logged or not counted). The Up next block also says how many rounds.
   const meta = (r, big) => {
@@ -254,8 +254,8 @@ function renderList() {
   // skip it today, or take it off today when it was only added for today
   const off = (r, label) =>
     added(r)
-      ? `<button class="ghost skip" ${does('click:addToday', r.id, false)} title="Remove from today" aria-label="Remove ${esc(r.name)} from today">${label || svgi('x', 16)}</button>`
-      : `<button class="ghost skip" ${does('click:skipToday', r.id, true)} title="Skip today" aria-label="Skip ${esc(r.name)} today">${label || svgi('x', 16)}</button>`;
+      ? `<button class="ghost skip" ${does('click:addToday', r.id, false)} title="Remove from today" aria-label="Remove ${esc(r.name)} from today">${label || svgi('x', 20)}</button>`
+      : `<button class="ghost skip" ${does('click:skipToday', r.id, true)} title="Skip today" aria-label="Skip ${esc(r.name)} today">${label || svgi('x', 20)}</button>`;
   /* today (Focus, issue 207): one line per routine, dot · name · details, then × (not now) and play. Done: muted, a small
      check after the name, and play again in place of play. Skipped: it keeps its place, muted, Skipped where the
      details were and Undo in place of the buttons. */
@@ -268,7 +268,7 @@ function renderList() {
     const ok = done(r);
     return `<div class="card rcard ${ok ? 'done' : 'today'}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 14, 2.5)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
-   ${ok ? `<span class="nogo" aria-hidden="true"></span><button class="go again" ${does('click:startRun', r.id)} aria-label="Play ${esc(r.name)} again">${svgi('again', 18)}</button>` : off(r) + go(r)}</div>`;
+   ${ok ? `<span class="nogo" aria-hidden="true"></span><button class="go again" ${does('click:startRun', r.id)} aria-label="Play ${esc(r.name)} again">${svgi('again', 20)}</button>` : off(r) + go(r)}</div>`;
   };
   /* Up next (Focus, issue 204): the suggested routine as the one big thing on Home, standing out by size and space, without
      a card; a guide, any order is fine. Its dot (in the routine's colour) sits in the list's dot column, Start and
@@ -363,14 +363,14 @@ function renderRoutines() {
   const tg = (r) => {
     const n = esc(r.name);
     if (T.done(r) && T.on(r))
-      return `<span class="tg ok" role="img" aria-label="${n}: done today" title="Done today">${svgi('check', 18, 2.5)}</span>`;
+      return `<span class="tg ok" role="img" aria-label="${n}: done today" title="Done today">${svgi('check', 20, 2.5)}</span>`;
     const on = T.on(r),
       tip = on
         ? 'On today · tap to take it off'
         : T.planned(r) && T.skip(r)
           ? 'Skipped today · tap to add it back'
           : 'Add to today';
-    return `<button class="ghost tg${on ? ' on' : ''}" ${does('click:todayTog', r.id)} aria-pressed="${on}" aria-label="Today: ${n}" title="${tip}">${svgi(on ? 'check' : 'plus', 18, on ? 2.5 : 2)}</button>`;
+    return `<button class="ghost tg${on ? ' on' : ''}" ${does('click:todayTog', r.id)} aria-pressed="${on}" aria-label="Today: ${n}" title="${tip}">${svgi(on ? 'check' : 'plus', 20, on ? 2.5 : 2)}</button>`;
   };
   const detail = (r) =>
     T.planned(r) && T.skip(r) ? 'Skipped today' : `${daysTxt(r) || 'Not planned'} · ~${fmt(totOf(r))}`;

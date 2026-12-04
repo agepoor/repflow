@@ -139,10 +139,15 @@
       <section id="routines" class="view">
         <header class="vhead">
           <div class="rtop">
-            <button class="ghost ib" data-on="click:show" data-args='["lib"]' title="Back">
+            <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]' title="Back">
               <i data-ic="back"></i>Back
             </button>
-            <button class="ghost ib" data-on="click:newRoutine" data-args='["routines"]' aria-label="New routine">
+            <button
+              class="ghost ib edge-end"
+              data-on="click:newRoutine"
+              data-args='["routines"]'
+              aria-label="New routine"
+            >
               <i data-ic="plus"></i>New
             </button>
           </div>
@@ -167,7 +172,7 @@
       <!-- HISTORY -->
       <section id="hist" class="view">
         <header class="vhead">
-          <button class="ghost ib" data-on="click:show" data-args='["lib"]' title="Back">
+          <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]' title="Back">
             <i data-ic="back"></i>Back
           </button>
           <h2>History</h2>
@@ -178,7 +183,7 @@
       <!-- WEEK -->
       <section id="week" class="view">
         <header class="vhead">
-          <button class="ghost ib" data-on="click:show" data-args='["lib"]' title="Back">
+          <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]' title="Back">
             <i data-ic="back"></i>Back
           </button>
           <h2 id="weekTitle">This week</h2>
@@ -394,7 +399,9 @@
       <!-- SETTINGS: sections with the slash heading (Focus, #192), each a stack spaced by one rule (design/README.md) -->
       <section id="set" class="view">
         <header class="sethead">
-          <button class="ghost ib" data-on="click:show" data-args='["lib"]'><i data-ic="back"></i>Back</button>
+          <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]'>
+            <i data-ic="back"></i>Back
+          </button>
           <h2>Settings</h2>
         </header>
         <section class="sset">
