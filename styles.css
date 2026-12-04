@@ -2984,6 +2984,7 @@ dialog.sheet > p {
 }
 .shrow {
   display: flex;
+  flex-wrap: wrap; /* larger text: Hear one goes under the label */
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -2998,15 +2999,17 @@ dialog.sheet > p {
 /* a choice of two or three: buttons side by side, the chosen one outlined */
 /* a choice of two or three (Focus): one track, the chosen one lifted out of it */
 .seg {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  display: flex;
+  flex-wrap: wrap; /* larger text: a choice that doesn't fit moves to the next line, not off the sheet (#212) */
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border); /* an outline, not a fill: the muted labels keep their contrast on every surface */
 }
 .seg button {
+  flex: 1 1 0; /* equal widths while they fit on one line */
+  min-width: fit-content; /* never narrower than the label, up to the full width */
+  white-space: normal; /* a label wider than the whole row wraps */
   padding: 0 var(--space-1);
   font-size: var(--fs-sm);
   color: var(--text-muted);

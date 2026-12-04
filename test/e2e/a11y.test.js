@@ -109,16 +109,29 @@ async function everyScreen(page, check) {
 
 test('every screen: tap areas of at least 44px and no WCAG A/AA problems', ({ page }) => everyScreen(page, check));
 
-// Everything on a screen that sticks out past its right or left edge
+// Everything on a screen that sticks out past its right or left edge, a screen (a step's sheet) that scrolls sideways
+// inside itself, and a button whose label is cut off (#212)
 const sideways = (page, scope) =>
   page.evaluate((scope) => {
     const W = document.documentElement.clientWidth,
       out = [];
+    const what = (e) =>
+      `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${e.textContent.trim().slice(0, 20)}"`;
     for (const e of document.querySelectorAll(`${scope}, ${scope} *`)) {
       const r = e.getBoundingClientRect();
-      if (r.width && (r.right > W + 0.5 || r.left < -0.5))
-        out.push(`${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${e.textContent.trim().slice(0, 20)}"`);
+      if (r.width && (r.right > W + 0.5 || r.left < -0.5)) out.push(what(e));
+      // the label's own text, not scrollWidth, which also counts the larger tap area some buttons have (::after); a
+      // name that ends in … on purpose (text-overflow) isn't cut off
+      const ends = (x) => getComputedStyle(x).textOverflow === 'ellipsis';
+      if (e.matches('button') && r.width && !ends(e) && ![...e.querySelectorAll('*')].some(ends)) {
+        const t = document.createRange();
+        t.selectNodeContents(e);
+        const tr = t.getBoundingClientRect();
+        if (tr.width && (tr.left < r.left - 0.5 || tr.right > r.right + 0.5)) out.push(`${what(e)} is cut off`);
+      }
     }
+    const s = document.querySelector(scope);
+    if (s.scrollWidth > s.clientWidth + 1) out.push(`${scope} scrolls sideways (${s.scrollWidth}px)`);
     if (document.documentElement.scrollWidth > W)
       out.push(`page scrolls sideways (${document.documentElement.scrollWidth}px)`);
     return out;
