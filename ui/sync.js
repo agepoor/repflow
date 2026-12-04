@@ -2,10 +2,10 @@
 import { does } from './actions.js';
 import { runDevice, runLive, unbox } from '../core/engine.js';
 import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
-import { PRESETS, iconKey } from '../core/routine.js';
+import { PRESETS } from '../core/routine.js';
 import { WIPE_KEY, appKeys, storageChange } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
-import { COLORS, esc, svgi, tint, toast } from './html.js';
+import { COLORS, esc, svgi, toast } from './html.js';
 import {
   DEV,
   LAST,
@@ -17,7 +17,6 @@ import {
   closeRun,
   finish,
   liveCard,
-  liveIn,
   liveUI,
   mine,
   miniTx,
@@ -839,15 +838,15 @@ function banner() {
   if (!el) return;
   const v = CR;
   let h = '';
-  if (MINI && X && X.steps) {
-    if (!liveIn()) h = liveCard();
-  } else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
+  // a workout minimized here, or one running on another device: a row of its own above Up next (issue 215)
+  if (MINI && X && X.steps) h = liveCard();
+  else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
     let r = {};
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
     const c = COLORS[r.color] || COLORS.blue;
-    h = `<div class="card rcard livebar"><div class="dot" style="background:${tint(c, 13)};color:${c}">${svgi(iconKey(r), 22)}</div><div class="info"><b>${esc(r.name || 'Workout')}</b><div class="muted">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</div></div><button class="ghost skip" ${does('click:endLive')} title="Stop this workout" aria-label="Stop this workout">${svgi('x', 16)}</button><button class="primary" ${does('click:openLive')}>Open</button></div>`;
+    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><b>${esc(r.name || 'Workout')}</b><span class="muted">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</span></button><button class="ghost skip" ${does('click:endLive')} title="Stop this workout" aria-label="Stop this workout">${svgi('x', 20)}</button><button class="ghost rtxt" ${does('click:openLive')}>Open</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;

@@ -136,14 +136,14 @@ function wake() {
    round, progress, pause); tap the card to expand it again. One workout at a time. An archived one shows on top; the Order view shows only the order. */
 let MINI = false,
   MORPH = null;
-const liveIn = () => R.some((r) => r.id === X.r.id && !r.archived);
 function liveCard() {
   const r = X.r,
     c = COLORS[r.color] || COLORS.blue,
     p = X.p != null;
-  // the whole card opens the workout; its name is a button (no action of its own: the click reaches the card's), so a
-  // keyboard and a screen reader reach it (issue 131)
-  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><span class="mexp" aria-hidden="true">${svgi('up', 18)}</span><button class="go primary" id="mbPP" style="background:${c};border-color:${c}" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 22)}</button><i id="mbP"></i></div>`;
+  /* a Home row of its own above Up next (issue 215): the routine's dot, its name and where it is, then pause or play in
+     its colour, and a thin bar for how far along it is. The whole row opens the workout; its name is a button (no
+     action of its own: the click reaches the row's), so a keyboard and a screen reader reach it (issue 131) */
+  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
 }
 const shown = (el) => (el && el.offsetParent ? el.getBoundingClientRect() : null);
 function minRun(back) {
@@ -437,7 +437,7 @@ function ppIcon() {
   pp.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   const b = document.getElementById('mbPP');
   if (b) {
-    b.innerHTML = svgi(p ? 'play' : 'pause', 22);
+    b.innerHTML = svgi(p ? 'play' : 'pause', 20);
     b.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
 }
@@ -1012,7 +1012,6 @@ export {
   LAST,
   pushRun,
   MINI,
-  liveIn,
   liveCard,
   minRun,
   maxRun,

@@ -377,6 +377,36 @@ test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
     expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
   }));
 
+// A workout minimized to Home (issue 215): a row of its own above the rest of today, 24px apart, its icon on the content
+// edge like the other rows'; tap areas, WCAG and the spacing rule pass with it there
+test('a minimized workout is a Home row of its own, on the grid', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    const R = JSON.parse(localStorage.getItem('rf2_routines'));
+    R.slice(0, 2).forEach((r) => (r.days = [0, 1, 2, 3, 4, 5, 6]));
+    localStorage.setItem('rf2_routines', JSON.stringify(R));
+  });
+  await page.reload();
+  await page.locator('#list .nxhero .go').click();
+  await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+  await page.locator('#minBtn').click();
+  await expect(page.locator('#liveBar #mcard')).toBeVisible();
+  await expect(page.locator('#run')).not.toHaveClass(/\bon\b/);
+  await check(page, '#lib');
+  expect.soft(await spacingProblems(page, '#lib'), 'gaps on Home').toEqual([]);
+  const edges = await page.evaluate(() => {
+    const R = (e) => e.getBoundingClientRect();
+    const list = R(document.getElementById('list')),
+      card = document.getElementById('mcard');
+    return {
+      pause: Math.round(R(card.querySelector('#mbPP svg')).right - list.right),
+      dot: Math.round(R(card.querySelector('.dot')).left - list.left),
+      below: Math.round(R(document.getElementById('list').firstElementChild).top - R(card).bottom),
+    };
+  });
+  expect(edges).toEqual({ pause: 0, dot: 0, below: 24 });
+});
+
 // The editor from top to bottom, each gap by what the two things are to each other (issue 169): the name, the settings
 // and notes card, the timeline and its rows 24 apart (sections), Get ready and the rounds 20 (two
 // groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a step 24 below

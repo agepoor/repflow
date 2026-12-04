@@ -25,7 +25,7 @@ import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, se
 import { openHist, updHistBtn } from './history.js';
 import { openWeek, renderWeek } from './week.js';
 import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
-import { MINI, X, liveCard, liveIn, minRun, miniTx, stopRun } from './runner.js';
+import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
 import { buzz } from './sound.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
@@ -242,7 +242,7 @@ function renderList() {
     T = todayOf(),
     { wd, skip, planned, added, done } = T;
   const tod = act.filter(T.on),
-    LV = MINI && X && X.steps && liveIn() ? X.r.id : null; // LV: the minimized workout, shown live in its own card
+    LV = MINI && X && X.steps ? X.r.id : null; // LV: the minimized workout, shown in its own row above (sync.js banner)
   const go = (r) =>
     `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 20)}</button>`;
   // a routine's details, kept short (Focus): how long, and only what's special about it (tap to count, an own count
@@ -260,7 +260,6 @@ function renderList() {
      check after the name, and play again in place of play. Skipped: it keeps its place, muted, Skipped where the
      details were and Undo in place of the buttons. */
   const full = (r) => {
-    if (r.id === LV) return liveCard();
     if (skip(r))
       return `<div class="card rcard today skipped" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">Skipped</span></button>
@@ -313,7 +312,7 @@ function renderList() {
   /* Home is today only (issue 207): Up next, then the rest of today (skipped ones keep their place), or a quiet note when
      nothing is left; the routines themselves are on the Routines page, reached by All routines at the end */
   const hx = NX && tod.includes(NX) && !done(NX) && NX.id !== LV ? NX : null,
-    rest = act.filter((r) => r !== hx && (tod.includes(r) || (planned(r) && skip(r))));
+    rest = act.filter((r) => r !== hx && r.id !== LV && (tod.includes(r) || (planned(r) && skip(r))));
   const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some(planned) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · add one from All routines</span></span></div>`;
   const all = `<button class="allr" ${does('click:openRoutines')}>All routines${svgi('right', 16)}</button>`;
   document.getElementById('list').innerHTML = !act.length

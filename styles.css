@@ -307,9 +307,9 @@ h2 {
   box-shadow: 0 8px 24px var(--shadow);
   background: var(--surface-raised);
 }
-/* Home (Focus, #188): routines are plain rows with a line between them, known by a dot in their colour (--c on the
-   row); the paused workout's live card keeps its card */
-.rcard:where(:not(.live)) {
+/* Home (Focus, #188): routines are plain rows, known by a dot in their colour (--c on the row); a live workout too
+   (issue 215) */
+.rcard {
   background: none;
   border: 0;
   border-radius: 0;
@@ -325,7 +325,7 @@ h2 {
   flex-direction: column;
   gap: var(--space-2);
 }
-#list .grp > .rcard:where(:not(.live)),
+#list .grp > .rcard,
 #rlist .grp > .rcard {
   min-height: var(--size-target);
 }
@@ -363,7 +363,7 @@ h2 {
   font-size: var(--fs-xl);
 }
 /* a row's play: just the icon in the routine's colour */
-.rcard:not(.live) .go {
+.rcard .go {
   width: var(--size-target);
   height: var(--size-target);
   flex: none;
@@ -375,13 +375,14 @@ h2 {
    button. The last one is pulled out by that inset, so its icon ends on the content edge; two side by side overlap by
    it, where the row's own gap (--space-3) would otherwise sit between two tap areas: icon to icon, every gap
    (details to ×, × to play, details to the today toggle) is then --space-6. */
-.rcard:not(.live) > :is(.go, .tg, .nogo):last-child {
+.rcard > :is(.go, .tg, .nogo, .rtxt):last-child,
+.rcard #mbPP {
   margin-right: calc(-1 * var(--space-3));
 }
 .rcard :is(.skip, .nogo) + .go {
   margin-left: calc(-1 * var(--space-3));
 }
-.rcard:not(.live) .go:hover {
+.rcard .go:hover {
   background: var(--tint-1);
 }
 /* Up next (issue 204): the one big thing on Home, standing out by size and space alone, without a card. One grid for every
@@ -881,8 +882,7 @@ h2 {
   width: var(--size-target);
   flex: none;
 }
-.rcard .undo {
-  min-width: calc(2 * var(--size-target));
+.rcard :is(.undo, .rtxt) {
   min-height: var(--size-target);
   margin-right: calc(-1 * var(--space-3));
   padding: 0 var(--space-3);
@@ -892,6 +892,13 @@ h2 {
   color: var(--text);
   flex: none;
   white-space: nowrap;
+}
+.rcard .undo {
+  min-width: calc(2 * var(--size-target));
+}
+/* Open on the row of a workout running on another device: a text button where play is on the other rows */
+.rcard .skip + .rtxt {
+  margin-left: calc(-1 * var(--space-3));
 }
 /* skipped today (#207): it keeps its place, the name muted and Skipped where the details were; the dot stays as it is,
    as it says which routine, never its state (design/README.md) */
@@ -932,25 +939,25 @@ h2 {
   align-self: center;
   color: var(--success);
 }
-.rcard:is(.rrow, .today:not(.nxhero), .done) .info {
+.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info {
   display: flex;
   align-items: center;
   column-gap: var(--space-2);
   line-height: 1.35;
 } /* one line (#207): the name, then its details at the end of the row */
-.rcard:is(.rrow, .today:not(.nxhero), .done) .info b,
-.rcard:is(.rrow, .today:not(.nxhero), .done) .info .muted {
+.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info b,
+.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info .muted {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rcard:is(.rrow, .today:not(.nxhero), .done) .info b {
+.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info b {
   flex: 0 1 auto;
   min-width: 3em;
   font-weight: 600;
 }
-.rcard:is(.rrow, .today:not(.nxhero), .done) .info .muted {
+.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info .muted {
   flex: none;
   max-width: 55%; /* a long name gives way before short details do */
   margin-left: auto;
@@ -1742,9 +1749,6 @@ header {
   display: grid;
   place-items: center;
 }
-.rcard.live .go .ic {
-  margin-left: var(--space-1); /* the big round play: the triangle looks centred a little to the right */
-}
 .cuecount span {
   display: inline-flex;
   align-items: center;
@@ -2225,27 +2229,22 @@ header .eb.danger {
 #minBtn:hover {
   color: var(--text);
 }
+/* a live workout's details (where it runs, or its step and time) are what the row is for: they keep their length and
+   the name gives way first, down to a few letters */
+#liveBar .rcard .info .muted {
+  max-width: calc(100% - 4em);
+}
+/* a workout running or paused (issue 215): a Home row of its own above Up next, 24px apart (a section of its own), so
+   the two read as two things */
+#liveBar:not(:empty) {
+  margin-bottom: var(--space-6);
+}
 .rcard.live {
   position: relative;
-  overflow: hidden;
   cursor: pointer;
-  border-color: var(--c);
-  box-shadow: inset 0 0 0 1px var(--c);
-}
-.rcard.live:hover {
-  background: var(--surface-raised);
 }
 #mbTx {
   font-variant-numeric: tabular-nums;
-}
-.rcard.live .mexp {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  color: var(--text-muted);
-  margin-right: -4px;
 }
 #mbP {
   position: absolute;
@@ -2258,9 +2257,6 @@ header .eb.danger {
 #live b {
   color: var(--text);
   white-space: nowrap;
-}
-.livebar {
-  border-color: var(--accent);
 }
 .amsg {
   margin: 0 0 var(--space-3);
