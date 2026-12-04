@@ -380,7 +380,23 @@ h2 {
   margin-right: calc(-1 * var(--space-3));
 }
 .rcard :is(.skip, .nogo) + :is(.go, .tg) {
-  margin-left: calc(-1 * var(--space-3));
+  margin-left: calc(-1 * var(--space-3) - var(--ink-x) - var(--ink-play));
+}
+/* Optical correction (issue 215): the glyphs don't fill their 20px icon box alike. × leaves about 4px empty on each
+   side, play about 5px on its left, so with equal boxes the gap you see after × was 9px wider than the one before it.
+   × (and the empty place a done or skipped row keeps for it) comes 4px closer to the details, and what follows it closer
+   by both, so the gaps you see are --space-6 again; the today toggle (+ or ✓, about 3px empty) comes 3px closer.
+   Measured on the drawn shapes in test/e2e/a11y.test.js */
+.rcard {
+  --ink-x: 4px;
+  --ink-play: 5px;
+  --ink-toggle: 3px;
+}
+.rcard :is(.skip, .nogo) {
+  margin-left: calc(-1 * var(--ink-x));
+}
+.rcard.rrow .tg {
+  margin-left: calc(-1 * var(--ink-toggle));
 }
 .rcard .go:hover {
   background: var(--tint-1);
@@ -413,12 +429,15 @@ h2 {
   white-space: nowrap;
 }
 /* the day so far, Home's first line (issue 215): "Friday · 1 of 4 done", a short bar per routine, done ones filled.
-   It's about the day, so it stands apart from Up next, 24px above whatever comes next */
+   It's about the whole day, not Up next, so it's a strip of its own: a hairline under it across the content, 12px
+   below its text, then 24px to what comes next */
 .dayline {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
   margin-bottom: var(--space-6);
   font-size: var(--fs-sm);
   color: var(--text-muted);
