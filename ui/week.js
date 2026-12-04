@@ -38,19 +38,21 @@ function renderWeek() {
     byId = Object.fromEntries(active.map((r) => [r.id, r])),
     days = weekDays(active, H, today, start);
   weekTitle.textContent = shift === 0 ? 'This week' : shift === -1 ? 'Last week' : `${-shift} weeks ago`;
+  // the dates and streak from the content's left edge, ‹ and › together at its right edge
   weekSub.innerHTML =
-    `<button class="ghost wstep prev" ${does('click:wkWeek', -1)} aria-label="Earlier week"${start <= first ? ' disabled' : ''}>${svgi('right', 18)}</button>` +
     `<span>${weekLine(start, today)}</span>` +
-    `<button class="ghost wstep" ${does('click:wkWeek', 1)} aria-label="Later week"${shift === 0 ? ' disabled' : ''}>${svgi('right', 18)}</button>`;
+    `<button class="ghost wstep prev" ${does('click:wkWeek', -1)} aria-label="Earlier week"${start <= first ? ' disabled' : ''}>${svgi('right', 20)}</button>` +
+    `<button class="ghost wstep" ${does('click:wkWeek', 1)} aria-label="Later week"${shift === 0 ? ' disabled' : ''}>${svgi('right', 20)}</button>`;
   weekBody.innerHTML =
     `<div class="wdays">${days.map((d) => dayRow(d, byId)).join('')}</div>` + legend(active, days, shift === 0);
 }
 
-// "16 – 22 November", both months when the week spans two; this week adds the streak
+// "16 – 22 Nov", both months when the week spans two; this week adds the streak. Short month names, so it fits on one
+// line beside ‹ › on a phone
 function weekLine(start, today) {
   const from = kd(start),
     to = kd(dayAdd(start, 6)),
-    month = (d) => d.toLocaleDateString('en', { month: 'long' }),
+    month = (d) => d.toLocaleDateString('en', { month: 'short' }),
     range =
       from.getMonth() === to.getMonth()
         ? `${from.getDate()} – ${to.getDate()} ${month(to)}`
