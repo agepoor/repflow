@@ -375,11 +375,11 @@ h2 {
    button. The last one is pulled out by that inset, so its icon ends on the content edge; two side by side overlap by
    it, where the row's own gap (--space-3) would otherwise sit between two tap areas: icon to icon, every gap
    (details to ×, × to play, details to the today toggle) is then --space-6. */
-.rcard > :is(.go, .tg, .nogo, .rtxt):last-child,
+.rcard > :is(.go, .tg, .nogo):last-child,
 .rcard #mbPP {
   margin-right: calc(-1 * var(--space-3));
 }
-.rcard :is(.skip, .nogo) + .go {
+.rcard :is(.skip, .nogo) + :is(.go, .tg) {
   margin-left: calc(-1 * var(--space-3));
 }
 .rcard .go:hover {
@@ -876,29 +876,10 @@ h2 {
     outline-offset: 6px;
   }
 }
-/* Undo on a skipped row: in the text colour, as wide as × and play together and its text ending on the content edge,
-   so the details line up with the other rows'; a done row keeps ×'s place empty (.nogo) for the same reason */
+/* a done or skipped row keeps ×'s place empty, so its one action sits where play does and the details line up */
 .rcard .nogo {
   width: var(--size-target);
   flex: none;
-}
-.rcard :is(.undo, .rtxt) {
-  min-height: var(--size-target);
-  margin-right: calc(-1 * var(--space-3));
-  padding: 0 var(--space-3);
-  text-align: right;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text);
-  flex: none;
-  white-space: nowrap;
-}
-.rcard .undo {
-  min-width: calc(2 * var(--size-target));
-}
-/* Open on the row of a workout running on another device: a text button where play is on the other rows */
-.rcard .skip + .rtxt {
-  margin-left: calc(-1 * var(--space-3));
 }
 /* skipped today (#207): it keeps its place, the name muted and Skipped where the details were; the dot stays as it is,
    as it says which routine, never its state (design/README.md) */

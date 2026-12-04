@@ -261,12 +261,13 @@ function renderList() {
       : `<button class="ghost skip" ${does('click:skipToday', r.id, true)} title="Skip today" aria-label="Skip ${esc(r.name)} today">${label || svgi('x', 20)}</button>`;
   /* today (Focus, issue 207): one line per routine, dot · name · details, then × (not now) and play. Done: muted, a small
      check after the name, and play again in place of play. Skipped: it keeps its place, muted, Skipped where the
-     details were and Undo in place of the buttons. */
+     details were, and + in place of play puts it back on today (as + does on the Routines page). A row's actions are
+     icons, in the same two places on every row (design/README.md) */
   const full = (r) => {
     if (skip(r))
       return `<div class="card rcard today skipped" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">Skipped</span></button>
-   <button class="ghost undo" ${does('click:skipToday', r.id, false)} aria-label="Undo skip: ${esc(r.name)}">Undo</button></div>`;
+   <span class="nogo" aria-hidden="true"></span><button class="ghost tg" ${does('click:skipToday', r.id, false)} aria-label="Undo skip: ${esc(r.name)}" title="Skipped today · add it back">${svgi('plus', 20)}</button></div>`;
     const ok = done(r);
     return `<div class="card rcard ${ok ? 'done' : 'today'}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 14, 2.5)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
