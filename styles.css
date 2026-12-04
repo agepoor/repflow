@@ -412,23 +412,22 @@ h2 {
   flex: 1 0 auto;
   white-space: nowrap;
 }
-/* today so far: "Today 1 of 4" and a short bar per routine, done ones filled */
-.nxhead .nxday {
-  flex: 0 1 auto;
-  min-width: 0;
-  display: inline-flex;
+/* the day so far, Home's first line (issue 215): "Friday · 1 of 4 done", a short bar per routine, done ones filled.
+   It's about the day, so it stands apart from Up next, 24px above whatever comes next */
+.dayline {
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
-  white-space: nowrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
 }
-.nxhead .nxbars {
+.dayline .nxbars {
   flex: 0 1 auto;
   min-width: 0;
 }
-.nxday b,
+.dayline b,
 .nxstats b {
   color: var(--text);
   font-weight: 500;
@@ -915,25 +914,25 @@ h2 {
   align-self: center;
   color: var(--success);
 }
-.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info {
   display: flex;
   align-items: center;
   column-gap: var(--space-2);
   line-height: 1.35;
 } /* one line (#207): the name, then its details at the end of the row */
-.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info b,
-.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info .muted {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info b,
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info .muted {
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info b {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info b {
   flex: 0 1 auto;
   min-width: 3em;
   font-weight: 600;
 }
-.rcard:is(.rrow, .today:not(.nxhero), .done, .live, .livebar) .info .muted {
+.rcard:is(.rrow, .today:not(.nxhero), .done) .info .muted {
   flex: none;
   max-width: 55%; /* a long name gives way before short details do */
   margin-left: auto;
@@ -2208,19 +2207,54 @@ header .eb.danger {
 #minBtn:hover {
   color: var(--text);
 }
-/* a live workout's details (where it runs, or its step and time) are what the row is for: they keep their length and
-   the name gives way first, down to a few letters */
-#liveBar .rcard .info .muted {
-  max-width: calc(100% - 4em);
-}
-/* a workout running or paused (issue 215): a Home row of its own above Up next, 24px apart (a section of its own), so
-   the two read as two things */
+/* a workout running or paused, here or elsewhere (issue 215): a banner above Up next, 24px apart. Not a list but a
+   notice, so a quiet filled card: where it is on top ("Paused on Windows PC", "In progress"), the routine's name and
+   its step under it, play or pause on its inner edge (the icon's inset pulled out, as in the rows) */
 #liveBar:not(:empty) {
   margin-bottom: var(--space-6);
 }
-.rcard.live {
+#liveBar .rcard {
   position: relative;
+  overflow: hidden; /* the progress bar keeps to the rounded corners */
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.rcard.live {
   cursor: pointer;
+}
+#liveBar .info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+}
+#liveBar .lbw {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+#liveBar .lbn {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+#liveBar .lbn b {
+  flex: 0 1 auto;
+  min-width: 3em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+#liveBar .lbn .muted {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
 #mbTx {
   font-variant-numeric: tabular-nums;

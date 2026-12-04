@@ -377,9 +377,9 @@ test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
     expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
   }));
 
-// A workout minimized to Home (issue 215): a row of its own above the rest of today, 24px apart, its icon on the content
-// edge like the other rows'; tap areas, WCAG and the spacing rule pass with it there
-test('a minimized workout is a Home row of its own, on the grid', async ({ page }) => {
+// A workout minimized to Home (issue 215): a banner above the rest of today, 24px apart, its dot and icon on the
+// banner's inner edges (--space-4 in from the content edges); tap areas, WCAG and the spacing rule pass with it there
+test('a minimized workout is a banner on Home, on the grid', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
     const R = JSON.parse(localStorage.getItem('rf2_routines'));
@@ -393,7 +393,7 @@ test('a minimized workout is a Home row of its own, on the grid', async ({ page 
   await expect(page.locator('#liveBar #mcard')).toBeVisible();
   await expect(page.locator('#run')).not.toHaveClass(/\bon\b/);
   await check(page, '#lib');
-  // the row's own gaps (the gap to the list is measured below; Up next's grid shows its details between its name and
+  // the banner's own gaps (the gap to the list is measured below; Up next's grid shows its details between its name and
   // Start, which the gap check would read in markup order)
   expect.soft(await spacingProblems(page, '#liveBar'), 'gaps in the row').toEqual([]);
   const edges = await page.evaluate(() => {
@@ -406,7 +406,7 @@ test('a minimized workout is a Home row of its own, on the grid', async ({ page 
       below: Math.round(R(document.getElementById('list').firstElementChild).top - R(card).bottom),
     };
   });
-  expect(edges).toEqual({ pause: 0, dot: 0, below: 24 });
+  expect(edges).toEqual({ pause: -16, dot: 16, below: 24 });
 });
 
 // The editor from top to bottom, each gap by what the two things are to each other (issue 169): the name, the settings

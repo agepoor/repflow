@@ -5,7 +5,7 @@ _Think once. Move without thinking._
 PunchPace talks you through the routines you repeat every day or week, from a morning stretch to a boxing session, so you can keep your eyes off the screen and just move.
 
 <p>
-  <img src="docs/screenshots/home.png" width="200" alt="Home screen: Up next on top, with Start, today's progress and when it was last done; below it the rest of today, grouped by morning, midday and evening">
+  <img src="docs/screenshots/home.png" width="200" alt="Home screen: how many of today's routines are done on top, then Up next with Start and how often it was done this week; below it the rest of today, grouped by morning, midday and evening">
   <img src="docs/screenshots/run.jpg" width="200" alt="Run screen during a boxing round: the combo 1-2 slip slip in large type above a countdown ring at 2:54">
   <img src="docs/screenshots/editor.png" width="200" alt="Editor: a boxing block's combo pool, each move shown in the colour of its tone">
   <img src="docs/screenshots/week.png" width="200" alt="Week view: today open with its routines, the other days with a dot per routine, filled when done">
@@ -29,7 +29,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 
 - **Guides you by voice:** it counts, times and calls out each step, so you never have to look.
 - **Fits any routine:** reps, timed work, step-by-step sequences, boxing combos and rest, in as many rounds as you like.
-- **Plans your day:** routines show up on the days and times of day you choose. The home screen is today only: the one to do next sits on top as _Up next_, with how many of today's routines are done, when you last did it and how often this week; _Not now_ moves on to the next one, and a skipped routine keeps its place with _Undo_. _All routines_ lists every routine, sorted your way, with one tap to put any of them on today (or take it off); press and hold one to move it.
+- **Plans your day:** routines show up on the days and times of day you choose. The home screen is today only: its first line says how many of today's routines are done, then the one to do next sits as _Up next_, with how often you did it this week; _Not now_ moves on to the next one, and a skipped routine keeps its place with a + to bring it back. A workout paused or running on another device shows as a banner above it, with play to carry on here. _All routines_ lists every routine, sorted your way, with one tap to put any of them on today (or take it off); press and hold one to move it.
 - **Keeps track:** workouts are logged, with streaks, a history, and a week that shows what is done and what is still to do (and what you did in earlier weeks).
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
 - **Fits your settings:** light or dark like your phone, or set it in _Settings → Mode_; text follows the text size set in your browser, and flashes and pops stay off when your device is set to reduce motion.

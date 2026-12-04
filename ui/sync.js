@@ -855,19 +855,17 @@ function banner() {
   }
   const v = CR;
   let h = '';
-  /* a workout minimized here, or one running on another device: a section of its own above Up next (issue 215), its
-     heading saying where it is. The other device's row has one action, play: it opens the workout, and stopping it
-     happens there, on the run screen, where you see what you stop */
-  if (MINI && X && X.steps) h = `<div class="sech">In progress</div>${liveCard()}`;
+  /* a workout minimized here, or one running on another device: a banner above Up next (issue 215), not a list but a
+     notice: where it is on top, the routine and its step under it. The other device's banner has one action, play: it
+     opens the workout, and stopping it happens there, on the run screen, where you see what you stop */
+  if (MINI && X && X.steps) h = liveCard();
   else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
     let r = {};
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
     const c = COLORS[r.color] || COLORS.blue;
-    h =
-      `<div class="sech">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</div>` +
-      `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></button><span class="nogo" aria-hidden="true"></span><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
+    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;

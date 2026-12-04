@@ -91,8 +91,8 @@ test('a routine running on another device is left out of Up next and the list, u
   await expect(banner(phone)).toContainText('Paused on Windows PC');
   await expect(phone.locator('#list .nxname')).toHaveText('Two');
   await expect(phone.locator('#list .rcard', { hasText: 'One' })).toHaveCount(0);
-  // the row says where it is: its heading the device, its details the step
-  await expect(banner(phone).locator('.sech')).toHaveText('Paused on Windows PC');
+  // the banner says where it is: the device on top, the routine's step under its name
+  await expect(banner(phone).locator('.lbw')).toHaveText('Paused on Windows PC');
   await expect(banner(phone).locator('.muted')).toContainText('Round 1/1');
   // opened on the phone and stopped everywhere: One is Up next again
   await banner(phone).getByRole('button', { name: 'Open' }).click();

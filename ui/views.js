@@ -275,24 +275,22 @@ function renderList() {
   };
   /* Up next (Focus, issue 204): the suggested routine as the one big thing on Home, standing out by size and space, without
      a card; a guide, any order is fine. Its dot (in the routine's colour) sits in the list's dot column, Start and
-     Not now line up with the list's play buttons. Today's progress sits in the heading, how this routine is going in
-     the line under it. Not now skips it for today (or takes it off today when it was only added for today); Undo
+     Not now line up with the list's play buttons. How this routine is going is the line under it, one fact (issue 215);
+     today's progress is Home's first line (#dayBar). Not now skips it for today (or takes it off today when it was only added for today); Undo
      on its row brings it back. */
   const hero = (r) => {
     const w = partOf(r),
-      tc = todayCount(R, H, new Date()),
       ld = lastDone(r, H),
-      wc = weekCount(r, H, new Date()),
-      bars = Array.from({ length: tc.total }, (_, i) => `<i${i < tc.done ? ' class="on"' : ''}></i>`).join('');
+      wc = weekCount(r, H, new Date());
     const notNow = added(r)
       ? `${does('click:addToday', r.id, false)} aria-label="Not now: take ${esc(r.name)} off today"`
       : `${does('click:skipToday', r.id, true)} aria-label="Not now: skip ${esc(r.name)} today"`;
     return `<section class="nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}" aria-label="Up next">
-   <div class="sech nxhead"><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span><span class="nxday">Today <b>${tc.done} of ${tc.total}</b><span class="nxbars" aria-hidden="true">${bars}</span></span></div>
+   <div class="sech nxhead"><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span></div>
    <div class="nxbody"><button type="button" class="info tap nxname" ${does('click:openEditor', r.id)}>${esc(r.name)}</button>
    <button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
    <span class="muted nxmeta">${meta(r, true)}</span></div>
-   <div class="nxstats"><span>${ld ? `Last done <b>${dayWords(ld, T.tk)}</b>` : 'Not done yet'}</span>${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
+   <div class="nxstats">${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ld ? `<span>Last done <b>${dayWords(ld, T.tk)}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
   };
   const grp = (a, f) => `<div class="grp">${a.map(f).join('')}</div>`;
   // the suggestion (as the done screen's Next, leaving out a routine that's running): the Up next block on top; a guide,
@@ -337,6 +335,11 @@ function renderList() {
         : rest.length
           ? today(rest, `Today · ${DN[wd]}`)
           : head(`Today · ${DN[wd]}`) + none) + all;
+  // the day so far, Home's first line (issue 215): how many of today's routines are done, a bar each
+  const tc = todayCount(R, H, new Date());
+  document.getElementById('dayBar').innerHTML = tc.total
+    ? `<div class="dayline"><span>${new Date().toLocaleDateString('en', { weekday: 'long' })} · <b>${tc.done} of ${tc.total}</b> done</span><span class="nxbars" aria-hidden="true">${Array.from({ length: tc.total }, (_, i) => `<i${i < tc.done ? ' class="on"' : ''}></i>`).join('')}</span></div>`
+    : '';
   if (LV) miniTx();
   if (MINI) banner();
   if (document.getElementById('week').classList.contains('on')) renderWeek();
