@@ -2,6 +2,13 @@
    opens offline. Catches what the core/ tests can't: a broken ui/ module, index.html, sw.js or security policy. */
 import { test, expect } from '@playwright/test';
 
+// New routine is on the Routines page (#207): opened from Home's All routines, unless it is open already
+async function newRoutine(page) {
+  if (!(await page.locator('#routines').evaluate((e) => e.classList.contains('on'))))
+    await page.getByRole('button', { name: 'All routines' }).click();
+  await page.locator('#routines').getByRole('button', { name: 'New routine' }).click();
+}
+
 // Every console error fails the test, CSP violations included (Chromium reports them as console errors). Checked after
 // each test, also when a step failed, so the error that broke the page shows up next to the failed step.
 let errors = [];
@@ -20,17 +27,24 @@ async function addStep(page, chip) {
 
 test('make a routine, run it, open the app offline', async ({ page, context }) => {
   await page.goto('./');
-  await expect(page.getByRole('button', { name: 'New routine' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
 
   // Make a routine with one timed step
-  await page.getByRole('button', { name: 'New routine' }).click();
+  await newRoutine(page);
   await expect(page.locator('#edit')).toHaveClass(/\bon\b/);
   await page.locator('#e2Name').fill('Browser test');
   await addStep(page, 'Timed');
   await expect(page.locator('#e2List')).toContainText('Work');
 
-  // Done, then Start it from Home: the run screen opens and the get-ready count goes down
+  // Done: the new routine is on the Routines page (#207); + puts it on today, and Home lists it with its play button.
+  // Start it: the run screen opens and the get-ready count goes down
   await page.locator('#edit').getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+  const tog = page.getByRole('button', { name: 'Today: Browser test' });
+  await expect(tog).toHaveAttribute('aria-pressed', 'false');
+  await tog.click();
+  await expect(tog).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#routines').getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Start Browser test' }).first().click();
   await expect(page.locator('#run')).toHaveClass(/\bon\b/);
   const big = page.locator('#big');

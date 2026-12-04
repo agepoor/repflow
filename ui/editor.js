@@ -28,7 +28,7 @@ import {
 } from './sound.js';
 import { R, persist, setR } from './storage.js';
 import { edReset, refreshSheet, renderOutline } from './outline.js';
-import { ROUTING, partTxt, partsOn, renderList, show } from './views.js';
+import { ROUTING, openRoutines, partTxt, partsOn, renderList, show } from './views.js';
 /* editor autosave: every change is written to the library shortly after you stop typing (and right away when the app is hidden) */
 let autoT = null;
 const editOn = () => document.getElementById('edit').classList.contains('on');
@@ -126,9 +126,9 @@ const BT = {
   boxing: [svgi('glove', 18), 'Boxing combos', 'blue'],
   rest: [svgi('moon', 18), 'Rest', 'green'],
 };
-let EDBACK = 'lib'; // where the editor's Back goes: home, or the week it was opened from
-function newRoutine() {
-  EDBACK = 'lib';
+let EDBACK = 'lib'; // where the editor's Back goes: home, the Routines page or the week it was opened from
+function newRoutine(from) {
+  EDBACK = from === 'routines' ? from : 'lib';
   cur = {
     id: uid(),
     name: 'New routine',
@@ -469,17 +469,23 @@ function saveRoutine(start) {
   // a routine from a newer version: read-only, so leaving writes nothing, and it can't start here
   if (isNewer(cur)) {
     if (start) return toast(NEWER);
-    if (EDBACK === 'week' && !ROUTING) openWeek();
-    else show('lib');
+    back();
     return;
   }
   readHead();
+  // a new routine made from Home is shown on the Routines page, where every routine is: Home lists only today's
+  if (cur._new && EDBACK === 'lib' && !ROUTING) EDBACK = 'routines';
   delete cur._new;
   putR(cur);
   persist();
   renderList();
   if (start) startRun(cur.id, start === 'test');
-  else if (EDBACK === 'week' && !ROUTING) openWeek();
+  else back();
+}
+// leaving the editor: back where it was opened from
+function back() {
+  if (EDBACK === 'week' && !ROUTING) openWeek();
+  else if (EDBACK === 'routines') openRoutines();
   else show('lib');
 }
 function closeEditor() {
@@ -492,7 +498,7 @@ function deleteRoutine() {
   setR(R.filter((r) => r.id !== cur.id));
   persist();
   renderList();
-  show('lib');
+  back();
 }
 function renderSnd() {
   if (!cur) return;

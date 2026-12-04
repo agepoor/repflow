@@ -28,15 +28,28 @@ const SHORT = [
     blocks: [{ id: 'b1', type: 'timed', name: 'Work', work: 8 }],
   },
 ];
+/* two routines that run a while, for the tests that don't need one to finish */
+const TWO = ['One', 'Two'].map((name, i) => ({
+  id: name.toLowerCase(),
+  name,
+  color: i ? 'green' : 'blue',
+  rounds: 1,
+  prep: 5,
+  cv: 3,
+  blocks: [{ id: 'b1', type: 'timed', name: 'Work', work: 60 }],
+}));
 /* a device signed in to the test account; 'Desktop Chrome' says Windows, so the app calls it "Windows PC".
-   routines: what's on it the first time it opens (the presets when left out) */
+   routines: what's on it the first time it opens (TWO when left out), planned for every day so Home lists them with
+   their play buttons (#207: Home shows only today), and Up next off, so the first play button is the first row's */
 async function device(browser, baseURL, kind, routines) {
   const ctx = await browser.newContext({ ...devices[kind], baseURL, serviceWorkers: 'block' });
   await ctx.route('**/cloud.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
   await ctx.addInitScript((rs) => {
     localStorage.setItem('rf2_acct', '1'); // signed in before: sync starts on opening
-    if (rs && localStorage.getItem('rf2_routines') === null) localStorage.setItem('rf2_routines', JSON.stringify(rs));
-  }, routines || null);
+    if (localStorage.getItem('rf2_routines') !== null) return;
+    localStorage.setItem('rf2_routines', JSON.stringify(rs.map((r) => ({ ...r, days: [0, 1, 2, 3, 4, 5, 6] }))));
+    localStorage.setItem('rf2_meta', JSON.stringify({ deleted: {}, orderTs: 0, parts: { off: true, ts: 1 } }));
+  }, routines || TWO);
   await ctx.exposeFunction('ppGetRun', () => shared);
   await ctx.exposeFunction('ppSetRun', (v) => {
     shared = stored(v);
