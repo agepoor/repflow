@@ -174,12 +174,17 @@ const overlaps = (page) =>
       (e) => getComputedStyle(e).display !== 'none' && getComputedStyle(e).position !== 'absolute',
     );
     const out = [];
+    // one column: each row must end above the next. Two columns (on its side, a grid): no two boxes may cross
+    const grid = getComputedStyle(document.getElementById('run')).display === 'grid';
+    const cross = (a, b) =>
+      grid
+        ? a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 0.5 && b.bottom > a.top + 0.5
+        : a.bottom > b.top + 0.5;
     // squeezed rows drop to (nearly) nothing; some slack, as the heavy italic font reaches a little past its line box
     for (const e of rows) if (e.clientHeight < e.scrollHeight * 0.8) out.push(`${name(e)} is squeezed`);
     for (const [i, a] of rows.entries())
       for (const b of rows.slice(i + 1))
-        if (box(a).height && box(b).height && box(a).bottom > box(b).top + 0.5)
-          out.push(`${name(a)} runs into ${name(b)}`);
+        if (box(a).height && box(b).height && cross(box(a), box(b))) out.push(`${name(a)} runs into ${name(b)}`);
     if (box(document.querySelector('#run .ctrl')).bottom > innerHeight) out.push('the controls are off the screen');
     const ring = box(document.getElementById('stage'));
     for (const e of document.querySelectorAll('#stage .center > *')) {
@@ -212,6 +217,44 @@ test.describe('run screen on a short screen (a browser tab) with text at 200%', 
     expect.soft(await overlaps(page), 'overlapping on the run screen with the pill').toEqual([]);
     await page.getByRole('button', { name: 'Stop' }).click();
   });
+});
+
+// on its side (issue 193): the timer left, the step and the controls right, nothing overlapping and nothing to scroll.
+// A phone keeps the one Next line; a tablet or computer lists the next steps (Coming up) in its place
+test.describe('run screen on its side', () => {
+  for (const [w, h, coming] of [
+    [915, 412, false],
+    [1194, 834, true],
+    [1280, 800, true],
+  ])
+    test(`${w}×${h}: two columns, nothing overlaps or scrolls${coming ? ', Coming up in place of Next' : ''}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('./');
+      await newRoutine(page);
+      await page.locator('#e2Name').fill('Side run');
+      for (const kind of ['Timed', 'Reps', 'Rest', 'Timed', 'Timed']) await addStep(page, kind);
+      await startFromHome(page, 'Side run');
+      await expect(page.locator('#run')).toHaveCSS('display', 'grid');
+      const [stage, ctrl] = [
+        await page.locator('#stage').boundingBox(),
+        await page.locator('#run .ctrl').boundingBox(),
+      ];
+      expect(ctrl.x).toBeGreaterThanOrEqual(stage.x + stage.width);
+      expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
+      expect(await page.locator('#run').evaluate((r) => r.scrollHeight <= r.clientHeight)).toBe(true);
+      if (coming) {
+        await expect(page.locator('#next')).toBeHidden();
+        await expect(page.locator('#comingL li')).toHaveCount(4);
+        await expect(page.locator('#comingL li').first()).toContainText('Work');
+        await check(page, '#run');
+      } else {
+        await expect(page.locator('#coming')).toBeHidden();
+        await expect(page.locator('#next')).toBeVisible();
+      }
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
 });
 
 // Home's routine cards whose name or details reach under the buttons beside them (#144). The text itself is measured,
@@ -705,7 +748,10 @@ async function addStep(page, chip) {
 async function startFromHome(page, name) {
   await page.locator('#edit').getByRole('button', { name: 'Done', exact: true }).click();
   await page.getByRole('button', { name: 'Today: ' + name }).click();
-  await page.locator('#routines').getByRole('button', { name: 'Back' }).click();
+  // Back to Home: the Routines page's Back on a phone, the side bar's Today on a wider screen (issue 193)
+  const back = page.locator('#routines').getByRole('button', { name: 'Back' });
+  if (await back.isVisible()) await back.click();
+  else await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Today' }).click();
   await page
     .getByRole('button', { name: 'Start ' + name })
     .first()

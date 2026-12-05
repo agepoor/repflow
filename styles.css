@@ -1699,9 +1699,10 @@ input[type='range'] {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
-/* a phone on its side (Focus): the circle and number on the left, the step, what's next and the controls on the right,
+/* a phone on its side (Focus), and a tablet or computer on its side (issue 193): the circle and number on the left, the
+   step, what's next and the controls on the right,
    so the number stays big on a short screen. Not on the done screen, which stays one column. */
-@media (orientation: landscape) and (max-height: 32em) {
+@media (orientation: landscape) and (max-height: 32em), (orientation: landscape) and (min-width: 48em) {
   #run.on:not(.fin) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1759,6 +1760,70 @@ input[type='range'] {
     grid-area: ctrl;
     justify-self: stretch;
   }
+}
+/* Coming up (issue 193): the next steps, each after a bar in its colour, with how long. Only beside the timer on a
+   tablet or computer on its side, where it takes Next's place; a phone keeps the one Next line */
+#coming {
+  display: none;
+}
+@media (orientation: landscape) and (min-width: 48em) and (min-height: 32.01em) {
+  #run.on:not(.fin) {
+    grid-template-rows: auto 1fr auto auto auto auto auto 1fr auto;
+    grid-template-areas:
+      'top top'
+      'stage .'
+      'stage phase'
+      'stage call'
+      'stage pips'
+      'stage tap'
+      'stage coming'
+      'stage .'
+      'stage ctrl';
+  }
+  #run.on:not(.fin) #next {
+    display: none;
+  }
+  #run.on:not(.fin) #coming {
+    grid-area: coming;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    justify-self: stretch;
+    margin-top: var(--space-3);
+  }
+}
+#coming .sech {
+  margin: 0;
+}
+#comingL {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#comingL li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+#comingL li::before {
+  content: '';
+  flex: none;
+  width: 3px;
+  height: 18px;
+  border-radius: var(--radius-sm);
+  background: var(--sc);
+}
+#comingL li.last::before {
+  display: none;
+}
+#comingL li > .ell {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
 }
 .flash {
   animation: fl 0.25s;
@@ -2279,6 +2344,10 @@ header .eb.danger {
   grid-template-rows: repeat(7, auto);
   grid-auto-columns: minmax(0, 1fr); /* the weeks share the width */
   gap: var(--space-1);
+}
+/* wider than a phone the squares would grow past 40px: the heatmap keeps a phone's size (issue 193) */
+#hist .heat {
+  max-width: 30rem;
 }
 .heat i {
   aspect-ratio: 1;

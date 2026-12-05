@@ -511,6 +511,16 @@ function stepUI() {
         : `Next: ${n.label === 'Next round' ? `Round ${n.round} · ` : ''}${X.steps[i + 2] ? X.steps[i + 2].label + ' · ' : ''}tap to start`
       : `Next: ${n.label}${n.type === 'reps' ? ` · ${n.reps}×` : ` · ${fmt(n.dur)}`}`
     : 'Last one — finish strong';
+  // Coming up (issue 193): the next four steps, each with its colour and how long, on a wide screen on its side
+  const more = X.steps.slice(i + 1, i + 5);
+  comingL.innerHTML = more.length
+    ? more
+        .map(
+          (m) =>
+            `<li style="--sc:${color(m)}"><span class="ell">${esc(m.label)}</span><span>${m.type === 'wait' ? 'Tap' : m.type === 'reps' ? m.reps + '×' : fmt(m.dur)}</span></li>`,
+        )
+        .join('')
+    : '<li class="last"><span>Last one — finish strong</span></li>';
   tapHint.textContent =
     s.type === 'wait'
       ? 'Tap the circle when ready · space works too'
