@@ -1489,6 +1489,12 @@ label .dh.bad {
 input[type='range'] {
   margin-block: 0;
 }
+/* under a label, a slider keeps its 44px tap area but draws only its 16px thumb in the middle of it: the tap area
+   reaches into the space around it, so the label's 8px and the gaps below are measured from what you see */
+label + input[type='range'] {
+  display: block; /* not on a line of text, whose spacing would add a gap under it */
+  margin-block: calc((var(--space-4) - var(--size-target)) / 2);
+}
 .chk {
   display: flex;
   gap: var(--space-2);
@@ -3547,6 +3553,57 @@ dialog.sheet > p {
 .shlines details.info {
   border-top: 1px solid var(--border);
   margin: 0;
+}
+/* the list's switch and Hear one, on the right of its label; larger text moves them under it */
+.shacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lsw {
+  flex-wrap: nowrap;
+}
+.lsw button {
+  padding: 0 var(--space-3);
+}
+/* a list typed as plain text, as in the editor before the redesign */
+.typed {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.thint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+/* More settings: one fold for everything most steps leave as it is; its title names what's changed */
+details.more {
+  font-size: inherit;
+  color: inherit;
+}
+details.more > summary {
+  color: var(--text);
+}
+details.more > summary .dh,
+details.more > summary .mch {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+details.more > summary .mch {
+  color: var(--text); /* what's changed reads as a value, not as a hint */
+}
+details.more > .body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5); /* groups, as in the sheet above it */
+  margin: var(--space-3) 0 0; /* on the sheet's edge, not indented under the marker */
+}
+details.more > .body > .grid {
+  margin: 0;
+}
+details.more > .body > .grid + p {
+  margin: calc(var(--space-2) - var(--space-5)) 0 0; /* a note on the fields above it: 8px under them */
 }
 .seqrows {
   display: flex;

@@ -103,6 +103,13 @@ async function everyScreen(page, check) {
     const chip = sh.locator('.chips .chip:not(.add), .seqrow .chip').first();
     if (await chip.count()) await chip.click();
     await check(page, '#edSheet');
+    // its list typed as plain text, then back to the chips
+    const type = sh.getByRole('radio', { name: 'Type' });
+    if (await type.count()) {
+      await type.click();
+      await check(page, '#edSheet');
+      await sh.getByRole('radio', { name: 'List' }).click();
+    }
     await sh.locator('.shhead .shclose').click();
   }
   await page.locator('#e2List .olrow.prep').click();
@@ -417,6 +424,13 @@ const spacingProblems = (page, scope) =>
       return `${e.tagName.toLowerCase()}${id}${cl}${t ? ` "${t}"` : ''}`;
     };
     const edge = (e, side) => parseFloat(getComputedStyle(e)[`border${side}Width`]) > 0;
+    // what you see of a box: a slider draws only its 16px thumb, in the middle of its 44px tap area
+    const drawn = (e) => {
+      const r = e.getBoundingClientRect();
+      if (!e.matches('input[type=range]')) return r;
+      const mid = (r.top + r.bottom) / 2;
+      return { top: mid - 8, bottom: mid + 8 };
+    };
     const field = (e) =>
       e.matches('input, select, textarea, .durw, .days, .swatches, .seg, [role=radiogroup], [role=group]');
     const stacked = (el) => {
@@ -440,7 +454,7 @@ const spacingProblems = (page, scope) =>
         // a grid: compare row by row (the cells that start lowest in a row against the next row's top)
         const rows = [];
         kids.forEach((k) => {
-          const r = k.getBoundingClientRect();
+          const r = drawn(k);
           const row = rows.find((x) => Math.abs(x.top - r.top) < 1);
           if (row) {
             row.bottom = Math.max(row.bottom, r.bottom);
@@ -467,6 +481,12 @@ const spacingProblems = (page, scope) =>
       kids.forEach(walk);
     };
     walk(document.querySelector(scope));
+    // a labelled slider's box ends where its thumb does, so the gap under it is the one you see
+    for (const r of document.querySelector(scope).querySelectorAll('label + input[type=range]')) {
+      if (!shown(r)) continue;
+      const below = r.parentElement.getBoundingClientRect().bottom - drawn(r).bottom;
+      if (Math.abs(below) > 0.5) out.push(`${lab(r)}: its box ends ${Math.round(below)}px under its thumb`);
+    }
     return out;
   }, scope);
 
@@ -646,6 +666,12 @@ test.describe('the editor on a computer', () => {
     await expect(page.locator('#edSheet')).toBeVisible();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with a step open').toEqual([]);
+    // with its More settings open and its list typed as plain text
+    await page.locator('#edSheet details.more > summary').click();
+    const type = page.locator('#edSheet').getByRole('radio', { name: 'Type' }).first();
+    if (await type.count()) await type.click();
+    await check(page, '#edit');
+    expect.soft(await spacingProblems(page, '#edit'), 'gaps with More settings open, typed').toEqual([]);
     await page.getByRole('button', { name: 'Edit routine settings' }).click();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with Routine settings open').toEqual([]);
