@@ -5,6 +5,7 @@
 import { does } from './actions.js';
 import { WHEN, dayLine, partOf, streakOf, weekDays } from '../core/schedule.js';
 import { dayAdd, dk, kd, weekStart } from '../core/time.js';
+import { heatmap } from './history.js';
 import { COLORS, esc, svgi } from './html.js';
 // The shared data keeps its short names for now (H: history, R: routines): they are renamed in storage.js and every
 // module that uses them at once, in a later step of #71.
@@ -138,4 +139,31 @@ function legend(active, days, thisWeek) {
     '</ul></div>'
   );
 }
-export { wkDay, wkWeek, openWeek, renderWeek };
+/* Home's right-hand column on a wide screen (issue 193): this week as a strip of days, Monday to Sunday, each filled
+   when something was done that day (today marked, the days ahead greyed, as in the week), and the last 12 weeks as
+   History's heatmap. Each opens its own view. Only shown from 72em wide (styles.css) */
+const SIDE_WEEKS = 12;
+function homeSide() {
+  const today = dk(Date.now()),
+    start = weekStart(today),
+    perDay = {};
+  H.forEach((h) => (perDay[dk(h.ts)] = (perDay[dk(h.ts)] || 0) + 1));
+  const days = [...Array(7)].map((_, i) => dayAdd(start, i)),
+    done = days.filter((k) => perDay[k]).length,
+    streak = streakOf(H).cur,
+    from = dayAdd(start, -(SIDE_WEEKS - 1) * 7),
+    sessions = H.filter((h) => dk(h.ts) >= from).length,
+    head = (title, aside) => `<h3 class="sech hsh"><span>${title}</span><span class="hsx">${aside}</span></h3>`;
+  const day = (k) =>
+    `<span aria-hidden="true" class="hsd${perDay[k] ? ' on' : ''}${k === today ? ' today' : k > today ? ' ahead' : ''}"><i></i>${WEEKDAY[kd(k).getDay()][0]}</span>`;
+  return (
+    '<section class="hsec">' +
+    head('This week', streak ? `streak ${streak} day${streak > 1 ? 's' : ''}` : '') +
+    `<button type="button" class="hsweek tap" ${does('click:openWeek')}><span class="sr">This week: workouts on ${done} of 7 days</span>${days.map(day).join('')}</button>` +
+    '</section><section class="hsec">' +
+    head(`Last ${SIDE_WEEKS} weeks`, `${sessions} session${sessions === 1 ? '' : 's'}`) +
+    `<button type="button" class="hsheat tap" ${does('click:openHist')}><span class="sr">History: ${sessions} session${sessions === 1 ? '' : 's'} in the last ${SIDE_WEEKS} weeks</span><span aria-hidden="true">${heatmap(today, SIDE_WEEKS)}</span></button>` +
+    '</section>'
+  );
+}
+export { homeSide, wkDay, wkWeek, openWeek, renderWeek };

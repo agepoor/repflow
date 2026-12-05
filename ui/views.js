@@ -23,7 +23,7 @@ import { build } from '../core/steps.js';
 import { dayWords, dk, fmt, hhmm } from '../core/time.js';
 import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
 import { openHist, updHistBtn } from './history.js';
-import { openWeek, renderWeek } from './week.js';
+import { homeSide, openWeek, renderWeek } from './week.js';
 import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
 import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
@@ -342,6 +342,7 @@ function renderList() {
         : rest.length
           ? today(rest, `Today · ${DN[wd]}`)
           : head(`Today · ${DN[wd]}`) + none) + all;
+  document.getElementById('homeSide').innerHTML = homeSide();
   // the day so far, Home's first line (issue 215): how many of today's routines are done, a bar each
   const tc = todayCount(R, H, new Date());
   document.getElementById('dayBar').innerHTML = tc.total
