@@ -1012,12 +1012,15 @@ h2 {
 .wday[open] > summary .ic {
   transform: rotate(180deg);
 }
+/* an open day's routines, indented under the day: each row's dot starts where the day's name does and its line ends
+   where the day's counts do. The rows' hover area reaches --space-3 past both (the rows' padding), so it starts in the
+   gap after the date and ends where the chevron begins (18px, its size in week.js) */
 .witems {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   list-style: none;
-  margin: var(--space-1) 0 0;
+  margin: var(--space-1) 18px 0 2ch;
   padding: 0 0 var(--space-2);
 }
 /* a routine that day: a button that looks like a row of text, so a keyboard reaches it; it opens the routine */
@@ -1027,7 +1030,7 @@ h2 {
   gap: var(--space-3);
   width: 100%;
   min-height: var(--size-target);
-  padding: 0;
+  padding: 0 var(--space-3);
   border: none;
   border-radius: var(--radius-sm);
   background: none;
@@ -1039,11 +1042,6 @@ h2 {
 .wname {
   flex: 1;
   min-width: 0;
-}
-/* an open day's routines: the dot in the date's column, ending where the dates end, so the names start where the days'
-   names do (10px: the dot, .wdot) */
-.witems .wdot {
-  margin-left: calc(2ch - 10px);
 }
 .wwhat {
   min-width: 0;
