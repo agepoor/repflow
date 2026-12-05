@@ -223,6 +223,13 @@ path.lm {
     align-items: center;
     justify-content: space-between;
   }
+  /* New takes no height of its own: centred on the title's line, its tap area reaching past it, so the title starts as
+     high as on every other view */
+  #routines > .vhead .rtop {
+    height: 0;
+    align-items: center;
+    align-self: center;
+  }
   #appName {
     position: absolute;
     width: 1px;
