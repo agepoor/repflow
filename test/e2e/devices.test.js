@@ -214,9 +214,11 @@ const close = (page) => page.locator('#doneView').getByRole('button', { name: 'C
 test('a routine deleted while it runs finishes with only Close', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
   await expect(pc.locator('#syncDot')).toBeHidden(); // synced: a sync that ends later would bring the routine back
-  await pc.locator('#list button.go').first().click();
-  await expect.poll(() => shared && shared.sid).toBeTruthy();
+  // paused while the other window deletes it: on a slow machine opening that window can take longer than the 8 s
+  // workout, which would then end before the routine is gone and rightly offer Again
+  await startAndPause(pc);
   await deleteElsewhere(pc);
+  await pc.locator('#pp').click();
 
   await expect(pc.locator('#run')).toHaveClass(/\bfin\b/, { timeout: 15000 });
   await expect(pc.locator('#doneView')).toContainText('Done');
