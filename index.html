@@ -50,29 +50,36 @@
   <body>
     <!-- SIDE BAR (#193): on wide screens, in place of Home's icons and the views' Back. ui/views.js marks the open view -->
     <nav id="side" aria-label="Main">
-      <svg class="brand" viewBox="0 0 1152 270" role="img" aria-label="PunchPace">
+      <!-- the logo; below 64em the side bar is a rail of icons (labels for a screen reader and as tooltips) with the
+           symbol alone -->
+      <svg class="brand full" viewBox="0 0 1152 270" role="img" aria-label="PunchPace">
         <use href="#pp-symbol" />
         <use href="#wordmark" />
       </svg>
+      <svg class="brand mark" viewBox="0 0 270 270" role="img" aria-label="PunchPace">
+        <use href="#pp-symbol" />
+      </svg>
       <div class="navl">
-        <button class="ghost" data-v="lib" data-on="click:goTo" data-args='["lib"]' aria-current="page">
-          <i data-ic="home"></i>Today
+        <button class="ghost" data-v="lib" data-on="click:goTo" data-args='["lib"]' aria-current="page" title="Today">
+          <i data-ic="home"></i><span class="navt">Today</span>
         </button>
-        <button class="ghost" data-v="week" data-on="click:goTo" data-args='["week"]'>
-          <i data-ic="cal"></i>This week
+        <button class="ghost" data-v="week" data-on="click:goTo" data-args='["week"]' title="This week">
+          <i data-ic="cal"></i><span class="navt">This week</span>
         </button>
-        <button class="ghost" data-v="hist" data-on="click:goTo" data-args='["hist"]'>
-          <i data-ic="clock"></i>History
+        <button class="ghost" data-v="hist" data-on="click:goTo" data-args='["hist"]' title="History">
+          <i data-ic="clock"></i><span class="navt">History</span>
         </button>
-        <button class="ghost" data-v="routines" data-on="click:goTo" data-args='["routines"]'>
-          <i data-ic="list"></i>Routines
+        <button class="ghost" data-v="routines" data-on="click:goTo" data-args='["routines"]' title="Routines">
+          <i data-ic="list"></i><span class="navt">Routines</span>
         </button>
-        <button class="ghost" data-v="set" data-on="click:goTo" data-args='["set"]'>
-          <i data-ic="sliders"></i>Settings
+        <button class="ghost" data-v="set" data-on="click:goTo" data-args='["set"]' title="Settings">
+          <i data-ic="sliders"></i><span class="navt">Settings</span>
         </button>
       </div>
       <div class="navf">
-        <button data-on="click:newRoutine" data-args='["routines"]'><i data-ic="plus"></i>New routine</button>
+        <button data-on="click:newRoutine" data-args='["routines"]' title="New routine">
+          <i data-ic="plus"></i><span class="navt">New routine</span>
+        </button>
         <p id="sideSync" class="muted" hidden></p>
       </div>
     </nav>

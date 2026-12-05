@@ -693,6 +693,31 @@ test.describe('the side bar on a computer', () => {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
     await expect(page.locator('#lib > header .row')).toBeVisible();
   });
+  // a phone on its side (and a tablet held upright): a rail of icons, each still named; every screen checked there
+  test('a phone on its side: a rail of icons; every screen fits, tap areas and WCAG A/AA', async ({ page }) => {
+    await page.setViewportSize({ width: 915, height: 412 });
+    await page.goto('./');
+    const side = page.getByRole('navigation', { name: 'Main' });
+    expect((await side.boundingBox()).width).toBeLessThanOrEqual(80);
+    await expect(side.locator('.navt').first()).toHaveCSS('position', 'absolute');
+    for (const [name, id] of [
+      ['Today', 'lib'],
+      ['This week', 'week'],
+      ['History', 'hist'],
+      ['Settings', 'set'],
+      ['Routines', 'routines'],
+    ]) {
+      await side.getByRole('button', { name, exact: true }).click();
+      await expect(page.locator('#' + id)).toHaveClass(/\bon\b/);
+      await check(page, '#side');
+      await check(page, '#' + id);
+      expect.soft(await sideways(page, '#' + id), `sticking out on ${id}`).toEqual([]);
+    }
+    await page.locator('#rlist button.info').first().click();
+    await page.locator('#e2List .olcard .olrow').first().click();
+    await check(page, '#edit');
+    expect.soft(await sideways(page, '#edit'), 'sticking out in the editor').toEqual([]);
+  });
 });
 
 // Home on a wide screen (issue 193): this week and the last 12 weeks beside today, each opening its view; on a smaller
