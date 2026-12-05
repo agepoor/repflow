@@ -204,7 +204,14 @@ function setSync(st) {
         err: 'Sync failed — will retry',
       }[st] || 'Signed in';
   }
-  const show = !!CU && ['busy', 'offline', 'err'].includes(st);
+  const show = !!CU && ['busy', 'offline', 'err'].includes(st),
+    side = document.getElementById('sideSync');
+  // the side bar (wide screens, issue 193) says it in words, whenever someone is signed in
+  if (side) {
+    side.hidden = !CU;
+    side.textContent = lbl;
+    side.className = 'muted s-' + st;
+  }
   if (el) {
     el.hidden = !show;
     el.className = 's-' + st;

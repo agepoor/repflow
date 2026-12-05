@@ -77,6 +77,11 @@ function show(v) {
   if ((v === 'lib' || v === 'routines') && document.getElementById('list')) renderList();
   if (v === 'edit') eTitle.textContent = cur && cur._new ? 'New routine' : 'Edit routine';
   document.querySelectorAll('.view').forEach((e) => e.classList.toggle('on', e.id === v));
+  // the side bar (issue 193) marks where you are; a routine open in the editor belongs to Routines
+  document.querySelectorAll('#side [data-v]').forEach((b) => {
+    if (b.dataset.v === (v === 'edit' ? 'routines' : v)) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   scrollTo(0, 0);
   if (v !== from) v === 'lib' ? refocus() : (v === 'routines' && refocus(v)) || focusHeading(v);
   if (v !== 'edit') sessionStorage.removeItem('rf2_draft');

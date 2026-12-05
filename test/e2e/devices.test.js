@@ -259,7 +259,11 @@ test('a workout that ended long before the app was opened again asks before logg
 /* signing out on the controller (#118): the other devices close the workout instead of finishing and logging it */
 async function signOutMidWorkout(page, how) {
   await page.locator('#minBtn').click();
-  await page.locator('#setBtn').click();
+  // Home's gear on a phone, the side bar's Settings on a computer (issue 193)
+  await page
+    .getByRole('button', { name: /^Settings\b/ })
+    .first()
+    .click();
   if (how === 'reset') {
     await page.getByRole('button', { name: 'Reset all' }).click();
     await page.getByRole('button', { name: 'Reset this device' }).click();
