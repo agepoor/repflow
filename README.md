@@ -11,8 +11,8 @@ PunchPace talks you through the routines you repeat every day or week, from a mo
   <img src="docs/screenshots/week.png" width="200" alt="Week view: today open with its routines, the other days with a dot per routine, filled when done">
 </p>
 <p>
-  <img src="docs/screenshots/tablet-run.jpg" width="260" alt="On a tablet: the run screen during a boxing round, the combo above a large countdown ring">
-  <img src="docs/screenshots/computer-week.png" width="540" alt="On a computer: the week view, each day with a dot per routine and how many are done">
+  <img src="docs/screenshots/tablet-run.jpg" width="400" alt="On a tablet on its side: the run screen during a boxing round, a large countdown ring at 2:54 beside the combo 1-2-3, with the next four steps under Coming up">
+  <img src="docs/screenshots/computer-home.png" width="400" alt="On a computer: Home with a side bar for Today, This week, History, Routines and Settings; today's routines in the middle; this week and the last 12 weeks on the right">
 </p>
 
 ## Try it
@@ -32,6 +32,7 @@ You don't need an account. Without one, everything stays on your device. Sign in
 - **Plans your day:** routines show up on the days and times of day you choose. The home screen is today only: its first line says how many of today's routines are done, then the one to do next sits as _Up next_, with how often you did it this week; _Not now_ moves on to the next one, and a skipped routine keeps its place with a + to bring it back. A workout paused or running on another device shows as a banner above it, with play to carry on here. _All routines_ lists every routine, sorted your way, with one tap to put any of them on today (or take it off); press and hold one to move it.
 - **Keeps track:** workouts are logged, with streaks, a history, and a week that shows what is done and what is still to do (and what you did in earlier weeks).
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
+- **Uses the space:** on a tablet or computer a side bar takes you to Today, This week, History, Routines and Settings (a rail of icons on a smaller tablet or a phone on its side). On a wide screen Home shows this week and the last 12 weeks beside today, and the run screen on its side puts the timer beside the step, with the next steps under _Coming up_. Installed, the app turns with your device.
 - **Fits your settings:** light or dark like your phone, or set it in _Settings → Mode_; text follows the text size set in your browser, and flashes and pops stay off when your device is set to reduce motion.
 - **Edits at a glance:** the editor shows a routine as numbered steps under a timeline drawn to scale, in the routine's colour: tap a part of the timeline to find it, tap a step to change it, and add one with a tap. A card on top sums up when it's planned, its sound and logging, and your notes; _Edit_ opens them. On a tablet, a computer or a phone turned sideways, what you open shows beside the steps.
 - **Screen readers and keyboards:** every button and field says what it is, everything works with only a keyboard, each screen starts reading at its heading, and with the voice coach off a screen reader says each new step.

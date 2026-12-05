@@ -90,8 +90,10 @@ const home = async (page, name) => {
   await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
   await shot(page, name);
 };
+// on a tablet or computer the side bar opens the week; on a phone, the button on Home
 const week = async (page, name) => {
-  await page.locator('#weekBtn').click();
+  const side = page.locator('#side [data-v="week"]');
+  await ((await side.isVisible()) ? side : page.locator('#weekBtn')).click();
   await expect(page.locator('#week')).toHaveClass(/\bon\b/);
   await shot(page, name);
 };
@@ -119,14 +121,14 @@ test.describe('phone', () => {
   test('week', ({ page }) => week(page, 'week'));
 });
 
-// a tablet propped up while you train
+// a tablet propped up on its side while you train: the timer beside the step, the next steps under it
 test.describe('tablet', () => {
-  test.use({ viewport: { width: 800, height: 1280 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
   test('run', ({ page }) => run(page, 'tablet-run'));
 });
 
-// planning the week at a desk
+// at a desk: Home with the side bar, and this week and the last 12 weeks beside today
 test.describe('computer', () => {
   test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  test('week', ({ page }) => week(page, 'computer-week'));
+  test('home', ({ page }) => home(page, 'computer-home'));
 });
