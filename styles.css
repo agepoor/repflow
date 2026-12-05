@@ -1507,6 +1507,12 @@ label .dh.bad {
 input[type='range'] {
   margin-block: 0;
 }
+/* under a label, a slider keeps its 44px tap area but draws only its 16px thumb in the middle of it: the tap area
+   reaches into the space around it, so the label's 8px and the gaps below are measured from what you see */
+label + input[type='range'] {
+  display: block; /* not on a line of text, whose spacing would add a gap under it */
+  margin-block: calc((var(--space-4) - var(--size-target)) / 2);
+}
 .chk {
   display: flex;
   gap: var(--space-2);
@@ -1655,9 +1661,10 @@ input[type='range'] {
   margin: 0.1em 0;
 } /* trimmed to the digits (cap height to baseline), so they sit exactly in the middle */
 #cueLine {
+  --cue-fs: min(clamp(20px, 4.2vh, 34px), 11cqw);
   font-family: var(--font-display);
   font-style: italic;
-  font-size: min(clamp(20px, 4.2vh, 34px), 11cqw);
+  font-size: var(--cue-fs);
   font-weight: 700;
   line-height: 1.15;
   max-width: 100%;
@@ -1671,7 +1678,18 @@ input[type='range'] {
 }
 #stage.cue #cueLine {
   display: -webkit-box;
-  min-height: 1.15em;
+  min-height: 0;
+  height: calc(1.15 * var(--cue-fs)); /* one line at its full size for the whole step: a longer word gets smaller */
+}
+/* While a step runs nothing on the run screen moves: a combo or a sequence's move keeps two lines' room at its full
+   size for the whole step (a longer one gets smaller to fit, ui/runner.js fitText), centred in it beside the circle */
+#run.calls #call {
+  height: calc(2 * 1.1 * var(--call-fs));
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 #big .ic {
   position: static;
@@ -1699,9 +1717,10 @@ input[type='range'] {
   color: var(--text-muted);
 }
 #call {
+  --call-fs: clamp(26px, 6vh, 56px);
   font-family: var(--font-display);
   font-style: italic;
-  font-size: clamp(26px, 6vh, 56px);
+  font-size: var(--call-fs);
   font-weight: 800;
   min-height: 1.2em;
   text-align: center;
@@ -1995,7 +2014,7 @@ input[type='range'] {
   margin: 0;
 }
 #run[data-timer='bar'] #cueLine {
-  font-size: min(clamp(20px, 4.2vh, 34px), 9cqw);
+  --cue-fs: min(clamp(20px, 4.2vh, 34px), 9cqw);
 }
 #run[data-timer='bar'].on:not(.fin) #phase {
   grid-area: phase;
@@ -2011,6 +2030,7 @@ input[type='range'] {
   margin-top: var(--space-3);
 }
 #run[data-timer='bar'].on:not(.fin) #call:not(:empty),
+#run[data-timer='bar'].calls #call,
 #run[data-timer='bar'].on:not(.fin) #tapHint:is(:not(:empty), .rsv) {
   margin-top: var(--space-2);
 }
@@ -2021,6 +2041,7 @@ input[type='range'] {
   display: none;
 }
 #run[data-timer='bar'].on:not(.fin) #call {
+  justify-content: flex-start; /* under the step's name, not centred in its room */
   grid-area: call;
   text-align: start;
   max-width: 100%;
@@ -2164,6 +2185,17 @@ input[type='range'] {
 }
 .flash {
   animation: fl 0.25s;
+}
+/* a new combo or count on the run screen fades in rather than popping: a pop changes its size, and on the big number
+   that read as the screen shaking */
+#big.flash,
+#call.flash {
+  animation: fade-in 0.25s;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0.35;
+  }
 }
 details.info {
   margin-top: 0; /* the 44px summary already leaves room above its text */
@@ -2502,6 +2534,8 @@ header {
    the same time; the run screen's transition checks the setting in ui/runner.js */
 @media (prefers-reduced-motion: reduce) {
   .flash,
+  #big.flash,
+  #call.flash,
   #doneView .badge {
     animation: none;
   }
@@ -3818,6 +3852,57 @@ dialog.sheet > p {
 .shlines details.info {
   border-top: 1px solid var(--border);
   margin: 0;
+}
+/* the list's switch and Hear one, on the right of its label; larger text moves them under it */
+.shacts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.lsw {
+  flex-wrap: nowrap;
+}
+.lsw button {
+  padding: 0 var(--space-3);
+}
+/* a list typed as plain text, as in the editor before the redesign */
+.typed {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+.thint {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+/* More settings: one fold for everything most steps leave as it is; its title names what's changed */
+details.more {
+  font-size: inherit;
+  color: inherit;
+}
+details.more > summary {
+  color: var(--text);
+}
+details.more > summary .dh,
+details.more > summary .mch {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+details.more > summary .mch {
+  color: var(--text); /* what's changed reads as a value, not as a hint */
+}
+details.more > .body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5); /* groups, as in the sheet above it */
+  margin: var(--space-3) 0 0; /* on the sheet's edge, not indented under the marker */
+}
+details.more > .body > .grid {
+  margin: 0;
+}
+details.more > .body > .grid + p {
+  margin: calc(var(--space-2) - var(--space-5)) 0 0; /* a note on the fields above it: 8px under them */
 }
 .seqrows {
   display: flex;

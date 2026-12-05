@@ -126,6 +126,10 @@ function renderOutline() {
   const b = SHEET && SHEET.kind === 'step' && cur.blocks.find((x) => x.id === SHEET.id),
     sum = document.getElementById('shSum');
   if (b && sum) sum.textContent = SH.sumLine(b);
+  const mt = b && document.getElementById(b.id + '-moreT');
+  if (mt) mt.innerHTML = SH.moreTitle(b);
+  const cn = b && b.type === 'boxing' && document.getElementById(b.id + '-combos-n');
+  if (cn) cn.textContent = `· ${SH.items(b, 'combos').length}`;
 }
 
 /* the timeline: every part to scale, a part without a fixed length as a short striped piece */
@@ -434,6 +438,13 @@ const SHEET_ACTS = {
     again(`${id}-${field}-add`);
   },
   chipAdd: (el, e, id, field) => again(SH.chipAdd(blk(id), field)),
+  // List or Type for this kind of list, from now on on this device
+  listAs: (el, e, id, field, v) => {
+    SH.setTyped(field, v === 'type');
+    SH.resetSheets();
+    again(`${id}-${field}-as-${v}`);
+  },
+  moreToggle: (el, e, id) => SH.moreToggle(el, id),
   hearOne: (el, e, id) => playCombo(id, Math.floor(Math.random() * SH.items(blk(id), 'combos').length)),
   seqOpen: (el, e, id, i) => {
     SH.seqOpen(i);

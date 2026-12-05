@@ -510,6 +510,8 @@ function stepUI() {
     X.said = i;
     if (!vOn()) runSay.textContent = s.label;
   }
+  // a combo or a sequence's move keeps two lines' room for the whole step, so a longer or shorter one moves nothing
+  run.classList.toggle('calls', !!(s.boxing || s.seq));
   showCall(s.seq ? s.label : X.ct, false);
   // beside the bar: the step of the workout, and the round only when there's more than one
   rRound.textContent = bar
@@ -758,7 +760,8 @@ function showCall(c, flash = true) {
   if (!c) return;
   const L = c.length,
     w = Math.max(...c.split(/\s+/).map((x) => x.length), Math.ceil(L / 3));
-  call.style.fontSize = L <= 10 ? '' : `min(56px, ${Math.round(480 / w)}px, ${(140 / w).toFixed(1)}vw)`;
+  // never bigger than a short combo (var(--call-fs)), only smaller where it's long
+  fitText(call, L <= 10 ? '' : `min(var(--call-fs), ${Math.round(480 / w)}px, ${(140 / w).toFixed(1)}vw)`);
   if (flash) {
     call.classList.remove('flash');
     void call.offsetWidth;
@@ -935,7 +938,21 @@ function fitBig() {
 }
 function fitCue() {
   const L = cueLine.textContent.length;
-  cueLine.style.fontSize = L <= 10 ? '' : `min(${Math.round(420 / L) + 10}px, ${((4.6 * 10) / L + 1.2).toFixed(1)}vh)`;
+  fitText(cueLine, L <= 10 ? '' : `min(${Math.round(420 / L) + 10}px, ${((4.6 * 10) / L + 1.2).toFixed(1)}vh)`);
+}
+/* the combo and the cue line keep a fixed room while a step runs (styles.css, nothing moves): a text that doesn't fit
+   at its size gets smaller until it does, instead of making the room bigger. Only when the text changes: it reads the
+   layout */
+function fitText(el, size) {
+  const key = el.textContent + '|' + size + '|' + innerWidth + 'x' + innerHeight;
+  if (el.dataset.fit === key) return;
+  el.dataset.fit = key;
+  el.style.fontSize = size;
+  for (let k = 0; k < 14 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1); k++) {
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs <= 12) break;
+    el.style.fontSize = Math.max(12, fs * 0.9) + 'px';
+  }
 }
 function render() {
   if (!X || !X.steps) return;

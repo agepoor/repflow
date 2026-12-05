@@ -1,6 +1,7 @@
 /* Browser test: the editor (#152, the only one since #191). It opens on the outline under a timeline, and the tasks
    from the editor prototype's test (#150) work: make a routine from nothing (1), change the rest after a step (3), set
-   a step to round 1 only (4), the routine's settings (5), move a step up and remove one (6). A routine saved by the old
+   a step to round 1 only (4), the routine's settings (5), move a step up and remove one (6). A step's sheet keeps its
+   basics in view and the rest under More settings, and its lists can be typed as plain text. A routine saved by the old
    editor opens with its rows and stays as it was, and the screen works with only the keyboard. */
 import { test, expect } from '@playwright/test';
 
@@ -33,6 +34,8 @@ async function newRoutine(page) {
 
 const edit = (page) => page.locator('#edit');
 const sheet = (page) => page.locator('#edSheet');
+// opens the open step's More settings, where everything but its basics is
+const more = (page) => sheet(page).locator('details.more > summary').click();
 
 // the routine as stored on this device
 const stored = (page, name) =>
@@ -209,7 +212,10 @@ test('task 3: change the rest after a step from 0:15 to 0:30', async ({ page }) 
   await addStep(page, 'Timed');
   await addStep(page, 'Timed');
   await page.locator('#e2List .olcard .olrow').first().click();
+  // Rest after is under More settings, whose title names it once it's set
+  await more(page);
   await sheet(page).getByLabel('Rest after').fill('0:15');
+  await expect(sheet(page).locator('details.more > summary')).toContainText('rest after 0:15');
   await sheet(page).locator('.shhead .shclose').click();
   const chip = page.locator('#e2List .olr').first();
   await expect(chip).toHaveText(/Rest.*0:15/);
@@ -288,6 +294,7 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
   await page.getByRole('button', { name: 'One round more' }).click();
   await page.locator('#e2List .olrow', { hasText: 'Sequence' }).click();
   await sheet(page).getByLabel('Step name').fill('Warm-up');
+  await more(page);
   await sheet(page).getByRole('radio', { name: 'Round 1' }).click();
   await expect(sheet(page).getByRole('radio', { name: 'Round 1' })).toBeFocused();
   await expect(sheet(page).locator('#shSum')).toContainText('round 1 only');
@@ -319,14 +326,15 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await sheet(page).getByRole('button', { name: '+ Word' }).click();
   await page.keyboard.type('up');
   await sheet(page).getByRole('button', { name: 'OK' }).click();
+  await more(page);
   await sheet(page).getByLabel('Show').selectOption('cue');
-  await sheet(page).getByText('Timing').click();
   await sheet(page).getByLabel('Breather between reps (s)').fill('1.5');
   await done();
 
   await open('Timed');
   await sheet(page).getByLabel('Duration').fill('0:45');
   await sheet(page).getByLabel('Said at the start').fill('Elbows under shoulders');
+  await more(page);
   await sheet(page).getByRole('radio', { name: 'Last round' }).click();
   await done();
 
@@ -348,8 +356,8 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await sheet(page).locator('.chips .chip', { hasText: '2-3-2' }).click();
   await sheet(page).getByRole('button', { name: 'Remove this combo' }).click();
   await sheet(page).getByLabel('Order').selectOption('sequence');
+  await more(page);
   await sheet(page).getByLabel('Calls').selectOption('tones');
-  await sheet(page).getByText('Timing').click();
   await sheet(page).getByLabel('Repeat each call ×').fill('2');
   await done();
 
@@ -359,6 +367,66 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   expect(timed).toMatchObject({ work: 45, cue: 'Elbows under shoulders', lastOnly: true });
   expect(seq.steps).toBe('Ready @tap\nArm circles\nStep two @tap\nHold @10\nJumping jacks');
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
+});
+
+test('lists typed as plain text: combos, count words and moves, stored as before; the device remembers Type', async ({
+  page,
+}) => {
+  await newRoutine(page);
+  await page.locator('#e2Name').fill('Typed');
+  const open = (chip) => ADD(page).getByRole('button', { name: chip, exact: true }).click();
+  const done = () => sheet(page).locator('.shhead .shclose').click();
+
+  await open('Boxing');
+  await sheet(page).getByRole('radiogroup', { name: 'Combos: edit as' }).getByRole('radio', { name: 'Type' }).click();
+  const combos = sheet(page).getByRole('textbox', { name: /^Combos/ });
+  await expect(combos).toHaveValue(/\S/);
+  await combos.fill('1-2\n1-1-2\nJab_Cross hook');
+  // typing doesn't draw the sheet again: the caret stays where it is, the count follows
+  await combos.press('End');
+  await combos.pressSequentially('-2');
+  await expect(combos).toBeFocused();
+  await expect(sheet(page).locator('.shrow .lbl2').first()).toContainText('· 3');
+  // a count length of its own is under More settings, and named on the fold and under the name once set
+  await more(page);
+  await sheet(page)
+    .getByLabel(/Count length/)
+    .fill('0.8');
+  await expect(sheet(page).locator('details.more > summary')).toContainText('own count 0.8 s');
+  await expect(sheet(page).locator('#shSum')).toContainText('own count 0.8 s');
+  await done();
+
+  await open('Reps');
+  await sheet(page)
+    .getByRole('radiogroup', { name: 'Count words: edit as' })
+    .getByRole('radio', { name: 'Type' })
+    .click();
+  await sheet(page)
+    .getByRole('textbox', { name: /^Count words/ })
+    .fill('Lift, swing, down');
+  await done();
+
+  await open('Sequence');
+  await sheet(page).getByRole('radiogroup', { name: 'Moves: edit as' }).getByRole('radio', { name: 'Type' }).click();
+  await sheet(page)
+    .getByRole('textbox', { name: /^Moves/ })
+    .fill('Ready @tap\nArm circles\nHold @1:30\nOops @x');
+  await expect(sheet(page).locator('.cuecount')).toContainText('Not understood: “@x”');
+  await done();
+
+  await page.locator('#edit').getByTitle('Back').click();
+  const [box, reps, seq] = (await stored(page, 'Typed')).blocks;
+  expect(box).toMatchObject({ combos: '1-2\n1-1-2\nJab_Cross hook-2', tempo: 0.8 });
+  expect(reps.cues).toBe('Lift, swing, down');
+  expect(seq.steps).toBe('Ready @tap\nArm circles\nHold @1:30\nOops @x');
+
+  // after a reload, a new boxing step's combos open as text again; List brings the chips back
+  await page.reload();
+  await openRoutine(page, 'Typed');
+  await page.locator('#e2List .olcard .olrow').first().click();
+  await expect(sheet(page).getByRole('textbox', { name: /^Combos/ })).toBeVisible();
+  await sheet(page).getByRole('radio', { name: 'List' }).click();
+  await expect(sheet(page).locator('.chips .chip', { hasText: 'Jab_Cross hook-2' })).toBeVisible();
 });
 
 test('task 5: days, part of day, colour, sound, tracking and notes are in Routine settings, and saved', async ({
