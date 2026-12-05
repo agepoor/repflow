@@ -218,7 +218,16 @@
         <div id="edNew" class="e2">
           <div class="e2top">
             <label for="e2Name" class="caps">Routine name</label>
-            <input id="e2Name" placeholder="Routine name" data-on="input:e2Name" />
+            <!-- at most 40 characters for a new name (#220); a longer one from before, an import or another device
+                 stays as it is. The count shows near the limit (ui/outline.js nameCount) -->
+            <input
+              id="e2Name"
+              placeholder="Routine name"
+              maxlength="40"
+              aria-describedby="e2Count"
+              data-on="input:e2Name"
+            />
+            <span id="e2Count" class="e2count tnum" aria-live="polite" hidden></span>
           </div>
           <div id="e2About" class="e2about">
             <div class="e2abhead">

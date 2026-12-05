@@ -45,10 +45,19 @@ function renderAbout() {
 function row(k, no, kind, name, time, act, extra = '') {
   return `<button class="olrow ${kind}" data-k="${k}" ${act}${extra}><span class="olno tnum">${no}</span><span class="olbar"></span><span class="grow">${name}</span><span class="tnum">${time}</span><span class="olgo">${svgi('right', 16)}</span></button>`;
 }
+/* the name's length against its limit (issue 220), shown only near it so it stays quiet while you type a short name */
+const NAME_MAX = 40,
+  NAME_COUNT = 30;
+function nameCount() {
+  const n = e2Name.value.length;
+  e2Count.hidden = n < NAME_COUNT;
+  e2Count.textContent = n < NAME_COUNT ? '' : `${n} / ${NAME_MAX}`;
+}
 /* fills in the card, the timeline and the outline from the routine being edited */
 function renderOutline() {
   if (!cur) return;
   if (document.activeElement !== e2Name) e2Name.value = cur.name;
+  nameCount();
   renderAbout();
   renderTimeline();
   const n = Math.max(1, cur.rounds | 0);
@@ -514,6 +523,7 @@ export {
   SHEET_ACTS,
   edReset,
   renderOutline,
+  nameCount,
   refreshSheet,
   openSheet,
   closeSheet,

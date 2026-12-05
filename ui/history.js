@@ -141,7 +141,7 @@ function workoutRow(h) {
     '<summary>' +
     `<span class="htime">${new Date(h.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>` +
     `<i class="wdot on" style="--c:${COLORS[h.color] || COLORS.blue}"></i>` +
-    `<b>${esc(h.name)}</b><span class="hdur">${mmss(h.dur)}</span>` +
+    `<b class="ell" title="${esc(h.name)}">${esc(h.name)}</b><span class="hdur">${mmss(h.dur)}</span>` +
     '</summary>' +
     `<div class="hmore"><span class="muted">${bits.join(' · ')}</span>` +
     `<button class="ghost" ${does('click:delHist', h.id)}>${svgi('trash', 16)}Remove</button></div>` +

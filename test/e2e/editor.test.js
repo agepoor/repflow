@@ -109,6 +109,34 @@ test('a routine from the old editor opens with its rows and is stored unchanged'
   expect(rest).toEqual(OLD);
 });
 
+// a new name stops at 40 characters, with the count from 30 on; a longer one stored before is kept whole (#220)
+test('a new name takes at most 40 characters and shows its count near the limit', async ({ page }) => {
+  await newRoutine(page);
+  const name = page.locator('#e2Name'),
+    count = page.locator('#e2Count');
+  await name.fill('');
+  await page.keyboard.type('Shadow boxing');
+  await expect(count).toBeHidden();
+  await page.keyboard.type(' with a jump rope warm-up and a long cool-down');
+  await expect(name).toHaveValue('Shadow boxing with a jump rope warm-up a');
+  await expect(count).toBeVisible();
+  await expect(count).toHaveText('40 / 40');
+  await expect(name).toHaveAttribute('aria-describedby', 'e2Count');
+});
+test('a longer name stored before opens whole and is stored unchanged', async ({ page }) => {
+  const long = 'Morning mobility with shoulder circles, hip openers, deep squats and a long cool-down walk';
+  await page.evaluate((r) => localStorage.setItem('rf2_routines', JSON.stringify([r])), { ...OLD, name: long });
+  await page.reload();
+  await openRoutine(page, 'Morning mobility');
+  await expect(page.locator('#e2Name')).toHaveValue(long);
+  await expect(page.locator('#e2Count')).toHaveText('90 / 40');
+  // another change saves the routine; the name stays as it was
+  await page.getByRole('button', { name: 'One round more' }).click();
+  await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
+  const r = await stored(page, long);
+  expect(r.rounds).toBe(4);
+});
+
 test('editor as the Focus board: name, settings and notes card, numbered rows, chips', async ({ page }) => {
   await newRoutine(page);
   await expect(page.locator('label[for="e2Name"]')).toHaveText('Routine name');
