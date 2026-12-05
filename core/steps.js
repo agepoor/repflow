@@ -39,6 +39,19 @@ import { holdMode, inRound, seqSteps } from './routine.js';
  */
 const rTot = (/** @type {Routine} */ r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
 /**
+ * Seconds of the workout still to go, t seconds into step i: what's left of that step plus every step after it. Steps
+ * without a length (a tap to start, reps you tap) count as nothing, as in rTot. The run screen's bar shows it.
+ * @param {Step[]} steps
+ * @param {number} i
+ * @param {number} t
+ * @returns {number}
+ */
+function timeLeft(steps, i, t) {
+  let left = Math.max(0, (steps[i]?.dur || 0) - Math.max(0, t));
+  for (let k = i + 1; k < steps.length; k++) left += steps[k].dur || 0;
+  return left;
+}
+/**
  * @param {Routine} r
  * @returns {Step[]}
  */
@@ -209,4 +222,20 @@ const moveTones = (c, tm) =>
     return i == null ? -1 : i;
   });
 const callTxt = (c) => spoken(c).replace(/-/g, ' ');
-export { rTot, build, stepLen, movesOf, moves, spoken, TONES, TICK, mkey, MOVES, moveId, toneMap, moveTones, callTxt };
+export {
+  rTot,
+  timeLeft,
+  build,
+  stepLen,
+  movesOf,
+  moves,
+  spoken,
+  TONES,
+  TICK,
+  mkey,
+  MOVES,
+  moveId,
+  toneMap,
+  moveTones,
+  callTxt,
+};

@@ -12,8 +12,8 @@ import {
   unbox,
 } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
-import { build, callTxt, moves, rTot, spoken, stepLen } from '../core/steps.js';
-import { fmt } from '../core/time.js';
+import { build, callTxt, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
+import { fmt, fmtDur } from '../core/time.js';
 import { cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
 import { COLORS, NEWER, esc, svgi, toast } from './html.js';
@@ -438,7 +438,8 @@ function claim() {
 }
 function ppIcon() {
   const p = !!(X && X.p != null);
-  pp.innerHTML = svgi(p ? 'play' : 'pause', 30);
+  // the label shows only beside the bar (styles.css), where Pause is a wide button as in the Focus design
+  pp.innerHTML = `${svgi(p ? 'play' : 'pause', 30)}<span class="ppl">${p ? 'Resume' : 'Pause'}</span>`;
   pp.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   const b = document.getElementById('mbPP');
   if (b) {
@@ -489,21 +490,31 @@ function setStep(i, at) {
 function stepUI() {
   const i = X.i,
     s = X.steps[i],
-    c = color(s);
+    c = color(s),
+    n = X.steps[i + 1],
+    bar = S.timer !== 'circle'; // the timer as a bar (the default) or the circle: Settings → Timer, a device setting
   // Focus: a plain screen; the step's colour (grey get ready, the routine's colour for work, green rest) marks the
   // slash before the step name and the ring, and the number turns grey outside work (styles.css, #run[data-kind])
   run.style.setProperty('--sc', c);
   run.dataset.kind = s.kind;
+  run.dataset.timer = bar ? 'bar' : 'circle';
+  kindL.textContent =
+    s.type === 'wait' ? 'Ready?' : s.kind === 'prep' ? 'Get ready' : s.kind === 'rest' ? 'Rest' : 'Work';
   ring.style.stroke = c;
-  phase.textContent = s.seq ? s.blk : s.label;
+  // beside the bar the kind of step (Get ready, Rest) is over the number already, so the line under it says what comes
+  // after it instead, as in the Focus design
+  const ahead = bar && s.kind !== 'work' && s.type === 'time' && n && n.type !== 'wait';
+  phase.textContent = ahead ? `${i === 0 ? 'Up first' : 'Next'}: ${n.seq ? n.blk : n.label}` : s.seq ? s.blk : s.label;
   // a screen reader hears each new step; the voice coach already says it when it's on (issue 131)
   if (X.said !== i) {
     X.said = i;
     if (!vOn()) runSay.textContent = s.label;
   }
   showCall(s.seq ? s.label : X.ct, false);
-  rRound.textContent = `Round ${s.round}/${X.r.rounds}`;
-  const n = X.steps[i + 1];
+  // beside the bar: the step of the workout, and the round only when there's more than one
+  rRound.textContent = bar
+    ? `${i + 1} / ${X.steps.length}${X.r.rounds > 1 ? ` · Round ${s.round}/${X.r.rounds}` : ''}`
+    : `Round ${s.round}/${X.r.rounds}`;
   next.textContent = n
     ? n.type === 'wait'
       ? n.seq
@@ -511,6 +522,13 @@ function stepUI() {
         : `Next: ${n.label === 'Next round' ? `Round ${n.round} · ` : ''}${X.steps[i + 2] ? X.steps[i + 2].label + ' · ' : ''}tap to start`
       : `Next: ${n.label}${n.type === 'reps' ? ` · ${n.reps}×` : ` · ${fmt(n.dur)}`}`
     : 'Last one — finish strong';
+  // with the step after this one already under the number: the one after that
+  const n2 = X.steps[i + 2];
+  pNext.textContent = !ahead
+    ? next.textContent
+    : n2
+      ? `Then: ${n2.label}${n2.type === 'reps' ? ` · ${n2.reps}×` : n2.type === 'wait' ? '' : ` · ${fmt(n2.dur)}`}`
+      : 'Then the end';
   // Coming up (issue 193): the next four steps, each with its colour and how long, on a wide screen on its side
   const more = X.steps.slice(i + 1, i + 5);
   comingL.innerHTML = more.length
@@ -521,11 +539,12 @@ function stepUI() {
         )
         .join('')
     : '<li class="last"><span>Last one — finish strong</span></li>';
+  const tgt = bar ? 'the number' : 'the circle';
   tapHint.textContent =
     s.type === 'wait'
-      ? 'Tap the circle when ready · space works too'
+      ? `Tap ${tgt} when ready · space works too`
       : s.type === 'reps' && s.mode === 'tap'
-        ? 'Tap the circle for each ' + (s.counts > 1 ? 'count' : 'rep') + ' · space works too'
+        ? `Tap ${tgt} for each ` + (s.counts > 1 ? 'count' : 'rep') + ' · space works too'
         : vnTxt(s);
   tapHint.classList.toggle('rsv', !!s.boxing && vOn()); // room for the voice line, so nothing moves when it shows up
   // text under the number: room is kept for the whole step (nothing jumps within a step), and only when the step has text,
@@ -1006,9 +1025,17 @@ function render() {
     });
   }
   ring.style.strokeDashoffset = s.type === 'wait' ? 0 : 289.03 * (1 - Math.min(1, frac));
-  // overall progress
-  const tot = X.steps.length;
-  rBar.style.width = ((X.i + Math.min(1, frac)) / tot) * 100 + '%';
+  // overall progress: by steps in the top bar; by time beside the bar, with what's left (steps without a length, a tap
+  // to start or reps you tap, count by steps there too)
+  const tot = X.steps.length,
+    byStep = ((X.i + Math.min(1, frac)) / tot) * 100;
+  rBar.style.width = byStep + '%';
+  if (run.dataset.timer === 'bar') {
+    const all = timeLeft(X.steps, 0, 0),
+      left = timeLeft(X.steps, X.i, s.type === 'time' || s.mode === 'guided' ? t : 0);
+    pBar.style.width = (all ? (1 - left / all) * 100 : byStep) + '%';
+    pLeft.textContent = `${fmtDur(left)} left`;
+  }
   if (MINI) miniTx();
 }
 // for the modules that replace these

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVES, build, moveId, moveTones, moves, movesOf, rTot, stepLen, toneMap } from '../core/steps.js';
+import { MOVES, build, moveId, moveTones, moves, movesOf, rTot, stepLen, timeLeft, toneMap } from '../core/steps.js';
 
 const timed = (name, work, extra = {}) => ({ id: name, type: 'timed', name, work, ...extra });
 const routine = (blocks, extra = {}) => ({ id: 'r', name: 'R', rounds: 1, rest: 0, prep: 0, blocks, ...extra });
@@ -220,5 +220,22 @@ describe('boxing combos', () => {
   it("a move's tone is its place in MOVES", () => {
     const tm = toneMap([{ type: 'boxing', combos: MOVES.join(' ') }]);
     expect(moveTones(MOVES.join(' '), tm)).toEqual(MOVES.map((m, i) => i));
+  });
+});
+
+describe('timeLeft: the workout still to go', () => {
+  const st = build(routine([timed('A', 30), timed('B', 20)], { rounds: 2, rest: 60, prep: 10 }));
+  it('at the start it is the whole workout', () => {
+    expect(timeLeft(st, 0, 0)).toBe(rTot(routine([timed('A', 30), timed('B', 20)], { rounds: 2, rest: 60, prep: 10 })));
+  });
+  it('counts what is left of the step and every step after it', () => {
+    expect(timeLeft(st, 1, 12)).toBe(18 + 20 + 60 + 30 + 20);
+  });
+  it('never goes below zero, also past the end of a step', () => {
+    expect(timeLeft(st, st.length - 1, 99)).toBe(0);
+  });
+  it('a step without a length counts as nothing', () => {
+    const w = [{ type: 'wait', kind: 'prep', label: 'Tap', round: 1 }, ...st];
+    expect(timeLeft(w, 0, 5)).toBe(timeLeft(st, 0, 0));
   });
 });
