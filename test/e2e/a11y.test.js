@@ -236,7 +236,10 @@ async function steady(page, ms) {
         // size of the text in it may follow the text (a long combo gets smaller), the number's size may not
         const cs = getComputedStyle(e),
           x = cs.textAlign === 'center' ? `middle ${q((r.left + r.right) / 2)}` : `left ${q(r.left)}`;
-        seen[id].add(`${x} top ${q(r.top)} height ${q(r.height)}${id === 'big' ? ` font ${cs.fontSize}` : ''}`);
+        // the number's box keeps its width too: a box that shrinks with its digits left bits of the wider number on screen
+        seen[id].add(
+          `${x} top ${q(r.top)} height ${q(r.height)}${id === 'big' ? ` width ${q(r.width)} font ${cs.fontSize}` : ''}`,
+        );
       }
     }
     return {
@@ -284,9 +287,20 @@ for (const [timer, w, h] of [
       await sh.locator('details.more > summary').click();
       await sh.getByLabel(/Count length/).fill('0.4');
       await sh.locator('.shhead .shclose').click();
+      // a sequence's moves count down their seconds: from 10 to 9 the number gets a digit narrower
+      await page
+        .getByRole('group', { name: 'Add a step' })
+        .getByRole('button', { name: 'Sequence', exact: true })
+        .click();
+      await sh.getByLabel('Each move').fill('0:12');
+      await sh.getByLabel('Each move').blur();
+      await sh.getByRole('radio', { name: 'Type' }).click();
+      await sh.getByRole('textbox', { name: /^Moves/ }).fill('Arm circles\nLeg swings');
+      await sh.locator('.shhead .shclose').click();
       await startFromHome(page, 'Steady');
       await page.getByRole('button', { name: 'Next', exact: true }).click(); // past Get ready
-      await expect(page.locator('#call')).not.toBeEmpty();
+      // the first combo comes once the voice has said the step's name: 1.5 s in, at most 4 s later (ui/runner.js boxCall)
+      await expect(page.locator('#call')).not.toBeEmpty({ timeout: 8000 });
       const box = await steady(page, 6000);
       expect(box.calls, 'combos called while recording').toBeGreaterThan(3);
       expect.soft(box.moved, 'moved during combos').toEqual([]);
@@ -295,6 +309,11 @@ for (const [timer, w, h] of [
       await page.waitForTimeout(300);
       const counts = await steady(page, 3000);
       expect.soft(counts.moved, 'moved during counts').toEqual([]);
+      await page.getByRole('button', { name: 'Next', exact: true }).click(); // to the sequence's first move: 12, 11, …
+      await expect(page.locator('#big')).toHaveText('11', { timeout: 3000 });
+      const down = await steady(page, 2500);
+      expect(await page.locator('#big').textContent(), 'past 10 while recording').toMatch(/^[89]$/);
+      expect.soft(down.moved, 'moved counting down past 10').toEqual([]);
       expect.soft(counts.cut, 'cut off').toEqual([]);
       await page.getByRole('button', { name: 'Stop' }).click();
     });
@@ -318,7 +337,8 @@ test.describe('run screen on a short screen (a browser tab) with text at 200%', 
       await startFromHome(page, 'Morning boxing and mobility');
       // past Get ready, to a combo: the call, the step name, the time and the cue all show
       await page.getByRole('button', { name: 'Next', exact: true }).click();
-      await expect(page.locator('#call')).not.toBeEmpty();
+      // the first combo comes once the voice has said the step's name: 1.5 s in, at most 4 s later (ui/runner.js boxCall)
+      await expect(page.locator('#call')).not.toBeEmpty({ timeout: 8000 });
       expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
       // the pill a following device shows; set here, as this test has no second device
       await page.evaluate(() => {
@@ -802,6 +822,22 @@ test.describe('the editor on a computer', () => {
   });
 });
 
+// every logo on screen draws inside its own box: a part of it past its viewBox is cut off (the rail's symbol was)
+const logoCut = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('svg.brand')]
+      .filter((svg) => svg.getBoundingClientRect().width > 0)
+      .flatMap((svg) => {
+        const b = svg.getBBox(),
+          v = svg.viewBox.baseVal;
+        return b.x >= v.x && b.y >= v.y && b.x + b.width <= v.x + v.width && b.y + b.height <= v.y + v.height
+          ? []
+          : [
+              `${svg.closest('[id]').id} ${svg.getAttribute('class')}: drawing ${Math.round(b.x)} ${Math.round(b.y)} ${Math.round(b.width)}×${Math.round(b.height)} in a box ${v.x} ${v.y} ${v.width}×${v.height}`,
+            ];
+      }),
+  );
+
 // the side bar (#193): on a computer it opens each view and marks it, in place of Home's icons and the views' Back;
 // leaving the editor by it saves the routine, as Back does. On a phone it isn't there
 test.describe('the side bar on a computer', () => {
@@ -811,6 +847,7 @@ test.describe('the side bar on a computer', () => {
     const side = page.getByRole('navigation', { name: 'Main' });
     await expect(side).toBeVisible();
     await expect(page.locator('#lib > header .row')).toBeHidden();
+    expect.soft(await logoCut(page), "the side bar's logo is cut off").toEqual([]);
     for (const [name, id] of [
       ['This week', 'week'],
       ['History', 'hist'],
@@ -842,6 +879,7 @@ test.describe('the side bar on a computer', () => {
     await page.goto('./');
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
     await expect(page.locator('#lib > header .row')).toBeVisible();
+    expect.soft(await logoCut(page), "Home's logo is cut off").toEqual([]);
   });
   // a phone on its side (and a tablet held upright): a rail of icons, each still named; every screen checked there
   test('a phone on its side: a rail of icons; every screen fits, tap areas and WCAG A/AA', async ({ page }) => {
@@ -850,6 +888,7 @@ test.describe('the side bar on a computer', () => {
     const side = page.getByRole('navigation', { name: 'Main' });
     expect((await side.boundingBox()).width).toBeLessThanOrEqual(80);
     await expect(side.locator('.navt').first()).toHaveCSS('position', 'absolute');
+    expect.soft(await logoCut(page), "the rail's logo is cut off").toEqual([]);
     for (const [name, id] of [
       ['Today', 'lib'],
       ['This week', 'week'],
