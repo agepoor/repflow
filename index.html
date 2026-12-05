@@ -457,6 +457,7 @@
         </section>
         <section class="sset">
           <h3 class="sech">Run</h3>
+          <div id="timerForm"></div>
           <div class="srows" id="devForm"></div>
           <div class="sgrp">
             <h4 class="ssub">Sound &amp; voice for routines</h4>
@@ -599,6 +600,8 @@
           />
         </svg>
         <div class="center">
+          <!-- with the bar (Settings → Timer): what kind of step, Get ready, Work or Rest, over the number -->
+          <div id="kindL"></div>
           <div id="big">0</div>
           <div id="cueLine"></div>
           <div id="sub"></div>
@@ -612,6 +615,11 @@
         <ol id="comingL"></ol>
       </div>
       <div id="tapHint"></div>
+      <!-- the bar (Settings → Timer, the default): the workout so far, what's next and how long is left -->
+      <div id="prog">
+        <div class="bar"><i id="pBar"></i></div>
+        <p class="prow"><span id="pNext"></span><span id="pCome">Coming up</span><span id="pLeft"></span></p>
+      </div>
       <div id="doneView"></div>
       <!-- the step name for a screen reader when the voice coach is off (#131) -->
       <p class="sr" id="runSay" aria-live="polite"></p>

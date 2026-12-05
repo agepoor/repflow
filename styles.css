@@ -519,12 +519,17 @@ h2 {
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 52px;
-  padding-block: var(--space-1);
+  padding-block: var(--space-3); /* what's in a row stays 12px clear of the lines between rows */
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-md);
 }
-/* lines divide the rows; the list itself ends without one (no second line where a group or section follows) */
+/* lines divide the rows; the list itself ends without one (no second line where a group or section follows), and
+   where there's no line the section's own gaps apply, without the row's padding on top of them */
+.srow:first-child {
+  padding-top: 0;
+}
 .srow:last-child {
+  padding-bottom: 0;
   border-bottom: 0;
 }
 .srt {
@@ -673,7 +678,7 @@ h2 {
 /* the brand slash, as every section heading has (issue 215: no routine dot; the big name says which routine), 8px
    before its text like the others: the flex gap gives the 8px */
 .nxhero .sech.nxhead::before {
-  margin-right: 0;
+  --slash-gap: 0px;
 }
 /* "Up next · Midday" keeps to one line; on a narrow screen the bars get shorter instead */
 .nxhead .nxwhen {
@@ -856,13 +861,26 @@ h2 {
 .sech .sht::before {
   content: '';
   display: inline-block;
-  width: 4px;
-  height: 1.1em;
-  margin-right: var(--space-2);
+  --slash-h: 1.1em;
   background: var(--text-muted); /* grey, not the accent: orange next to the routines' colour dots competed with them */
-  transform: skewX(-16deg);
   vertical-align: -0.2em;
 } /* brand slash */
+/* The brand slash: a 4px bar leaning 16°, drawn as a slanted shape inside its own box (not a skewed box, whose foot stuck
+   out past the content edge and was cut off wherever the heading's box clips, as a line clamp or … does). Its foot is on
+   the content edge; the gap to the text is measured from its middle, as the eye does (--slash-gap, 8px; 0 where a flex
+   gap gives it). --slash-h is its height. */
+.sech:not(.shead)::before,
+.sech .sht::before,
+#phase:not(:empty)::before,
+#kindL::before,
+#doneView .dlab::before {
+  --slash-lean: calc(0.2867 * var(--slash-h)); /* tan 16° × height: how far the top leans right of the foot */
+  flex: none;
+  width: calc(4px + var(--slash-lean));
+  height: var(--slash-h);
+  margin-right: calc(var(--slash-gap, var(--space-2)) - var(--slash-lean) / 2);
+  clip-path: polygon(var(--slash-lean) 0, 100% 0, 4px 100%, 0 100%);
+}
 /* sections on Home stand apart: 24px, the gap between sections (design/README.md) */
 .grp + .sech,
 .noday + .sech {
@@ -1625,11 +1643,8 @@ label + input[type='range'] {
 #phase:not(:empty)::before {
   content: '';
   display: inline-block;
-  width: 4px;
-  height: 0.9em;
-  margin-right: var(--space-2);
+  --slash-h: 0.9em;
   background: var(--sc, var(--accent));
-  transform: skewX(-16deg);
   vertical-align: -0.08em;
 }
 #big {
@@ -1893,6 +1908,265 @@ label + input[type='range'] {
   flex: 1;
   min-width: 0;
   color: var(--text);
+}
+/* The timer as a bar (Settings → Timer, the default; Focus design): no circle. The kind of step over a big number on the
+   left edge, the step and its cue under it, then a bar with the workout so far, what's next and how long is left, and a
+   wide Pause between Previous and Next. A grid, so the parts sit in the design's order whatever their order in
+   index.html. The circle (data-timer='circle') keeps the layout above. */
+#kindL,
+#prog,
+#pCome,
+#pp .ppl {
+  display: none;
+}
+#run[data-timer='bar'].on:not(.fin) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* the number's row takes the free space (most of it, so the step sits a little under the middle as in the design), and
+     the number is as big as fits that row: a short screen or large text makes it smaller rather than scroll */
+  grid-template-rows: auto minmax(0, 2fr) auto auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'top' 'stage' 'phase' 'call' 'pips' 'tap' '.' 'prog' 'ctrl';
+  row-gap: 0; /* each part spaces itself from the one above, and only when it shows: an empty row takes no room */
+  justify-items: stretch;
+  align-items: stretch; /* not centred as in the circle's column: the number's row is sized by the grid, not its content */
+  padding-inline: max(var(--space-6), env(safe-area-inset-left)) max(var(--space-6), env(safe-area-inset-right));
+}
+#run[data-timer='bar'].on:not(.fin) .top {
+  grid-area: top;
+  max-width: none;
+  padding-bottom: var(
+    --space-3
+  ); /* the height of the progress bar it no longer shows (moved down to #prog), so the
+  minimize button keeps its room */
+}
+#run[data-timer='bar'] .top .bar,
+#run[data-timer='bar'].on:not(.fin) #next,
+#run[data-timer='bar'].on:not(.fin) #coming {
+  display: none;
+}
+#run[data-timer='bar'] #stage {
+  grid-area: stage;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  width: 100%;
+  display: block;
+  container-type: size; /* the number is sized from the room this row gets (cqw, cqh) */
+  --over-under: calc(1rem + 48px); /* the kind of step over the number, the line under it and the gaps between */
+}
+#run[data-timer='bar'] #stage.nosub {
+  --over-under: calc(1rem + 16px); /* no line under it */
+}
+#run[data-timer='bar'] #stage svg {
+  display: none;
+}
+#run[data-timer='bar'] #stage .center {
+  width: 100%;
+  height: 100%;
+  justify-content: flex-end;
+  align-items: flex-start;
+  text-align: start;
+  gap: var(--space-2);
+}
+#run[data-timer='bar'] #kindL {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+#run[data-timer='bar'] #kindL::before {
+  content: '';
+  --slash-h: 14px;
+  --slash-gap: 0px; /* the flex gap gives the 8px */
+  background: var(--sc, var(--accent));
+}
+#run[data-timer='bar'] #big {
+  /* as wide as the design on a phone, and never taller than its row leaves after the kind of step over it and the line
+     under it */
+  font-size: min(44cqw, calc((100cqh - var(--over-under)) / 0.9));
+  line-height: 0.9;
+  text-box: none;
+  /* the font's tall ascent and descent reach past the snug line and would count as overflow of the timer's row; the
+     digits themselves stay inside, with a margin for the italic's slant */
+  overflow-y: clip;
+  overflow-clip-margin: 0.1em;
+  letter-spacing: -0.03em;
+  margin: var(--space-1) 0 0;
+}
+#run[data-timer='bar'] #big .ic {
+  margin: 0;
+}
+#run[data-timer='bar'] #cueLine {
+  font-size: min(clamp(20px, 4.2vh, 34px), 9cqw);
+}
+#run[data-timer='bar'].on:not(.fin) #phase {
+  grid-area: phase;
+  text-align: start;
+  max-width: 100%;
+  font-size: clamp(var(--fs-lg), 3vh, var(--fs-2xl));
+  line-height: 1.3;
+}
+#run[data-timer='bar'] #phase::before {
+  display: none; /* the kind of step over the number carries the step's colour */
+}
+#run[data-timer='bar'].on:not(.fin) #phase:not(:empty) {
+  margin-top: var(--space-3);
+}
+#run[data-timer='bar'].on:not(.fin) #call:not(:empty),
+#run[data-timer='bar'].on:not(.fin) #tapHint:is(:not(:empty), .rsv) {
+  margin-top: var(--space-2);
+}
+#run[data-timer='bar'].on:not(.fin) #pips:not(:empty) {
+  margin-top: var(--space-3);
+}
+#run[data-timer='bar'].on:not(.fin) #pips:empty {
+  display: none;
+}
+#run[data-timer='bar'].on:not(.fin) #call {
+  grid-area: call;
+  text-align: start;
+  max-width: 100%;
+}
+#run[data-timer='bar'].on:not(.fin) #pips {
+  grid-area: pips;
+  justify-content: flex-start;
+}
+#run[data-timer='bar'].on:not(.fin) #tapHint {
+  grid-area: tap;
+}
+#run[data-timer='bar'].on:not(.fin) #prog {
+  grid-area: prog;
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+#prog .bar {
+  margin: 0;
+}
+#prog .bar i {
+  background: var(--accent);
+}
+.prow {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+#pNext {
+  min-width: 0;
+  white-space: nowrap; /* one line, cut off with …, so the bar never takes room from the number */
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#pLeft {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+/* Previous, a wide Pause with its name, Next; Stop and the sound at the ends, quieter */
+#run[data-timer='bar'].on:not(.fin) .ctrl {
+  grid-area: ctrl;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  column-gap: var(--space-2);
+  justify-items: stretch;
+  max-width: none;
+  margin-top: var(--space-6);
+  container-type: inline-size; /* Pause drops its name where the row is too narrow for it (large text, a small phone) */
+}
+#run[data-timer='bar'] .ctrl button.sm {
+  width: var(--size-target);
+}
+#run[data-timer='bar'] .ctrl button.md {
+  width: 52px;
+  border-radius: var(--radius-lg);
+}
+#run[data-timer='bar'] .ctrl #pp {
+  width: auto;
+  height: 56px;
+  border-radius: var(--radius-lg);
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+}
+#run[data-timer='bar'] .ctrl #pp .ic {
+  width: 20px;
+  height: 20px;
+}
+#run[data-timer='bar'] #pp .ppl {
+  display: inline;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: var(--fs-lg);
+}
+@container (max-width: 18em) {
+  #run[data-timer='bar'] #pp .ppl {
+    display: none;
+  }
+}
+/* on its side (a phone, a tablet, a computer): the kind of step and the number on the left, the rest on the right */
+@media (orientation: landscape) and (max-height: 32em), (orientation: landscape) and (min-width: 48em) {
+  #run[data-timer='bar'].on:not(.fin) {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top top'
+      'stage .'
+      'stage phase'
+      'stage call'
+      'stage pips'
+      'stage tap'
+      'stage prog'
+      'stage .'
+      'stage ctrl';
+    column-gap: var(--space-16);
+  }
+  #run[data-timer='bar'] #stage .center {
+    justify-content: center;
+  }
+  #run[data-timer='bar'] #big {
+    font-size: min(36cqw, calc((100cqh - var(--over-under)) / 0.9));
+  }
+  #run[data-timer='bar'].on:not(.fin) .ctrl {
+    margin-top: var(--space-3);
+  }
+}
+/* a tablet or computer on its side: the next four steps under the bar, as Coming up */
+@media (orientation: landscape) and (min-width: 48em) and (min-height: 32.01em) {
+  #run[data-timer='bar'].on:not(.fin) {
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'top top'
+      'stage .'
+      'stage phase'
+      'stage call'
+      'stage pips'
+      'stage tap'
+      'stage prog'
+      'stage coming'
+      'stage .'
+      'stage ctrl';
+  }
+  #run[data-timer='bar'] #pNext {
+    display: none;
+  }
+  #run[data-timer='bar'] #pCome {
+    display: inline;
+  }
+  #run[data-timer='bar'].on:not(.fin) #coming {
+    grid-area: coming;
+    display: flex;
+    margin-top: var(--space-3);
+  }
+  #run[data-timer='bar'] #coming .sech {
+    display: none;
+  }
 }
 .flash {
   animation: fl 0.25s;
@@ -2195,11 +2469,8 @@ header {
 #doneView .dlab::before {
   content: '';
   display: inline-block;
-  width: 4px;
-  height: 1.1em;
-  margin-right: var(--space-2);
+  --slash-h: 1.1em;
   background: var(--c, var(--accent));
-  transform: skewX(-16deg);
   vertical-align: -0.2em;
 }
 #doneView .dtime {
