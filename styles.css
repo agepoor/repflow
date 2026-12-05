@@ -519,12 +519,17 @@ h2 {
   justify-content: space-between;
   gap: var(--space-3);
   min-height: 52px;
-  padding-block: var(--space-1);
+  padding-block: var(--space-3); /* what's in a row stays 12px clear of the lines between rows */
   border-bottom: 1px solid var(--border);
   font-size: var(--fs-md);
 }
-/* lines divide the rows; the list itself ends without one (no second line where a group or section follows) */
+/* lines divide the rows; the list itself ends without one (no second line where a group or section follows), and
+   where there's no line the section's own gaps apply, without the row's padding on top of them */
+.srow:first-child {
+  padding-top: 0;
+}
 .srow:last-child {
+  padding-bottom: 0;
   border-bottom: 0;
 }
 .srt {

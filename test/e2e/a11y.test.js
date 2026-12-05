@@ -505,6 +505,20 @@ const settingsGaps = (page) =>
         if (gap !== want) out.push(`${sec}: ${label(a)} → ${label(b)} ${gap}px (want ${want})`);
       }
     }
+    // a list of rows divided by lines (Volume, Vibrate, …): what's in a row stays 12px clear of each line
+    for (const row of document.querySelectorAll('#set .srow')) {
+      const kids = [...row.children].filter(shown);
+      if (!shown(row) || !kids.length) continue;
+      const r = row.getBoundingClientRect(),
+        name = row.querySelector('.srt')?.firstChild?.textContent,
+        top = Math.min(...kids.map((k) => k.getBoundingClientRect().top)),
+        bottom = Math.max(...kids.map((k) => k.getBoundingClientRect().bottom)),
+        line = parseFloat(getComputedStyle(row).borderBottomWidth);
+      if (row.previousElementSibling?.matches('.srow') && top - r.top < 12)
+        out.push(`${name}: ${Math.round(top - r.top)}px under the line above it (want 12)`);
+      if (line && r.bottom - line - bottom < 12)
+        out.push(`${name}: ${Math.round(r.bottom - line - bottom)}px above the line under it (want 12)`);
+    }
     return out;
   });
 
