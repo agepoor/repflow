@@ -27,12 +27,30 @@ function setOpt(k, v) {
   S[k] = v;
   persist();
 } // a device setting from its checkbox
-// Mode: light, dark or as the phone is (ui/theme.js); a row of radio buttons like the editor's choices
-const modeChoice = () =>
-  `<span class="lbl2" id="modeL">Mode</span><div class="seg" role="radiogroup" aria-labelledby="modeL">${MODES.map(
-    ([v, l]) =>
-      `<button type="button" role="radio" id="mode-${v}" aria-checked="${v === modeOf()}" class="${v === modeOf() ? 'on' : ''}" ${does('click:setMode', v)}>${l}</button>`,
-  ).join('')}</div>`;
+// a row of radio buttons like the editor's choices: Mode (light, dark or as the phone is, ui/theme.js) and the run
+// screen's Timer
+const choice = (key, label, opts, cur, act) =>
+  `<span class="lbl2" id="${key}L">${label}</span><div class="seg" role="radiogroup" aria-labelledby="${key}L">${opts
+    .map(
+      ([v, l]) =>
+        `<button type="button" role="radio" id="${key}-${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" ${does(act, v)}>${l}</button>`,
+    )
+    .join('')}</div>`;
+const markChoice = (key, opts, v) =>
+  opts.forEach(([k]) => {
+    const b = document.getElementById(`${key}-${k}`);
+    if (!b) return;
+    b.setAttribute('aria-checked', String(k === v));
+    b.classList.toggle('on', k === v);
+  });
+const modeChoice = () => choice('mode', 'Mode', MODES, modeOf(), 'click:setMode');
+// the run screen's timer: a bar under the number (Focus, the default) or the circle around it. A device setting, like the
+// volume: a phone held at arm's length and a computer across the room can differ
+const TIMERS = [
+  ['bar', 'Bar'],
+  ['circle', 'Circle'],
+];
+const timerOf = () => (S.timer === 'circle' ? 'circle' : 'bar');
 // a row of Settings with a switch at its end: the name, a hint under it, and the checkbox the label taps
 const switchRow = (name, hint, on, act) =>
   `<label class="chk srow"><span class="srt">${name}${hint ? `<span class="muted">${hint}</span>` : ''}</span><input type="checkbox" ${on ? 'checked' : ''} ${act}></label>`;
@@ -40,16 +58,17 @@ function setMode(v) {
   S.mode = v;
   persist();
   applyMode();
-  MODES.forEach(([k]) => {
-    const b = document.getElementById(`mode-${k}`);
-    if (!b) return;
-    b.setAttribute('aria-checked', String(k === v));
-    b.classList.toggle('on', k === v);
-  });
+  markChoice('mode', MODES, v);
+}
+function setTimer(v) {
+  S.timer = v;
+  persist();
+  markChoice('timer', TIMERS, v);
 }
 function openSettings() {
   setTimeout(vdShow);
   modeForm.innerHTML = modeChoice();
+  timerForm.innerHTML = choice('timer', 'Timer', TIMERS, timerOf(), 'click:setTimer');
   devForm.innerHTML = `<div class="srow"><span class="srt">Volume</span>${volCtl('inline')}</div>${switchRow(
     'Vibrate',
     'Android only',
@@ -96,4 +115,4 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export { switchRow, resetAll, addPresets, setOpt, setMode, openSettings, fillReport, copyReport };
+export { switchRow, resetAll, addPresets, setOpt, setMode, setTimer, timerOf, openSettings, fillReport, copyReport };

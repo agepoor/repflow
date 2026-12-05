@@ -195,66 +195,85 @@ const overlaps = (page) =>
     return out;
   });
 
+// the run screen's timer (Settings → Timer): the bar is the default, the circle is set on this device before the app loads
+const useTimer = (page, timer) =>
+  timer === 'circle' &&
+  page.addInitScript(() => {
+    if (localStorage.getItem('rf2_set') === null) localStorage.setItem('rf2_set', JSON.stringify({ timer: 'circle' }));
+  });
+
 test.describe('run screen on a short screen (a browser tab) with text at 200%', () => {
   test.use({ viewport: { width: 412, height: 640 } });
 
-  test('nothing overlaps, also with the pill for a workout running elsewhere', async ({ page, context }) => {
-    const cdp = await context.newCDPSession(page);
-    await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
-    await page.goto('./');
-    await newRoutine(page);
-    await page.locator('#e2Name').fill('Morning boxing and mobility');
-    await addStep(page, 'Boxing');
-    await startFromHome(page, 'Morning boxing and mobility');
-    // past Get ready, to a combo: the call, the step name, the time and the cue all show
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
-    await expect(page.locator('#call')).not.toBeEmpty();
-    expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
-    // the pill a following device shows; set here, as this test has no second device
-    await page.evaluate(() => {
-      Object.assign(document.getElementById('live'), { hidden: false, textContent: 'Running on Windows · Chrome' });
+  for (const timer of ['bar', 'circle'])
+    test(`${timer}: nothing overlaps, also with the pill for a workout running elsewhere`, async ({
+      page,
+      context,
+    }) => {
+      await useTimer(page, timer);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+      await page.goto('./');
+      await newRoutine(page);
+      await page.locator('#e2Name').fill('Morning boxing and mobility');
+      await addStep(page, 'Boxing');
+      await startFromHome(page, 'Morning boxing and mobility');
+      // past Get ready, to a combo: the call, the step name, the time and the cue all show
+      await page.getByRole('button', { name: 'Next', exact: true }).click();
+      await expect(page.locator('#call')).not.toBeEmpty();
+      expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
+      // the pill a following device shows; set here, as this test has no second device
+      await page.evaluate(() => {
+        Object.assign(document.getElementById('live'), { hidden: false, textContent: 'Running on Windows · Chrome' });
+      });
+      expect.soft(await overlaps(page), 'overlapping on the run screen with the pill').toEqual([]);
+      await page.getByRole('button', { name: 'Stop' }).click();
     });
-    expect.soft(await overlaps(page), 'overlapping on the run screen with the pill').toEqual([]);
-    await page.getByRole('button', { name: 'Stop' }).click();
-  });
 });
 
 // on its side (issue 193): the timer left, the step and the controls right, nothing overlapping and nothing to scroll.
-// A phone keeps the one Next line; a tablet or computer lists the next steps (Coming up) in its place
+// A phone keeps the one Next line; a tablet or computer lists the next steps (Coming up) in its place. With the bar, the
+// Next line sits beside the bar (#pNext), and Coming up under it
 test.describe('run screen on its side', () => {
-  for (const [w, h, coming] of [
-    [915, 412, false],
-    [1194, 834, true],
-    [1280, 800, true],
-  ])
-    test(`${w}×${h}: two columns, nothing overlaps or scrolls${coming ? ', Coming up in place of Next' : ''}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width: w, height: h });
-      await page.goto('./');
-      await newRoutine(page);
-      await page.locator('#e2Name').fill('Side run');
-      for (const kind of ['Timed', 'Reps', 'Rest', 'Timed', 'Timed']) await addStep(page, kind);
-      await startFromHome(page, 'Side run');
-      await expect(page.locator('#run')).toHaveCSS('display', 'grid');
-      const [stage, ctrl] = [
-        await page.locator('#stage').boundingBox(),
-        await page.locator('#run .ctrl').boundingBox(),
-      ];
-      expect(ctrl.x).toBeGreaterThanOrEqual(stage.x + stage.width);
-      expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
-      expect(await page.locator('#run').evaluate((r) => r.scrollHeight <= r.clientHeight)).toBe(true);
-      if (coming) {
-        await expect(page.locator('#next')).toBeHidden();
-        await expect(page.locator('#comingL li')).toHaveCount(4);
-        await expect(page.locator('#comingL li').first()).toContainText('Work');
-        await check(page, '#run');
-      } else {
-        await expect(page.locator('#coming')).toBeHidden();
-        await expect(page.locator('#next')).toBeVisible();
-      }
-      await page.getByRole('button', { name: 'Stop' }).click();
-    });
+  for (const timer of ['bar', 'circle'])
+    for (const [w, h, coming] of [
+      [915, 412, false],
+      [1194, 834, true],
+      [1280, 800, true],
+    ])
+      test(`${timer}, ${w}×${h}: two columns, nothing overlaps or scrolls${coming ? ', Coming up in place of Next' : ''}`, async ({
+        page,
+      }) => {
+        await useTimer(page, timer);
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto('./');
+        await newRoutine(page);
+        await page.locator('#e2Name').fill('Side run');
+        for (const kind of ['Timed', 'Reps', 'Rest', 'Timed', 'Timed']) await addStep(page, kind);
+        await startFromHome(page, 'Side run');
+        await expect(page.locator('#run')).toHaveCSS('display', 'grid');
+        const [stage, ctrl] = [
+          await page.locator('#stage').boundingBox(),
+          await page.locator('#run .ctrl').boundingBox(),
+        ];
+        expect(ctrl.x).toBeGreaterThanOrEqual(stage.x + stage.width);
+        expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
+        expect(await page.locator('#run').evaluate((r) => r.scrollHeight <= r.clientHeight)).toBe(true);
+        const nextLine = timer === 'bar' ? '#pNext' : '#next';
+        await expect(page.locator('#run')).toHaveAttribute('data-timer', timer);
+        await expect(page.locator('#ring')).toBeVisible({ visible: timer === 'circle' });
+        if (coming) {
+          await expect(page.locator(nextLine)).toBeHidden();
+          await expect(page.locator('#comingL li')).toHaveCount(4);
+          await expect(page.locator('#comingL li').first()).toContainText('Work');
+          await check(page, '#run');
+        } else {
+          await expect(page.locator('#coming')).toBeHidden();
+          await expect(page.locator(nextLine)).toBeVisible();
+        }
+        if (timer === 'bar') await expect(page.locator('#pLeft')).toHaveText(/^\d+:\d\d left$/);
+        await page.getByRole('button', { name: 'Stop' }).click();
+      });
 });
 
 // Home's routine cards whose name or details reach under the buttons beside them (#144). The text itself is measured,
@@ -762,6 +781,29 @@ test('Settings: every card spaces its parts with one rule', async ({ page }) => 
   await page.locator('#reportInfo summary').click();
   await expect(page.locator('#reportPreview')).not.toBeEmpty();
   expect(await settingsGaps(page)).toEqual([]);
+});
+
+test('Settings → Timer: the bar by default, the circle once chosen, and the choice stays', async ({ page }) => {
+  await page.goto('./');
+  await newRoutine(page);
+  await page.locator('#e2Name').fill('Timer choice');
+  await addStep(page, 'Timed');
+  await startFromHome(page, 'Timer choice');
+  await expect(page.locator('#run')).toHaveAttribute('data-timer', 'bar');
+  await expect(page.locator('#prog')).toBeVisible();
+  await expect(page.locator('#ring')).toBeHidden();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const timer = page.getByRole('radiogroup', { name: 'Timer' });
+  await expect(timer.getByRole('radio', { name: 'Bar' })).toHaveAttribute('aria-checked', 'true');
+  await timer.getByRole('radio', { name: 'Circle' }).click();
+  await expect(timer.getByRole('radio', { name: 'Circle' })).toHaveAttribute('aria-checked', 'true');
+  await page.goto('./'); // a new visit: the choice is kept on this device
+  await page.getByRole('button', { name: 'Start Timer choice' }).first().click();
+  await expect(page.locator('#run')).toHaveAttribute('data-timer', 'circle');
+  await expect(page.locator('#ring')).toBeVisible();
+  await expect(page.locator('#prog')).toBeHidden();
+  await page.getByRole('button', { name: 'Stop' }).click();
 });
 
 // adds a step of a kind with its chip in the editor, and closes the sheet it opens

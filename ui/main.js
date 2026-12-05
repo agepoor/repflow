@@ -51,7 +51,7 @@ import {
   tap,
   togglePause,
 } from './runner.js';
-import { addPresets, copyReport, fillReport, openSettings, resetAll, setMode, setOpt } from './settings.js';
+import { addPresets, copyReport, fillReport, openSettings, resetAll, setMode, setOpt, setTimer } from './settings.js';
 import {
   BG,
   bgOff,
@@ -141,6 +141,7 @@ function goTo(v) {
 plainActs({
   goTo,
   setMode,
+  setTimer,
   e2HoldSet,
   e2More,
   e2Rounds,
