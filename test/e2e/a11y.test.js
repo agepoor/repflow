@@ -209,6 +209,97 @@ const useTimer = (page, timer) =>
     if (localStorage.getItem('rf2_set') === null) localStorage.setItem('rf2_set', JSON.stringify({ timer: 'circle' }));
   });
 
+// While a step runs, nothing on the run screen moves or changes size (#231 follow-up): a new combo, a longer or shorter
+// one, a cue or a count's flash don't nudge the number, the combo's edge or the bar. Each part's place is recorded every
+// frame (transforms included, so an effect that moves things counts too) through combos of very different lengths
+// and through counts
+async function steady(page, ms) {
+  return page.evaluate(async (ms) => {
+    const parts = ['big', 'call', 'cueLine', 'phase', 'prog', 'kindL'];
+    const seen = Object.fromEntries(parts.map((id) => [id, new Set()]));
+    const calls = new Set(),
+      cut = new Set();
+    const end = performance.now() + ms;
+    while (performance.now() < end) {
+      await new Promise(requestAnimationFrame);
+      calls.add(document.getElementById('call').textContent);
+      // the combo and the cue line keep a fixed room: a longer text gets smaller to fit, it's never cut off
+      for (const e of [document.getElementById('call'), document.getElementById('cueLine')])
+        if (e.textContent && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1))
+          cut.add(`#${e.id}: ${e.textContent}`);
+      for (const id of parts) {
+        const e = document.getElementById(id);
+        if (!e || !e.getBoundingClientRect().height) continue;
+        const r = e.getBoundingClientRect(),
+          q = (v) => Math.round(v * 2) / 2;
+        // each part's room: its top, height and its start edge (or its middle, where it's centred); the width and the
+        // size of the text in it may follow the text (a long combo gets smaller), the number's size may not
+        const cs = getComputedStyle(e),
+          x = cs.textAlign === 'center' ? `middle ${q((r.left + r.right) / 2)}` : `left ${q(r.left)}`;
+        seen[id].add(`${x} top ${q(r.top)} height ${q(r.height)}${id === 'big' ? ` font ${cs.fontSize}` : ''}`);
+      }
+    }
+    return {
+      calls: calls.size,
+      cut: [...cut],
+      moved: Object.entries(seen)
+        .filter(([, v]) => v.size > 1)
+        .map(([id, v]) => `#${id}: ${[...v].slice(0, 4).join(' | ')}${v.size > 4 ? ` … (${v.size} places)` : ''}`),
+    };
+  }, ms);
+}
+for (const [timer, w, h] of [
+  ['bar', 412, 860],
+  ['bar', 915, 412],
+  ['circle', 412, 860],
+  ['circle', 915, 412],
+])
+  test.describe(`run screen, ${timer}, ${w}×${h}`, () => {
+    test.use({ viewport: { width: w, height: h } });
+    test('nothing moves or changes size while a step runs: new combos, counts', async ({ page }) => {
+      await useTimer(page, timer);
+      await page.goto('./');
+      await newRoutine(page);
+      await page.locator('#e2Name').fill('Steady');
+      const sh = page.locator('#edSheet');
+      // combos of very different lengths, called quickly: a short count length and no extra time
+      await page
+        .getByRole('group', { name: 'Add a step' })
+        .getByRole('button', { name: 'Boxing', exact: true })
+        .click();
+      await sh.getByRole('radio', { name: 'Type' }).click();
+      await sh.getByRole('textbox', { name: /^Combos/ }).fill('1\n1-2-3-2-1-2 slip slip roll hook\n2\n1-1-2 slip roll');
+      await sh.getByLabel('Order').selectOption('sequence'); // every length comes up while recording
+      await sh.locator('details.more > summary').click();
+      await sh.getByLabel(/Count length/).fill('0.3');
+      await sh.getByLabel('Extra s (min)').fill('0');
+      await sh.getByLabel('Extra s (max)').fill('0');
+      await sh.getByLabel('Calls').selectOption('tones');
+      await sh.locator('.shhead .shclose').click();
+      // counts with a word for each, quickly
+      await page.getByRole('group', { name: 'Add a step' }).getByRole('button', { name: 'Reps', exact: true }).click();
+      await sh.getByRole('radio', { name: 'Type' }).click();
+      await sh.getByRole('textbox', { name: /^Count words/ }).fill('Lift, swing out wide and down slowly');
+      await sh.getByLabel('Counts per rep').fill('2');
+      await sh.locator('details.more > summary').click();
+      await sh.getByLabel(/Count length/).fill('0.4');
+      await sh.locator('.shhead .shclose').click();
+      await startFromHome(page, 'Steady');
+      await page.getByRole('button', { name: 'Next', exact: true }).click(); // past Get ready
+      await expect(page.locator('#call')).not.toBeEmpty();
+      const box = await steady(page, 6000);
+      expect(box.calls, 'combos called while recording').toBeGreaterThan(3);
+      expect.soft(box.moved, 'moved during combos').toEqual([]);
+      expect.soft(box.cut, 'cut off').toEqual([]);
+      await page.getByRole('button', { name: 'Next', exact: true }).click(); // to the reps
+      await page.waitForTimeout(300);
+      const counts = await steady(page, 3000);
+      expect.soft(counts.moved, 'moved during counts').toEqual([]);
+      expect.soft(counts.cut, 'cut off').toEqual([]);
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
+  });
+
 test.describe('run screen on a short screen (a browser tab) with text at 200%', () => {
   test.use({ viewport: { width: 412, height: 640 } });
 
