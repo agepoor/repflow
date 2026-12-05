@@ -210,6 +210,7 @@ function setSync(st) {
   if (side) {
     side.hidden = !CU;
     side.textContent = lbl;
+    side.title = lbl; // the rail (below 64em) shows only a dot
     side.className = 'muted s-' + st;
   }
   if (el) {

@@ -381,6 +381,57 @@ path.lm {
 #sideSync.s-err {
   color: var(--danger-text);
 }
+#side .brand.mark {
+  display: none;
+}
+/* from 48em to 64em (a phone on its side, a tablet held upright) the full side bar would squeeze the page, the editor
+   most: a rail of icons, each label kept for a screen reader and shown as its tooltip; the sync state a dot */
+@media (min-width: 48em) and (max-width: 63.99em) {
+  :root {
+    --side-w: 4.5rem;
+  }
+  #side {
+    align-items: center;
+    padding-inline: max(var(--space-3), env(safe-area-inset-left)) var(--space-3);
+  }
+  #side .brand.full {
+    display: none;
+  }
+  #side .brand.mark {
+    display: block;
+    width: 2rem;
+    margin: 0;
+  }
+  #side .navt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .navl button,
+  .navf button {
+    justify-content: center;
+    width: var(--size-target);
+    padding: 0;
+  }
+  #sideSync {
+    width: 8px;
+    height: 8px;
+    padding: 0;
+    margin-inline: auto;
+    border-radius: var(--radius-round);
+    background: var(--text-muted);
+    font-size: 0;
+  }
+  #sideSync.s-ok {
+    background: var(--success);
+  }
+  #sideSync.s-err {
+    background: var(--danger);
+  }
+}
 h2 {
   font: italic 800 var(--fs-2xl) / 1.25 var(--font-display);
   margin: 0;
@@ -773,6 +824,13 @@ h2 {
     min-height: 64px;
     margin-top: 0;
     font-size: var(--fs-2xl);
+  }
+}
+/* a phone on its side (under 32em tall, issue 193): a smaller Up next, so today's list shows under it */
+@media (max-height: 32em) {
+  .nxbody .nxname,
+  .nxbody .nxname.long {
+    font-size: var(--fs-4xl);
   }
 }
 /* home: today's routines as full cards, the rest as compact rows */
