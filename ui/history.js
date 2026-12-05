@@ -73,7 +73,7 @@ function histStats() {
 }
 const HEAT_WEEKS = 15; // fits a phone's width with squares large enough to see
 // a square per day, darker with more workouts; days with only Log only workouts (not counted for streaks) apart
-function heatmap(today) {
+function heatmap(today, weeks = HEAT_WEEKS) {
   const perDay = {},
     countsForStreak = {};
   H.forEach((h) => {
@@ -81,11 +81,11 @@ function heatmap(today) {
     perDay[key] = (perDay[key] || 0) + 1;
     if (h.streak !== false) countsForStreak[key] = true;
   });
-  const start = dayAdd(weekStart(today), -(HEAT_WEEKS - 1) * 7);
+  const start = dayAdd(weekStart(today), -(weeks - 1) * 7);
   let cells = '',
     days = 0,
     logOnlyDays = 0;
-  for (let i = 0; i < HEAT_WEEKS * 7; i++) {
+  for (let i = 0; i < weeks * 7; i++) {
     const key = dayAdd(start, i),
       count = perDay[key] || 0,
       logOnly = count > 0 && !countsForStreak[key];
@@ -95,7 +95,7 @@ function heatmap(today) {
   }
   const levels = '<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i>';
   return (
-    `<div class="heat" role="img" aria-label="Last ${HEAT_WEEKS} weeks: workouts on ${plural(days, 'day')}">${cells}</div>` +
+    `<div class="heat" role="img" aria-label="Last ${weeks} weeks: workouts on ${plural(days, 'day')}">${cells}</div>` +
     `<div class="legend" aria-hidden="true">Less ${levels} More${logOnlyDays ? '<i class="lo"></i> Log only' : ''}</div>`
   );
 }
@@ -202,4 +202,4 @@ function importAll(input) {
   });
   input.value = '';
 }
-export { streaks, logWorkout, updHistBtn, openHist, delHist, renderHist, exportAll, importAll };
+export { heatmap, streaks, logWorkout, updHistBtn, openHist, delHist, renderHist, exportAll, importAll };

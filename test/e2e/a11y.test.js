@@ -652,6 +652,42 @@ test.describe('the side bar on a computer', () => {
   });
 });
 
+// Home on a wide screen (issue 193): this week and the last 12 weeks beside today, each opening its view; on a smaller
+// tablet only today. Up next's Start goes under the name when the list beside them is too narrow for both
+test.describe('Home on a computer and a tablet on its side', () => {
+  for (const [w, h] of [
+    [1280, 800],
+    [1194, 834],
+  ])
+    test(`${w}×${h}: the weeks beside today, tap areas, WCAG A/AA and gaps; each opens its view`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('./');
+      const side = page.locator('#homeSide');
+      await expect(side).toBeVisible();
+      await check(page, '#lib');
+      expect.soft(await spacingProblems(page, '#homeSide'), 'gaps in the weeks column').toEqual([]);
+      // beside each other, the weeks right of today, and Up next's name not overlapping Start
+      const [list, weeks] = [await page.locator('#list').boundingBox(), await side.boundingBox()];
+      expect(weeks.x).toBeGreaterThanOrEqual(list.x + list.width);
+      const name = page.locator('.nxname');
+      if (await name.count()) {
+        const [n, go] = [await name.boundingBox(), await page.locator('.nxbody .go').boundingBox()];
+        expect(n.x + n.width <= go.x || n.y + n.height <= go.y).toBe(true);
+      }
+      await side.getByRole('button', { name: /^This week/ }).click();
+      await expect(page.locator('#week')).toHaveClass(/\bon\b/);
+      await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Today' }).click();
+      await side.getByRole('button', { name: /^History:/ }).click();
+      await expect(page.locator('#hist')).toHaveClass(/\bon\b/);
+    });
+  test('1024×768: only today, no weeks column', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto('./');
+    await expect(page.locator('#list')).toBeVisible();
+    await expect(page.locator('#homeSide')).toBeHidden();
+  });
+});
+
 test('Settings: every card spaces its parts with one rule', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();
