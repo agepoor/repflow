@@ -106,7 +106,7 @@ function itemRow(item, r) {
       (item.state === 'skipped' || item.state === 'nolog'
         ? '<i class="wdot none"></i>'
         : dot(r, item.state === 'done')) +
-      `<span class="wname">${esc(r.name)}</span><span class="wwhat">${what}</span>`;
+      `<span class="wname ell" title="${esc(r.name)}">${esc(r.name)}</span><span class="wwhat">${what}</span>`;
   return (
     `<li class="witem ${item.state}">` +
     (r.id
@@ -132,7 +132,7 @@ function legend(active, days, thisWeek) {
       : '<p class="muted wempty">No workouts this week.</p>';
   return (
     '<div class="wlegend">' +
-    `<ul class="wlnames">${routines.map((r) => `<li>${dot(r, true)}<span>${esc(r.name)}</span></li>`).join('')}</ul>` +
+    `<ul class="wlnames">${routines.map((r) => `<li>${dot(r, true)}<span class="ell" title="${esc(r.name)}">${esc(r.name)}</span></li>`).join('')}</ul>` +
     '<ul class="wlkey"><li><i class="wdot on key"></i>Done</li>' +
     (thisWeek ? '<li><i class="wdot key"></i>Not done</li>' : '') +
     '</ul></div>'

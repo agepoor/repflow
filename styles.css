@@ -489,6 +489,18 @@ h2 {
   overflow-wrap: anywhere;
   font: italic 800 var(--fs-5xl) / 1.1 var(--font-display); /* 1 put the descenders on the line under it */
 }
+/* at most two lines, ending in "…", so a long name never pushes Start off the screen (#220); the button keeps the full
+   name for screen readers and its tooltip */
+.nxbody .nxname > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.nxbody .nxname.long {
+  font-size: var(--fs-4xl);
+}
 .nxbody .nxmeta {
   grid-area: meta;
 }
@@ -552,6 +564,9 @@ h2 {
   }
   .nxbody .nxname {
     font-size: var(--fs-6xl);
+  }
+  .nxbody .nxname.long {
+    font-size: var(--fs-5xl);
   }
   .nxbody .go {
     align-self: center;
@@ -810,7 +825,7 @@ h2 {
 /* the routines one per line, in columns where there is room, so each name is easy to find */
 .wlegend .wlnames {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(14em, 100%), 1fr)); /* one column, never wider than the legend */
 }
 .wlkey {
   margin-top: var(--space-3) !important;
@@ -2582,6 +2597,13 @@ pre.report {
   outline: none;
   border-bottom-color: var(--accent);
 }
+/* how long the name is against its 40 (#220), at the end of the line under it, only near the limit */
+.e2count {
+  align-self: flex-end;
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
 /* the settings and notes card: its heading with Edit, then when, how it runs, and the notes. --rc is the routine's
    colour, set on the editor (ui/outline.js) */
 .e2about {
@@ -3293,6 +3315,14 @@ dialog.sheet > p {
 }
 .tap {
   cursor: pointer !important;
+}
+/* one line ending in "…": a routine's name in a list (#220). The text stays whole for screen readers; give it a title
+   for the tooltip */
+.ell {
+  min-width: 0 !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
 }
 /* only for screen readers: a heading or announcement that has no place on screen */
 .sr {

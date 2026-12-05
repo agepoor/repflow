@@ -268,6 +268,82 @@ test.describe('home on a 384px phone screen', () => {
   });
 });
 
+// A 90-character routine name (#220): new names stop at 40, but a longer one can arrive from an import or another
+// device. Up next shows it on two lines at most with Start on screen; This week (the day and the legend) and History on
+// one line; nothing sticks out, runs under a button or overlaps on Home, the Routines page and the run screen
+test.describe('a 90-character routine name on a 384px phone screen', () => {
+  test.use({ viewport: { width: 384, height: 832 } });
+  const LONG = 'Morning mobility with shoulder circles, hip openers, deep squats and a long cool-down walk';
+  // how many lines an element's text takes, by its height against its line height
+  const lines = (loc) =>
+    loc.evaluate((e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)));
+
+  for (const [label, px] of [
+    ['normal text', 16],
+    ['text at 200%', 32],
+  ])
+    test(`${label}: two lines in Up next, one in This week and History, nothing overlaps`, async ({
+      page,
+      context,
+    }) => {
+      if (px !== 16) {
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Page.setFontSizes', { fontSizes: { standard: px, fixed: 26 } });
+      }
+      await page.addInitScript((name) => {
+        if (localStorage.getItem('rf2_routines') !== null) return;
+        const r = (id, name, color) => ({
+          id,
+          name,
+          color,
+          days: [0, 1, 2, 3, 4, 5, 6],
+          rounds: 1,
+          blocks: [{ id: id + '-b', type: 'timed', name: 'Work', work: 30 }],
+        });
+        localStorage.setItem('rf2_routines', JSON.stringify([r('ln-a', name, 'blue'), r('ln-b', 'Wind down', 'pink')]));
+        const h = { id: 'ln-h', rid: 'ln-a', name, color: 'blue', ts: Date.now() - 864e5, dur: 390, rounds: 1 };
+        localStorage.setItem('rf2_hist', JSON.stringify([{ ...h, reps: 0, calls: 0 }]));
+      }, LONG);
+      await page.goto('./');
+      expect(await page.evaluate(() => getComputedStyle(document.body).fontSize)).toBe(px + 'px');
+
+      // Home: Up next keeps to two lines and Start stays on screen
+      const name = page.locator('#list .nxhero .nxname');
+      await expect(name).toHaveText(LONG);
+      expect(await lines(name.locator('span'))).toBeLessThanOrEqual(2);
+      const start = page.locator('#list .nxhero').getByRole('button', { name: 'Start ' + LONG });
+      expect(await start.evaluate((e) => e.getBoundingClientRect().bottom <= innerHeight)).toBe(true);
+      expect.soft(await underButtons(page), 'under the buttons on Home').toEqual([]);
+      expect.soft(await sideways(page, '#lib'), 'sticks out sideways on Home').toEqual([]);
+
+      await page.getByRole('button', { name: 'All routines' }).click();
+      expect.soft(await underButtons(page), 'under the buttons on the Routines page').toEqual([]);
+      expect.soft(await sideways(page, '#routines'), 'sticks out sideways on the Routines page').toEqual([]);
+      await page.locator('#routines').getByRole('button', { name: 'Back' }).click();
+
+      // This week: today's day is open; the name on one line there and in the legend
+      await page.getByRole('button', { name: 'This week' }).click();
+      const today = page.locator('#week details.wday.today');
+      await expect(today).toHaveAttribute('open', '');
+      expect(await lines(today.locator('.wname', { hasText: LONG }))).toBe(1);
+      expect(await lines(page.locator('#week .wlnames span', { hasText: LONG }))).toBe(1);
+      expect.soft(await sideways(page, '#week'), 'sticks out sideways in This week').toEqual([]);
+      await page.locator('#week').getByTitle('Back').click();
+
+      await page.getByRole('button', { name: 'History' }).click();
+      expect(await lines(page.locator('#hist .hitem summary b', { hasText: LONG }))).toBe(1);
+      expect.soft(await sideways(page, '#hist'), 'sticks out sideways in History').toEqual([]);
+      await page.locator('#hist').getByTitle('Back').click();
+
+      // the run screen: its top bar holds the name without anything overlapping
+      await start.click();
+      await expect(page.locator('#rName')).toHaveText(LONG);
+      expect.soft(await overlaps(page), 'overlapping on the run screen').toEqual([]);
+      expect.soft(await sideways(page, '#run'), 'sticks out sideways on the run screen').toEqual([]);
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
+});
+
 // Settings sections space their parts with one rule (#143, #192, design/README.md): 8px under a heading (the section's
 // or a group's own), 20px before a group of its own (.sgrp), 12px between everything else. Every gap that
 // doesn't fit, with the section it's in.

@@ -118,6 +118,7 @@ import {
   e2HoldSet,
   e2More,
   e2Rounds,
+  nameCount,
   openSheet,
   tlHover,
   tlKey,
@@ -208,7 +209,10 @@ acts({
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
   // the editor (ui/outline.js)
-  e2Name: (el) => (eName.value = el.value),
+  e2Name: (el) => {
+    eName.value = el.value;
+    nameCount();
+  },
   e2Add: (el, e, t) => e2Add(t, el),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {
