@@ -377,6 +377,88 @@ test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
     expect.soft(await spacingProblems(page, scope), `gaps in ${scope}`).toEqual([]);
   }));
 
+// The gaps you see in a row (issue 215): from the details to the first icon and from icon to icon, measured on the
+// drawn shapes (their geometry plus half the stroke), not the icon boxes: --space-6 each, within a pixel and a half,
+// on Home and on the Routines page; the details end in one column
+const rowGaps = (page, scope) =>
+  page.evaluate((scope) => {
+    const ink = (svg) => {
+      const s = svg.getBoundingClientRect().width / 24;
+      let l = Infinity,
+        r = -Infinity;
+      for (const p of svg.querySelectorAll('path, rect, circle')) {
+        const b = p.getBoundingClientRect();
+        l = Math.min(l, b.left);
+        r = Math.max(r, b.right);
+      }
+      return [l - s, r + s];
+    };
+    const textRight = (e) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return r.getBoundingClientRect().right;
+    };
+    const out = [],
+      ends = new Set();
+    for (const c of document.querySelectorAll(`${scope} .rcard`)) {
+      const d = textRight(c.querySelector('.muted')),
+        g = [...c.querySelectorAll(':scope > :is(button:not(.info), span.tg) svg')].map(ink),
+        name = c.querySelector('b').textContent;
+      ends.add(Math.round(d));
+      if (c.querySelector('.nogo')) continue; // one icon after an empty place: no gap to compare
+      const gaps = [g[0][0] - d, ...g.slice(1).map((x, i) => x[0] - g[i][1])];
+      gaps.forEach((v) => Math.abs(v - 24) > 1.5 && out.push(`${name}: ${v.toFixed(1)}px`));
+    }
+    if (ends.size > 1) out.push(`details end at ${[...ends].join(', ')}`);
+    return out;
+  }, scope);
+
+test('a row shows its gaps evenly: details, × and play 24px apart', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    const R = JSON.parse(localStorage.getItem('rf2_routines'));
+    R.slice(0, 3).forEach((r) => (r.days = [0, 1, 2, 3, 4, 5, 6]));
+    localStorage.setItem('rf2_routines', JSON.stringify(R));
+  });
+  await page.reload();
+  await expect(page.locator('#list .rcard').first()).toBeVisible();
+  expect.soft(await rowGaps(page, '#list'), 'Home').toEqual([]);
+  await page.getByRole('button', { name: 'All routines' }).click();
+  expect.soft(await rowGaps(page, '#rlist'), 'Routines page').toEqual([]);
+});
+
+// A workout minimized to Home (issue 215): a banner above the rest of today, 24px apart, its dot and icon on the
+// banner's inner edges (--space-4 in from the content edges); tap areas, WCAG and the spacing rule pass with it there
+test('a minimized workout is a banner on Home, on the grid', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => {
+    const R = JSON.parse(localStorage.getItem('rf2_routines'));
+    R.slice(0, 2).forEach((r) => (r.days = [0, 1, 2, 3, 4, 5, 6]));
+    localStorage.setItem('rf2_routines', JSON.stringify(R));
+  });
+  await page.reload();
+  await page.locator('#list .nxhero .go').click();
+  await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+  await page.locator('#minBtn').click();
+  await expect(page.locator('#liveBar #mcard')).toBeVisible();
+  await expect(page.locator('#run')).not.toHaveClass(/\bon\b/);
+  await check(page, '#lib');
+  // the banner's own gaps (the gap to the list is measured below; Up next's grid shows its details between its name and
+  // Start, which the gap check would read in markup order)
+  expect.soft(await spacingProblems(page, '#liveBar'), 'gaps in the row').toEqual([]);
+  const edges = await page.evaluate(() => {
+    const R = (e) => e.getBoundingClientRect();
+    const list = R(document.getElementById('list')),
+      card = document.getElementById('mcard');
+    return {
+      pause: Math.round(R(card.querySelector('#mbPP svg')).right - list.right),
+      dot: Math.round(R(card.querySelector('.dot')).left - list.left),
+      below: Math.round(R(document.getElementById('list').firstElementChild).top - R(card).bottom),
+    };
+  });
+  expect(edges).toEqual({ pause: -16, dot: 16, below: 24 });
+});
+
 // The editor from top to bottom, each gap by what the two things are to each other (issue 169): the name, the settings
 // and notes card, the timeline and its rows 24 apart (sections), Get ready and the rounds 20 (two
 // groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a step 24 below

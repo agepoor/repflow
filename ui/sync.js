@@ -2,10 +2,10 @@
 import { does } from './actions.js';
 import { runDevice, runLive, unbox } from '../core/engine.js';
 import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
-import { PRESETS, iconKey } from '../core/routine.js';
+import { PRESETS } from '../core/routine.js';
 import { WIPE_KEY, appKeys, storageChange } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
-import { COLORS, esc, svgi, tint, toast } from './html.js';
+import { COLORS, esc, svgi, toast } from './html.js';
 import {
   DEV,
   LAST,
@@ -17,14 +17,13 @@ import {
   closeRun,
   finish,
   liveCard,
-  liveIn,
+  stepOf,
   liveUI,
   mine,
   miniTx,
   ppIcon,
   pushRun,
   leaveRun,
-  stopShared,
   render,
   setLAST,
   setOFF,
@@ -833,21 +832,40 @@ function remoteEnd(v) {
 function runActive(v) {
   return runLive(v, NOW());
 }
-let BAN = '';
+// the routine of a workout running or paused on another device (its row above Up next), or null
+function liveElsewhere() {
+  const v = CR;
+  if (!v || (X && X.steps && X.sid === v.sid) || !runActive(v)) return null;
+  try {
+    return (JSON.parse(v.r) || {}).id || null;
+  } catch (e) {
+    return null;
+  }
+}
+let BAN = '',
+  LID = null;
 function banner() {
   const el = document.getElementById('liveBar');
   if (!el) return;
+  // another device started, stopped or switched its workout: Home leaves a different routine out of Up next and the list
+  const lid = liveElsewhere();
+  if (lid !== LID) {
+    LID = lid;
+    if (document.querySelector('#lib.on')) renderList();
+  }
   const v = CR;
   let h = '';
-  if (MINI && X && X.steps) {
-    if (!liveIn()) h = liveCard();
-  } else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
+  /* a workout minimized here, or one running on another device: a banner above Up next (issue 215), not a list but a
+     notice: where it is on top, the routine and its step under it. The other device's banner has one action, play: it
+     opens the workout, and stopping it happens there, on the run screen, where you see what you stop */
+  if (MINI && X && X.steps) h = liveCard();
+  else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
     let r = {};
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
     const c = COLORS[r.color] || COLORS.blue;
-    h = `<div class="card rcard livebar"><div class="dot" style="background:${tint(c, 13)};color:${c}">${svgi(iconKey(r), 22)}</div><div class="info"><b>${esc(r.name || 'Workout')}</b><div class="muted">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</div></div><button class="ghost skip" ${does('click:endLive')} title="Stop this workout" aria-label="Stop this workout">${svgi('x', 16)}</button><button class="primary" ${does('click:openLive')}>Open</button></div>`;
+    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;
@@ -858,23 +876,8 @@ function banner() {
 function openLive() {
   if (CR && runActive(CR) && adopt(CR)) banner();
 }
-/* × on the banner: stop the workout on every device without opening it, also one whose device is gone (issue 114) */
-function endLive() {
-  const v = CR;
-  if (!v || !runActive(v)) return;
-  const where = runDevice(v, DEV);
-  ask({
-    title: 'Stop this workout?',
-    text: `<p>It’s ${v.p != null ? 'paused' : 'playing'} on <b>${esc(where)}</b>. Stopping it ends it on every device.</p>`,
-    buttons: [
-      { label: 'Stop everywhere', cls: 'danger', run: () => CR && CR.sid === v.sid && stopShared(CR) },
-      { label: 'Cancel', cls: 'ghost' },
-    ],
-  });
-}
 export {
   SEEN,
-  endLive,
   syncState,
   CLOUD,
   CU,
@@ -896,6 +899,7 @@ export {
   keepNewAcct,
   syncCard,
   banner,
+  liveElsewhere,
   openLive,
   ask,
   localDoc,

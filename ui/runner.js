@@ -136,14 +136,27 @@ function wake() {
    round, progress, pause); tap the card to expand it again. One workout at a time. An archived one shows on top; the Order view shows only the order. */
 let MINI = false,
   MORPH = null;
-const liveIn = () => R.some((r) => r.id === X.r.id && !r.archived);
 function liveCard() {
   const r = X.r,
     c = COLORS[r.color] || COLORS.blue,
     p = X.p != null;
-  // the whole card opens the workout; its name is a button (no action of its own: the click reaches the card's), so a
-  // keyboard and a screen reader reach it (issue 131)
-  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><span class="mexp" aria-hidden="true">${svgi('up', 18)}</span><button class="go primary" id="mbPP" style="background:${c};border-color:${c}" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 22)}</button><i id="mbP"></i></div>`;
+  /* the banner on Home above Up next (issue 215): "In progress" on top, the routine's dot, its name and where it is under
+     it, then pause or play in its colour, and a thin bar for how far along it is. The whole banner opens the workout;
+     its name is a button (no action of its own: the click reaches the banner's), so a keyboard and a screen reader
+     reach it (issue 131) */
+  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><span class="lbw">In progress</span><span class="lbn"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
+}
+// where a workout shared by another device is, for its row on Home (issue 215): its step and round, as the minimized
+// card says them; '' when it can't be read
+function stepOf(v) {
+  try {
+    const r = norm(mig(typeof v.r === 'string' ? JSON.parse(v.r) : v.r)),
+      st = build(r),
+      s = st[Math.max(0, Math.min(st.length - 1, v.i | 0))];
+    return s ? `${s.seq && !s.label ? s.blk : s.label} · Round ${s.round}/${r.rounds}` : '';
+  } catch (e) {
+    return '';
+  }
 }
 const shown = (el) => (el && el.offsetParent ? el.getBoundingClientRect() : null);
 function minRun(back) {
@@ -406,14 +419,6 @@ function endRun() {
   banner();
   refocus();
 }
-/* ends a workout this device isn't showing (× on the home-screen banner), as stopped by this device, so every device
-   closes it. v is the run as the account stores it: the same fields as runDoc */
-function stopShared(v) {
-  if (!v || !v.sid || !(CU && CLOUD && CR1 && !SWITCH)) return;
-  const d = { ...v, by: DEV.id, dn: DEV.name, u: Math.max(NOW(), (+v.u || 0) + 1), end: 'stop' };
-  LASTDOC = d;
-  CLOUD.setRun(d, SEEN).catch(() => {});
-}
 /* before signing out on the controller (issue 118): the account learns the workout stopped, so the other devices close it
    instead of finishing and logging it on the clock. It keeps running here: the local copy gets the same time and device
    as the stop, so the echo of this write is ignored (onRemoteRun only reacts when one of them differs). Resolves once
@@ -437,7 +442,7 @@ function ppIcon() {
   pp.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   const b = document.getElementById('mbPP');
   if (b) {
-    b.innerHTML = svgi(p ? 'play' : 'pause', 22);
+    b.innerHTML = svgi(p ? 'play' : 'pause', 20);
     b.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
 }
@@ -1012,8 +1017,8 @@ export {
   LAST,
   pushRun,
   MINI,
-  liveIn,
   liveCard,
+  stepOf,
   minRun,
   maxRun,
   miniTx,
@@ -1022,7 +1027,6 @@ export {
   restoreRun,
   closeRun,
   stopRun,
-  stopShared,
   leaveRun,
   ppIcon,
   togglePause,

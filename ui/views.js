@@ -25,11 +25,11 @@ import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, se
 import { openHist, updHistBtn } from './history.js';
 import { openWeek, renderWeek } from './week.js';
 import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
-import { MINI, X, liveCard, liveIn, minRun, miniTx, stopRun } from './runner.js';
+import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
 import { buzz } from './sound.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
-import { banner, scheduleSync } from './sync.js';
+import { banner, liveElsewhere, scheduleSync } from './sync.js';
 let ROUTING = false;
 /* Keyboard and screen reader (issue 131): a view that opens moves focus to its heading, so a screen reader starts reading
    there. Back on Home or the Routines page, focus returns to the button that left it, found again by its action as
@@ -242,7 +242,10 @@ function renderList() {
     T = todayOf(),
     { wd, skip, planned, added, done } = T;
   const tod = act.filter(T.on),
-    LV = MINI && X && X.steps && liveIn() ? X.r.id : null; // LV: the minimized workout, shown live in its own card
+    LV = MINI && X && X.steps ? X.r.id : null; // LV: the minimized workout, shown in its own row above (sync.js banner)
+  // a routine whose workout is running or paused, here (minimized) or on another device, has its own row above (issue
+  // 215): Up next suggests from the others, and the list doesn't show it a second time
+  const busy = (r) => r.id === LV || r.id === liveElsewhere();
   const go = (r) =>
     `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 20)}</button>`;
   // a routine's details, kept short (Focus): how long, and only what's special about it (tap to count, an own count
@@ -258,13 +261,13 @@ function renderList() {
       : `<button class="ghost skip" ${does('click:skipToday', r.id, true)} title="Skip today" aria-label="Skip ${esc(r.name)} today">${label || svgi('x', 20)}</button>`;
   /* today (Focus, issue 207): one line per routine, dot · name · details, then × (not now) and play. Done: muted, a small
      check after the name, and play again in place of play. Skipped: it keeps its place, muted, Skipped where the
-     details were and Undo in place of the buttons. */
+     details were, and + in place of play puts it back on today (as + does on the Routines page). A row's actions are
+     icons, in the same two places on every row (design/README.md) */
   const full = (r) => {
-    if (r.id === LV) return liveCard();
     if (skip(r))
       return `<div class="card rcard today skipped" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">Skipped</span></button>
-   <button class="ghost undo" ${does('click:skipToday', r.id, false)} aria-label="Undo skip: ${esc(r.name)}">Undo</button></div>`;
+   <span class="nogo" aria-hidden="true"></span><button class="ghost tg" ${does('click:skipToday', r.id, false)} aria-label="Undo skip: ${esc(r.name)}" title="Skipped today · add it back">${svgi('plus', 20)}</button></div>`;
     const ok = done(r);
     return `<div class="card rcard ${ok ? 'done' : 'today'}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 14, 2.5)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
@@ -272,27 +275,33 @@ function renderList() {
   };
   /* Up next (Focus, issue 204): the suggested routine as the one big thing on Home, standing out by size and space, without
      a card; a guide, any order is fine. Its dot (in the routine's colour) sits in the list's dot column, Start and
-     Not now line up with the list's play buttons. Today's progress sits in the heading, how this routine is going in
-     the line under it. Not now skips it for today (or takes it off today when it was only added for today); Undo
+     Not now line up with the list's play buttons. How this routine is going is the line under it, one fact (issue 215);
+     today's progress is Home's first line (#dayBar). Not now skips it for today (or takes it off today when it was only added for today); Undo
      on its row brings it back. */
   const hero = (r) => {
     const w = partOf(r),
-      tc = todayCount(R, H, new Date()),
       ld = lastDone(r, H),
-      wc = weekCount(r, H, new Date()),
-      bars = Array.from({ length: tc.total }, (_, i) => `<i${i < tc.done ? ' class="on"' : ''}></i>`).join('');
+      wc = weekCount(r, H, new Date());
     const notNow = added(r)
       ? `${does('click:addToday', r.id, false)} aria-label="Not now: take ${esc(r.name)} off today"`
       : `${does('click:skipToday', r.id, true)} aria-label="Not now: skip ${esc(r.name)} today"`;
     return `<section class="nxhero" style="--c:${COLORS[r.color]}" data-id="${r.id}" aria-label="Up next">
-   <div class="sech nxhead"><span class="dot" aria-hidden="true"></span><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span><span class="nxday">Today <b>${tc.done} of ${tc.total}</b><span class="nxbars" aria-hidden="true">${bars}</span></span></div>
+   <div class="sech nxhead"><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span></div>
    <div class="nxbody"><button type="button" class="info tap nxname" ${does('click:openEditor', r.id)}>${esc(r.name)}</button>
    <button class="go primary" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
    <span class="muted nxmeta">${meta(r, true)}</span></div>
-   <div class="nxstats"><span>${ld ? `Last done <b>${dayWords(ld, T.tk)}</b>` : 'Not done yet'}</span>${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
+   <div class="nxstats">${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ld ? `<span>Last done <b>${dayWords(ld, T.tk)}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
   };
   const grp = (a, f) => `<div class="grp">${a.map(f).join('')}</div>`;
-  const NX = partsOn() ? upNext() : null; // the suggestion (same one the done screen offers as Next): the Up next block on top; a guide, any order is fine
+  // the suggestion (as the done screen's Next, leaving out a routine that's running): the Up next block on top; a guide,
+  // any order is fine
+  const NX = partsOn()
+    ? nextUp(
+        R.filter((r) => !busy(r)),
+        H,
+        META.parts,
+      )
+    : null;
   const head = (t) => `<div class="sech">${t}</div>`;
   /* Today's routines: with the guidance on and any of them given a part of the day, each part is a section of its own
      (Morning · until 12:00, Midday · now, Evening, Anytime), so Home has one level of headings (issue 204); otherwise
@@ -312,8 +321,8 @@ function renderList() {
           .join('');
   /* Home is today only (issue 207): Up next, then the rest of today (skipped ones keep their place), or a quiet note when
      nothing is left; the routines themselves are on the Routines page, reached by All routines at the end */
-  const hx = NX && tod.includes(NX) && !done(NX) && NX.id !== LV ? NX : null,
-    rest = act.filter((r) => r !== hx && (tod.includes(r) || (planned(r) && skip(r))));
+  const hx = NX && tod.includes(NX) && !done(NX) ? NX : null,
+    rest = act.filter((r) => r !== hx && !busy(r) && (tod.includes(r) || (planned(r) && skip(r))));
   const none = `<div class="card noday">${svgi('moon', 18)}<span>${act.some(planned) ? 'Nothing left for today' : 'Nothing planned for today'}<span class="muted"> · add one from All routines</span></span></div>`;
   const all = `<button class="allr" ${does('click:openRoutines')}>All routines${svgi('right', 16)}</button>`;
   document.getElementById('list').innerHTML = !act.length
@@ -326,6 +335,11 @@ function renderList() {
         : rest.length
           ? today(rest, `Today · ${DN[wd]}`)
           : head(`Today · ${DN[wd]}`) + none) + all;
+  // the day so far, Home's first line (issue 215): how many of today's routines are done, a bar each
+  const tc = todayCount(R, H, new Date());
+  document.getElementById('dayBar').innerHTML = tc.total
+    ? `<div class="dayline"><span>${new Date().toLocaleDateString('en', { weekday: 'long' })} · <b>${tc.done} of ${tc.total}</b> done</span><span class="nxbars" aria-hidden="true">${Array.from({ length: tc.total }, (_, i) => `<i${i < tc.done ? ' class="on"' : ''}></i>`).join('')}</span></div>`
+    : '';
   if (LV) miniTx();
   if (MINI) banner();
   if (document.getElementById('week').classList.contains('on')) renderWeek();

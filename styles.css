@@ -307,9 +307,9 @@ h2 {
   box-shadow: 0 8px 24px var(--shadow);
   background: var(--surface-raised);
 }
-/* Home (Focus, #188): routines are plain rows with a line between them, known by a dot in their colour (--c on the
-   row); the paused workout's live card keeps its card */
-.rcard:where(:not(.live)) {
+/* Home (Focus, #188): routines are plain rows, known by a dot in their colour (--c on the row); a live workout too
+   (issue 215) */
+.rcard {
   background: none;
   border: 0;
   border-radius: 0;
@@ -325,7 +325,7 @@ h2 {
   flex-direction: column;
   gap: var(--space-2);
 }
-#list .grp > .rcard:where(:not(.live)),
+#list .grp > .rcard,
 #rlist .grp > .rcard {
   min-height: var(--size-target);
 }
@@ -363,7 +363,7 @@ h2 {
   font-size: var(--fs-xl);
 }
 /* a row's play: just the icon in the routine's colour */
-.rcard:not(.live) .go {
+.rcard .go {
   width: var(--size-target);
   height: var(--size-target);
   flex: none;
@@ -375,13 +375,30 @@ h2 {
    button. The last one is pulled out by that inset, so its icon ends on the content edge; two side by side overlap by
    it, where the row's own gap (--space-3) would otherwise sit between two tap areas: icon to icon, every gap
    (details to ×, × to play, details to the today toggle) is then --space-6. */
-.rcard:not(.live) > :is(.go, .tg, .nogo):last-child {
+.rcard > :is(.go, .tg, .nogo):last-child,
+.rcard #mbPP {
   margin-right: calc(-1 * var(--space-3));
 }
-.rcard :is(.skip, .nogo) + .go {
-  margin-left: calc(-1 * var(--space-3));
+.rcard :is(.skip, .nogo) + :is(.go, .tg) {
+  margin-left: calc(-1 * var(--space-3) - var(--ink-x) - var(--ink-play));
 }
-.rcard:not(.live) .go:hover {
+/* Optical correction (issue 215): the glyphs don't fill their 20px icon box alike. × leaves about 4px empty on each
+   side, play about 5px on its left, so with equal boxes the gap you see after × was 9px wider than the one before it.
+   × (and the empty place a done or skipped row keeps for it) comes 4px closer to the details, and what follows it closer
+   by both, so the gaps you see are --space-6 again; the today toggle (+ or ✓, about 3px empty) comes 3px closer.
+   Measured on the drawn shapes in test/e2e/a11y.test.js */
+.rcard {
+  --ink-x: 4px;
+  --ink-play: 5px;
+  --ink-toggle: 3px;
+}
+.rcard :is(.skip, .nogo) {
+  margin-left: calc(-1 * var(--ink-x));
+}
+.rcard.rrow .tg {
+  margin-left: calc(-1 * var(--ink-toggle));
+}
+.rcard .go:hover {
   background: var(--tint-1);
 }
 /* Up next (issue 204): the one big thing on Home, standing out by size and space alone, without a card. One grid for every
@@ -398,41 +415,38 @@ h2 {
   display: flex;
   row-gap: var(--space-1);
   align-items: center;
-  gap: var(--space-3); /* as in the rows, so "Up next" starts where the routine names below it do */
+  gap: var(--space-2);
   margin: 0 0 var(--space-1); /* 12px to the name with the block's gap: the title needs more air than a row does */
 }
+/* the brand slash, as every section heading has (issue 215: no routine dot; the big name says which routine), 8px
+   before its text like the others: the flex gap gives the 8px */
 .nxhero .sech.nxhead::before {
-  display: none; /* the routine's dot instead of the brand slash: this heading is about one routine */
-}
-.nxhead .dot {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--radius-round);
-  background: var(--c);
-  flex: none;
+  margin-right: 0;
 }
 /* "Up next · Midday" keeps to one line; on a narrow screen the bars get shorter instead */
 .nxhead .nxwhen {
   flex: 1 0 auto;
   white-space: nowrap;
 }
-/* today so far: "Today 1 of 4" and a short bar per routine, done ones filled */
-.nxhead .nxday {
-  flex: 0 1 auto;
-  min-width: 0;
-  display: inline-flex;
+/* the day so far, Home's first line (issue 215): "Friday · 1 of 4 done", a short bar per routine, done ones filled.
+   It's about the whole day, not Up next, so it's a strip of its own: a hairline under it across the content, 12px
+   below its text, then 24px to what comes next */
+.dayline {
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 500;
-  white-space: nowrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-6);
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
 }
-.nxhead .nxbars {
+.dayline .nxbars {
   flex: 0 1 auto;
   min-width: 0;
 }
-.nxday b,
+.dayline b,
 .nxstats b {
   color: var(--text);
   font-weight: 500;
@@ -875,23 +889,10 @@ h2 {
     outline-offset: 6px;
   }
 }
-/* Undo on a skipped row: in the text colour, as wide as × and play together and its text ending on the content edge,
-   so the details line up with the other rows'; a done row keeps ×'s place empty (.nogo) for the same reason */
+/* a done or skipped row keeps ×'s place empty, so its one action sits where play does and the details line up */
 .rcard .nogo {
   width: var(--size-target);
   flex: none;
-}
-.rcard .undo {
-  min-width: calc(2 * var(--size-target));
-  min-height: var(--size-target);
-  margin-right: calc(-1 * var(--space-3));
-  padding: 0 var(--space-3);
-  text-align: right;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  color: var(--text);
-  flex: none;
-  white-space: nowrap;
 }
 /* skipped today (#207): it keeps its place, the name muted and Skipped where the details were; the dot stays as it is,
    as it says which routine, never its state (design/README.md) */
@@ -980,9 +981,12 @@ h2 {
   color: var(--success);
 }
 /* All routines, at the end of Home: a quiet link to the Routines page, 20px under the list (8px under the note, which
-   keeps a card's 12px under it) */
+   keeps a card's 12px under it; 24px under Up next alone, which keeps its own 24px) */
 .card.noday + .allr {
   margin-top: var(--space-2);
+}
+.nxhero + .allr {
+  margin-top: 0;
 }
 .allr {
   display: inline-flex;
@@ -1742,9 +1746,6 @@ header {
   display: grid;
   place-items: center;
 }
-.rcard.live .go .ic {
-  margin-left: var(--space-1); /* the big round play: the triangle looks centred a little to the right */
-}
 .cuecount span {
   display: inline-flex;
   align-items: center;
@@ -2225,27 +2226,57 @@ header .eb.danger {
 #minBtn:hover {
   color: var(--text);
 }
-.rcard.live {
-  position: relative;
-  overflow: hidden;
-  cursor: pointer;
-  border-color: var(--c);
-  box-shadow: inset 0 0 0 1px var(--c);
+/* a workout running or paused, here or elsewhere (issue 215): a banner above Up next, 24px apart. Not a list but a
+   notice, so a quiet filled card: where it is on top ("Paused on Windows PC", "In progress"), the routine's name and
+   its step under it, play or pause on its inner edge (the icon's inset pulled out, as in the rows) */
+#liveBar:not(:empty) {
+  margin-bottom: var(--space-6);
 }
-.rcard.live:hover {
-  background: var(--surface-raised);
+#liveBar .rcard {
+  position: relative;
+  overflow: hidden; /* the progress bar keeps to the rounded corners */
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.rcard.live {
+  cursor: pointer;
+}
+#liveBar .info {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+}
+#liveBar .lbw {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+#liveBar .lbn {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+#liveBar .lbn b {
+  flex: 0 1 auto;
+  min-width: 3em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+#liveBar .lbn .muted {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
 }
 #mbTx {
   font-variant-numeric: tabular-nums;
-}
-.rcard.live .mexp {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  flex: none;
-  color: var(--text-muted);
-  margin-right: -4px;
 }
 #mbP {
   position: absolute;
@@ -2258,9 +2289,6 @@ header .eb.danger {
 #live b {
   color: var(--text);
   white-space: nowrap;
-}
-.livebar {
-  border-color: var(--accent);
 }
 .amsg {
   margin: 0 0 var(--space-3);
