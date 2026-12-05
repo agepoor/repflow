@@ -223,6 +223,8 @@ test('a routine deleted while it runs finishes with only Close', async ({ browse
   await pc.keyboard.press('Enter');
   await expect.poll(() => shared && shared.p).toBeTruthy();
   await deleteElsewhere(pc);
+  // played only once this window has taken in the change (fromOtherWindow waits a moment)
+  await expect.poll(() => pc.evaluate(async () => (await import('./ui/storage.js')).R.length)).toBe(0);
   await pc.locator('#pp').focus(); // the other window took the focus
   await pc.keyboard.press('Enter');
 
