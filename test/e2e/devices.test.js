@@ -218,7 +218,9 @@ test('a routine deleted while it runs finishes with only Close', async ({ browse
   // workout, which would then end before the routine is gone and rightly offer Again
   await startAndPause(pc);
   await deleteElsewhere(pc);
-  await pc.locator('#pp').click();
+  // by keyboard: by now a toast can cover the button (on a machine without voices, "Voice coach is not working")
+  await pc.locator('#pp').focus();
+  await pc.keyboard.press('Enter');
 
   await expect(pc.locator('#run')).toHaveClass(/\bfin\b/, { timeout: 15000 });
   await expect(pc.locator('#doneView')).toContainText('Done');
