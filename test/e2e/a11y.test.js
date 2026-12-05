@@ -609,6 +609,49 @@ test.describe('the editor on a computer', () => {
   });
 });
 
+// the side bar (#193): on a computer it opens each view and marks it, in place of Home's icons and the views' Back;
+// leaving the editor by it saves the routine, as Back does. On a phone it isn't there
+test.describe('the side bar on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test('opens and marks each view, tap areas and WCAG A/AA; leaving the editor saves', async ({ page }) => {
+    await page.goto('./');
+    const side = page.getByRole('navigation', { name: 'Main' });
+    await expect(side).toBeVisible();
+    await expect(page.locator('#lib > header .row')).toBeHidden();
+    for (const [name, id] of [
+      ['This week', 'week'],
+      ['History', 'hist'],
+      ['Routines', 'routines'],
+      ['Settings', 'set'],
+      ['Today', 'lib'],
+    ]) {
+      const b = side.getByRole('button', { name, exact: true });
+      await b.click();
+      await expect(page.locator('#' + id)).toHaveClass(/\bon\b/);
+      await expect(b).toHaveAttribute('aria-current', 'page');
+      await expect(side.locator('[aria-current]')).toHaveCount(1);
+      await expect(page.locator(`#${id} .navback`)).toHaveCount(id === 'lib' ? 0 : 1);
+      if (id !== 'lib') await expect(page.locator(`#${id} .navback`)).toBeHidden();
+      await check(page, '#side');
+      await check(page, '#' + id);
+    }
+    await side.getByRole('button', { name: 'Routines', exact: true }).click();
+    await page.locator('#rlist button.info').first().click();
+    await expect(side.getByRole('button', { name: 'Routines', exact: true })).toHaveAttribute('aria-current', 'page');
+    await page.locator('#e2Name').fill('Renamed by the side bar');
+    await side.getByRole('button', { name: 'This week', exact: true }).click();
+    await expect(page.locator('#week')).toHaveClass(/\bon\b/);
+    await side.getByRole('button', { name: 'Routines', exact: true }).click();
+    await expect(page.locator('#rlist')).toContainText('Renamed by the side bar');
+  });
+  test('a phone has no side bar', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto('./');
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+    await expect(page.locator('#lib > header .row')).toBeVisible();
+  });
+});
+
 test('Settings: every card spaces its parts with one rule', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();

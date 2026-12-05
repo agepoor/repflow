@@ -48,6 +48,34 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- SIDE BAR (#193): on wide screens, in place of Home's icons and the views' Back. ui/views.js marks the open view -->
+    <nav id="side" aria-label="Main">
+      <svg class="brand" viewBox="0 0 1152 270" role="img" aria-label="PunchPace">
+        <use href="#pp-symbol" />
+        <use href="#wordmark" />
+      </svg>
+      <div class="navl">
+        <button class="ghost" data-v="lib" data-on="click:goTo" data-args='["lib"]' aria-current="page">
+          <i data-ic="home"></i>Today
+        </button>
+        <button class="ghost" data-v="week" data-on="click:goTo" data-args='["week"]'>
+          <i data-ic="cal"></i>This week
+        </button>
+        <button class="ghost" data-v="hist" data-on="click:goTo" data-args='["hist"]'>
+          <i data-ic="clock"></i>History
+        </button>
+        <button class="ghost" data-v="routines" data-on="click:goTo" data-args='["routines"]'>
+          <i data-ic="list"></i>Routines
+        </button>
+        <button class="ghost" data-v="set" data-on="click:goTo" data-args='["set"]'>
+          <i data-ic="sliders"></i>Settings
+        </button>
+      </div>
+      <div class="navf">
+        <button data-on="click:newRoutine" data-args='["routines"]'><i data-ic="plus"></i>New routine</button>
+        <p id="sideSync" class="muted" hidden></p>
+      </div>
+    </nav>
     <main>
       <!-- LIBRARY -->
       <section id="lib" class="view on">
@@ -140,7 +168,7 @@
       <section id="routines" class="view">
         <header class="vhead">
           <div class="rtop">
-            <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]' title="Back">
+            <button class="ghost ib edge-start navback" data-on="click:show" data-args='["lib"]' title="Back">
               <i data-ic="back"></i>Back
             </button>
             <button
@@ -173,7 +201,7 @@
       <!-- HISTORY -->
       <section id="hist" class="view">
         <header class="vhead">
-          <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]' title="Back">
+          <button class="ghost ib edge-start navback" data-on="click:show" data-args='["lib"]' title="Back">
             <i data-ic="back"></i>Back
           </button>
           <h2>History</h2>
@@ -184,7 +212,7 @@
       <!-- WEEK -->
       <section id="week" class="view">
         <header class="vhead">
-          <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]' title="Back">
+          <button class="ghost ib edge-start navback" data-on="click:show" data-args='["lib"]' title="Back">
             <i data-ic="back"></i>Back
           </button>
           <h2 id="weekTitle">This week</h2>
@@ -409,7 +437,7 @@
       <!-- SETTINGS: sections with the slash heading (Focus, #192), each a stack spaced by one rule (design/README.md) -->
       <section id="set" class="view">
         <header class="sethead">
-          <button class="ghost ib edge-start" data-on="click:show" data-args='["lib"]'>
+          <button class="ghost ib edge-start navback" data-on="click:show" data-args='["lib"]'>
             <i data-ic="back"></i>Back
           </button>
           <h2>Settings</h2>

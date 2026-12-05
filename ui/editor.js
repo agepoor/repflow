@@ -472,15 +472,24 @@ function saveRoutine(start) {
     back();
     return;
   }
-  readHead();
   // a new routine made from Home is shown on the Routines page, where every routine is: Home lists only today's
   if (cur._new && EDBACK === 'lib' && !ROUTING) EDBACK = 'routines';
+  keep();
+  if (start) startRun(cur.id, start === 'test');
+  else back();
+}
+function keep() {
+  readHead();
   delete cur._new;
   putR(cur);
   persist();
   renderList();
-  if (start) startRun(cur.id, start === 'test');
-  else back();
+}
+// the side bar on wide screens (issue 193) leaves the editor for another view: it saves as Back does, then goes there
+function leaveEditor() {
+  clearTimeout(autoT);
+  autoT = null;
+  if (!isNewer(cur)) keep();
 }
 // leaving the editor: back where it was opened from
 function back() {
@@ -625,6 +634,7 @@ export {
   summary,
   saveRoutine,
   closeEditor,
+  leaveEditor,
   deleteRoutine,
   renderSnd,
   playCombo,

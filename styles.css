@@ -181,11 +181,110 @@ h1 {
   width: 100%;
   height: auto;
 }
-.brand .lw {
+/* path.lw, not .brand .lw: the side bar's logo is a <use> copy, and a selector can't reach into it past the copy */
+path.lw {
   fill: var(--logo-word);
 }
-.brand .lm {
+path.lm {
   fill: var(--logo-mark);
+}
+/* the side bar (issue 193): on wide screens, from 48em (where the editor goes two columns too), in place of Home's icons
+   and the views' Back. In em, so larger text keeps the phone layout. Home's title stays for a screen reader */
+#side {
+  display: none;
+}
+@media (min-width: 48em) {
+  #side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--side-w);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom))
+      max(var(--space-4), env(safe-area-inset-left));
+    border-right: 1px solid var(--border);
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  main {
+    margin-left: var(--side-w);
+  }
+  #lib > header {
+    margin: 0;
+  }
+  #lib > header .row,
+  main .navback {
+    display: none;
+  }
+  /* Routines: the title and New on one line, as on the board (New was beside Back) */
+  #routines > .vhead {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #appName {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+:root {
+  --side-w: 14.5rem;
+}
+#side .brand {
+  display: block;
+  flex: none;
+  width: 9rem;
+  height: auto;
+  margin-left: var(--space-3); /* on the edge where the items' icons start */
+}
+.navl,
+.navf {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.navl button,
+.navf button {
+  display: flex;
+  align-items: center;
+}
+.navl button {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: var(--size-target);
+  padding: 0 var(--space-3);
+  color: var(--text-muted);
+  text-align: start;
+}
+.navl button:hover {
+  color: var(--text);
+}
+.navl button[aria-current='page'] {
+  background: var(--surface-raised);
+  color: var(--text);
+  font-weight: 600;
+}
+.navf {
+  margin-top: auto;
+  gap: var(--space-2);
+}
+.navf button {
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+  border-color: var(--border-control);
+  background: none;
+}
+#sideSync {
+  margin: 0;
+  padding: 0 var(--space-3);
+}
+#sideSync.s-err {
+  color: var(--danger-text);
 }
 h2 {
   font: italic 800 var(--fs-2xl) / 1.25 var(--font-display);

@@ -12,6 +12,7 @@ import {
   durOut,
   durStep,
   editOn,
+  leaveEditor,
   mv,
   newRoutine,
   openEditor,
@@ -131,8 +132,14 @@ applyMode();
 // On an old address the app forwards itself to punchpace.app (ui/move.js). Start-up waits for that, and stops if the
 // page is leaving, so nothing is shown or synced in between.
 if (await forwardFromOldAddress()) await new Promise(() => {});
+// the side bar on wide screens (issue 193): a view by its id. Leaving the editor saves the routine first, as its Back does
+function goTo(v) {
+  if (editOn() && cur) leaveEditor();
+  ({ lib: () => show('lib'), week: openWeek, hist: openHist, routines: openRoutines, set: openSettings })[v]();
+}
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
+  goTo,
   setMode,
   e2HoldSet,
   e2More,
