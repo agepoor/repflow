@@ -1,13 +1,14 @@
 /* The editor's step sheets (issue 153): one per kind of step, as drawn for the redesign. The name and a summary line
    on top; then what most steps change: the step's length, what it says (combos, count words and a sequence's moves as
    chips and rows, or typed as plain text) and its main choices; everything else under one More settings fold, whose
-   title names what's changed; Move, Duplicate and Remove at the bottom. Every field writes through ui/editor.js's setB,
+   title names what's changed; Move, Duplicate and Delete at the bottom. The title is the step's number among the steps
+   (issue 151), and a reps, timed or rest step can change kind (Type). Every field writes through ui/editor.js's setB,
    so the routine format is the one it always was. */
 import { does } from './actions.js';
 import { bDur, seqSteps } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { BT, cueInfo, cur, dur, num, poolPreview, seqInfo, vfNote } from './editor.js';
-import { COLORS, esc, info, svgi } from './html.js';
+import { esc, info, svgi } from './html.js';
 import { S, store } from './storage.js';
 
 let EDIT = null; // the chip being changed: { field, i }
@@ -52,9 +53,9 @@ function changes(b) {
 }
 // what's in the fold, when nothing in it is changed
 const INSIDE = {
-  reps: 'count length, breather, rest after, rounds',
+  reps: 'seconds per count, breather, rest after, rounds',
   timed: 'rest after, rounds',
-  boxing: 'count length, extra time, calls, rest after, rounds',
+  boxing: 'seconds per count, extra time, calls, rest after, rounds',
   seq: 'rest after, rounds',
   rest: 'rounds',
 };
@@ -197,14 +198,29 @@ function seqText(L) {
   ).join('\n');
 }
 
-/* one step's sheet: what most steps change always in view, the rest under More settings */
+/* the sheet's title: a step by its number among the steps, as in the outline and the preview; a rest is a rest */
+function stepTitle(b) {
+  if (b.type === 'rest') return 'Rest';
+  return `Step ${cur.blocks.filter((x) => x.type !== 'rest').indexOf(b) + 1}`;
+}
+// the kinds a step can change between from its sheet: the ones with only a length or a count to carry over
+const TYPES = [
+  ['reps', 'Reps'],
+  ['timed', 'Timed'],
+  ['rest', 'Rest'],
+];
+
+/* one step's sheet: its number and name, what most steps change always in view, the rest under More settings */
 function stepSheet(b) {
   const i = cur.blocks.indexOf(b),
-    [ic, kind, col] = BT[b.type];
-  const head = `<div class="shhead"><h2 id="edSheetT" class="sr">${esc(kind)}</h2><span class="olic" style="color:${COLORS[col]}">${ic}</span><input id="${b.id}-name" class="shname" aria-label="Step name" value="${esc(b.name)}" ${does('input:setBV', b.id, 'name')}><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div><p class="shsum" id="shSum">${sumLine(b)}</p>`;
+    kind = BT[b.type][1];
+  const type = TYPES.some(([t]) => t === b.type)
+    ? choice('Type', `${b.id}-type`, TYPES, b.type, ['click:e2Type', b.id])
+    : `<p class="shkind"><span class="lbl2">Type</span>${esc(kind)}</p>`;
+  const head = `<div class="shhead"><h2 id="edSheetT" class="shtitle">${stepTitle(b)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div><div class="shtop"><div><label for="${b.id}-name">Name</label><input id="${b.id}-name" class="shname" value="${esc(b.name)}" ${does('input:setBV', b.id, 'name')}></div><p class="shsum" id="shSum">${sumLine(b)}</p></div>`;
   const rest = b.type !== 'rest' ? dur(b.id, 'restAfter', b.restAfter, 'Rest after') : '';
   const runs = choice('Runs in', `${b.id}-runs`, RUNS, runsOf(b), ['click:e2Runs', b.id]);
-  const count = `<div><label for="${b.id}-tempo">Count length (s) <span class="dh">· this step only</span></label><input id="${b.id}-tempo" type="number" step="0.05" min="0.05" value="${b.tempo > 0 ? b.tempo : ''}" data-rsec placeholder="Routine (${cur.sec || 1} s)" ${does('input:setB0', b.id, 'tempo')}></div>`;
+  const count = `<div><label for="${b.id}-tempo">Seconds per count <span class="dh">· this step only</span></label><input id="${b.id}-tempo" type="number" step="0.05" min="0.05" value="${b.tempo > 0 ? b.tempo : ''}" data-rsec placeholder="Routine (${cur.sec || 1} s)" ${does('input:setB0', b.id, 'tempo')}></div>`;
   let body = '',
     more = '';
   if (b.type === 'reps') {
@@ -239,13 +255,13 @@ function stepSheet(b) {
   }
   if (b.type === 'timed') {
     body =
-      `<div class="grid">${dur(b.id, 'work', b.work, 'Duration', 1)}</div>` +
+      `<div class="grid">${dur(b.id, 'work', b.work, 'Length', 1)}</div>` +
       `<div><label for="${b.id}-cue">Said at the start <span class="dh">· optional</span></label><input id="${b.id}-cue" value="${esc(b.cue)}" ${does('input:setBV', b.id, 'cue')}></div>`;
     more = `<div class="grid">${rest}</div>`;
   }
   if (b.type === 'boxing') {
     body =
-      `<div class="grid">${dur(b.id, 'work', b.work, 'Duration', 1)}</div>` +
+      `<div class="grid">${dur(b.id, 'work', b.work, 'Length', 1)}</div>` +
       list(b, 'combos', 'Combos', `· ${items(b, 'combos').length}`, 'Combo') +
       `<div id="vf-${b.id}">${vfNote(b)}</div>` +
       `<div class="shlines">${line(
@@ -261,7 +277,7 @@ function stepSheet(b) {
       )}${info(b.id + '-pv', 'Moves per combo', `<div id="pv-${b.id}">${poolPreview(b.id)}</div>`)}</div>`;
     more =
       `<div class="grid">${count}${num(b.id, 'minGap', b.minGap, 'Extra s (min)', 0.5, 0)}${num(b.id, 'maxGap', b.maxGap, 'Extra s (max)', 0.5, 0)}${num(b.id, 'repeat', b.repeat || 1, 'Repeat each call ×', 1, 1)}${num(b.id, 'poolPause', b.poolPause || 0, 'Pause after all combos (s)', 0.5)}${rest}</div>` +
-      `<p class="muted fs-sm">Time per call = moves × count length + a random extra between min and max.</p>` +
+      `<p class="muted fs-sm">Time per call: its moves × seconds per count, plus a random extra between min and max.</p>` +
       `<div class="shlines">${line(
         b,
         'vfit',
@@ -281,10 +297,12 @@ function stepSheet(b) {
       `<div id="vf-${b.id}">${vfNote(b)}</div>`;
     more = `<div class="grid">${rest}</div>`;
   }
-  if (b.type === 'rest') body = `<div class="grid">${dur(b.id, 'work', b.work, 'Rest', 1)}</div>`;
+  if (b.type === 'rest') body = `<div class="grid">${dur(b.id, 'work', b.work, 'Length', 1)}</div>`;
   const fold = `<details class="info more" ${OPEN.has(b.id + '-more') ? 'open' : ''} ${does('toggle:moreToggle', b.id)}><summary id="${b.id}-moreT">${moreTitle(b)}</summary><div class="body">${more}${runs}</div></details>`;
-  const foot = `<div class="shfoot"><button type="button" class="ghost" id="shUp" aria-label="Move up" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', i, -1)}>${svgi('up', 18)}</button><button type="button" class="ghost" id="shDown" aria-label="Move down" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:mv', i, 1)}>${svgi('down', 18)}</button><span class="grow"></span><button type="button" class="ghost ib" id="shDup" ${does('click:dup', i)}>${svgi('copy', 17)}Duplicate</button><button type="button" class="ghost ib danger" ${does('click:rm', i)}>${svgi('trash', 18)}Remove</button></div>`;
-  return head + `<div class="shbody">${body}${fold}</div>` + foot;
+  // Move up and Move down in words, so where the step goes is said; at the top or bottom the button looks switched off
+  // (issue 151 review, point 3); the title's number follows the move
+  const foot = `<div class="shfoot"><button type="button" class="ghost ib shmv" id="shUp" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', i, -1)}>${svgi('up', 18)}Move up</button><button type="button" class="ghost ib shmv" id="shDown" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:mv', i, 1)}>${svgi('down', 18)}Move down</button><span class="grow"></span><button type="button" class="ghost ib" id="shDup" ${does('click:dup', i)}>${svgi('copy', 17)}Duplicate</button><button type="button" class="ghost ib danger" ${does('click:e2Del', i)}>${svgi('trash', 18)}Delete</button></div>`;
+  return head + `<div class="shbody">${type}${body}${fold}</div>` + foot;
 }
 // the fold stays open while you change what's in it (the sheet is drawn again after some changes)
 const OPEN = new Set();
@@ -333,6 +351,7 @@ function resetSheets() {
 }
 export {
   stepSheet,
+  stepTitle,
   sumLine,
   moreTitle,
   moreToggle,

@@ -232,43 +232,88 @@
 
       <!-- EDITOR -->
       <section id="edit" class="view">
-        <header>
+        <!-- the editor's header (Focus board): Back, the routine's name with its steps and length, Test and Done. Edits
+             save as you go, so Back and Done both keep them: Back is a plain arrow, Done the one word (issue 151) -->
+        <header class="edhead">
           <h2 class="sr" id="eTitle">Edit routine</h2>
-          <button class="ghost ib hb" data-on="click:closeEditor" title="Back">
-            <i data-ic="back"></i><span class="lbl">Back</span>
+          <button class="ghost edback" data-on="click:closeEditor" aria-label="Back" title="Back">
+            <i data-ic="back"></i>
           </button>
-          <div class="row">
+          <div class="edname">
+            <label for="e2Name" class="sr">Routine name</label>
+            <!-- at most 40 characters for a new name (#220); a longer one from before, an import or another device
+                 stays as it is. The count shows near the limit (ui/outline.js nameCount) -->
+            <input
+              id="e2Name"
+              placeholder="Name this routine"
+              maxlength="40"
+              autocomplete="off"
+              aria-describedby="e2Count"
+              data-on="input:e2Name"
+            />
+            <span class="edmeta tnum"><span id="e2Shape"></span> · <span id="e2Tot"></span></span>
+            <span id="e2Count" class="e2count tnum" aria-live="polite" hidden></span>
+          </div>
+          <div class="row edacts">
             <button
               class="ib eb tst"
               data-on="click:saveRoutine"
               data-args='["test"]'
               title="Test run: not logged, no streak"
             >
-              <i data-ic="flask"></i><span class="lbl">Test</span></button
+              <i data-ic="play"></i>Test</button
             ><button class="eb edone" data-on="click:closeEditor">Done</button>
           </div>
         </header>
         <!-- a routine from a newer version of the app (issue 155): shown read-only, with how to update (ui/editor.js renderRO) -->
         <div id="edRO" class="card edro"></div>
-        <!-- the editor (ui/outline.js): the name, a card that sums up the routine's settings, the workout as rows under a
-             timeline, and chips to add a step. Edit opens the settings (#e2Set) -->
+        <!-- the editor (ui/outline.js): a silent preview, the timeline as tiles, a card that sums up the routine's
+             settings, the workout as rows, and chips to add a step. Edit opens the settings (#e2Set) -->
         <div id="edNew" class="e2">
-          <div class="e2top">
-            <label for="e2Name" class="caps">Routine name</label>
-            <!-- at most 40 characters for a new name (#220); a longer one from before, an import or another device
-                 stays as it is. The count shows near the limit (ui/outline.js nameCount) -->
-            <input
-              id="e2Name"
-              placeholder="Routine name"
-              maxlength="40"
-              aria-describedby="e2Count"
-              data-on="input:e2Name"
-            />
-            <span id="e2Count" class="e2count tnum" aria-live="polite" hidden></span>
+          <!-- the preview (ui/preview.js): the routine played without sound, showing the step at the playhead as the
+               run screen would. Play runs it at its own pace; a tap on the timeline moves the playhead there -->
+          <section id="e2Pv" class="pv" aria-labelledby="e2PvT">
+            <h3 id="e2PvT" class="sech">Preview</h3>
+            <div class="pvstage">
+              <p id="pvKind" class="sech pvkind"></p>
+              <p id="pvName" class="pvname"></p>
+              <p id="pvBig" class="pvbig tnum"></p>
+              <p id="pvLine" class="pvline"></p>
+            </div>
+            <div class="pvctl">
+              <button id="pvPlay" class="pvplay" data-on="click:pvToggle" aria-label="Play preview"></button>
+              <span class="pvclock tnum"
+                ><span id="pvAt">0:00</span> <span class="muted">/ <span id="pvAll">0:00</span></span></span
+              >
+              <span id="pvWhere" class="pvwhere"></span>
+            </div>
+          </section>
+          <!-- the timeline: each part a tile as long as it runs, under a ruler, with the preview's playhead. One control:
+               the arrow keys pick a part, Enter opens it. On a phone it scrolls sideways -->
+          <div class="tl">
+            <h3 class="sech">Timeline</h3>
+            <div id="e2TlS" class="tlscroll">
+              <div id="e2TlIn" class="tlin">
+                <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
+                <div
+                  id="e2Tl"
+                  class="tlbar"
+                  role="slider"
+                  tabindex="0"
+                  aria-label="Timeline: choose a part, Enter opens it"
+                  data-on="click:tlPick keydown:tlKey pointerover:tlHover pointerleave:tlLeave"
+                ></div>
+              </div>
+            </div>
+            <p id="e2Cap" class="tlcap"></p>
+            <p class="tlkey">
+              <span class="tlk work">Work</span><span class="tlk rest">Rest</span
+              ><span class="tlk prep">Get ready</span>
+            </p>
           </div>
           <div id="e2About" class="e2about">
             <div class="e2abhead">
-              <h3 class="sech">Settings and notes</h3>
+              <h3 class="sech">Routine settings</h3>
               <button class="ghost ib" id="e2Edit" data-on="click:e2More" aria-label="Edit routine settings">
                 <i data-ic="edit"></i>Edit
               </button>
@@ -278,22 +323,6 @@
               <span id="e2How" class="muted"></span>
               <span id="e2Notes" class="muted e2notes"></span>
             </div>
-          </div>
-          <div class="tl">
-            <div class="tlhead">
-              <h3 class="sech">Timeline</h3>
-              <span class="muted fs-sm tnum"><span id="e2Shape"></span> · <span id="e2Tot"></span></span>
-            </div>
-            <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
-            <div
-              id="e2Tl"
-              class="tlbar"
-              role="slider"
-              tabindex="0"
-              aria-label="Timeline: choose a part, Enter opens it"
-              data-on="click:tlPick keydown:tlKey pointerover:tlHover pointerleave:tlLeave"
-            ></div>
-            <p id="e2Cap" class="tlcap"></p>
           </div>
           <div class="e2body">
             <div id="e2List" class="ol"></div>
@@ -347,7 +376,7 @@
             </div>
           </section>
           <section class="e2sec">
-            <h3 class="sech">Sound, tracking and timing</h3>
+            <h3 class="sech">Sound, logging and timing</h3>
             <div id="eSndW">
               <label for="eSnd">Sound and voice</label
               ><select
@@ -363,30 +392,15 @@
               <label for="eLog">Logging</label
               ><select
                 id="eLog"
-                title="Log and count for streak · Log only (in history, not in streaks) · Off (not logged)"
+                title="Logged, counts for streaks · Logged, not for streaks (in History, not in streaks) · Not logged"
               >
-                <option value="streak">Log + streak</option>
-                <option value="log">Log only</option>
-                <option value="off">Off</option>
+                <option value="streak">Logged, counts for streaks</option>
+                <option value="log">Logged, not for streaks</option>
+                <option value="off">Not logged</option>
               </select>
             </div>
             <div>
-              <label for="ePrep">Get ready</label>
-              <div class="durw">
-                <input
-                  id="ePrep"
-                  class="dur"
-                  inputmode="decimal"
-                  autocomplete="off"
-                  placeholder="0:00"
-                  data-min="0"
-                  data-on="input:durIn blur:durOut"
-                /><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button
-                ><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button>
-              </div>
-            </div>
-            <div>
-              <label for="eSec">Count length (s) <span class="dh">· for steps without their own</span></label
+              <label for="eSec">Seconds per count <span class="dh">· a step can set its own</span></label
               ><input id="eSec" type="number" min="0.05" max="10" step="0.05" />
             </div>
           </section>
@@ -405,6 +419,8 @@
              and readHead reads the routine from them -->
         <div id="edFields" hidden>
           <input id="eName" aria-label="Routine name" />
+          <!-- Get ready: set from its row in the outline (one place for it, issue 151) -->
+          <input id="ePrep" class="dur" aria-label="Get ready" data-min="0" />
           <input type="hidden" id="eColor" />
           <div>
             <label for="eRounds">Rounds</label
@@ -421,8 +437,11 @@
                 placeholder="0:00"
                 data-min="0"
                 data-on="input:durIn blur:durOut"
-              /><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button
-              ><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button>
+              /><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Rest between rounds, shorter">
+                −</button
+              ><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="Rest between rounds, longer">
+                +
+              </button>
             </div>
           </div>
           <div>
@@ -438,9 +457,14 @@
           </div>
         </div>
         <!-- wide screens: the panel beside the outline, before anything is opened in it (issue 156) -->
-        <p id="e2Hint" class="e2hint">Tap a step, a rest or a part of the timeline to change it here.</p>
+        <p id="e2Hint" class="e2hint">Tap a step, a rest or a tile of the timeline to change it here.</p>
         <!-- the editor's sheet: a step, a rest, get ready or the rest between rounds (ui/outline.js) -->
         <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
+        <!-- after Delete: a moment to take it back (ui/outline.js e2Del) -->
+        <div id="e2Undo" class="undo" role="status" hidden>
+          <span id="e2UndoT"></span
+          ><button id="e2UndoB" class="ghost" aria-describedby="e2UndoT" data-on="click:e2UndoIt">Undo</button>
+        </div>
       </section>
 
       <!-- SETTINGS: sections with the slash heading (Focus, #192), each a stack spaced by one rule (design/README.md) -->

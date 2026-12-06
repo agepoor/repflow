@@ -136,6 +136,10 @@ const sideways = (page, scope) =>
     const what = (e) =>
       `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${e.textContent.trim().slice(0, 20)}"`;
     for (const e of document.querySelectorAll(`${scope}, ${scope} *`)) {
+      // the editor's timeline scrolls sideways on purpose on a phone (#151): what's in it may lie past the edge, as long
+      // as the scrolling box itself fits
+      const sc = e.closest('.tlscroll');
+      if (sc && sc !== e) continue;
       const r = e.getBoundingClientRect();
       if (r.width && (r.right > W + 0.5 || r.left < -0.5)) out.push(what(e));
       // the label's own text, not scrollWidth, which also counts the larger tap area some buttons have (::after); a
@@ -274,7 +278,7 @@ for (const [timer, w, h] of [
       await sh.getByRole('textbox', { name: /^Combos/ }).fill('1\n1-2-3-2-1-2 slip slip roll hook\n2\n1-1-2 slip roll');
       await sh.getByLabel('Order').selectOption('sequence'); // every length comes up while recording
       await sh.locator('details.more > summary').click();
-      await sh.getByLabel(/Count length/).fill('0.3');
+      await sh.getByLabel(/Seconds per count/).fill('0.3');
       await sh.getByLabel('Extra s (min)').fill('0');
       await sh.getByLabel('Extra s (max)').fill('0');
       await sh.getByLabel('Calls').selectOption('tones');
@@ -285,15 +289,15 @@ for (const [timer, w, h] of [
       await sh.getByRole('textbox', { name: /^Count words/ }).fill('Lift, swing out wide and down slowly');
       await sh.getByLabel('Counts per rep').fill('2');
       await sh.locator('details.more > summary').click();
-      await sh.getByLabel(/Count length/).fill('0.4');
+      await sh.getByLabel(/Seconds per count/).fill('0.4');
       await sh.locator('.shhead .shclose').click();
       // a sequence's moves count down their seconds: from 10 to 9 the number gets a digit narrower
       await page
         .getByRole('group', { name: 'Add a step' })
         .getByRole('button', { name: 'Sequence', exact: true })
         .click();
-      await sh.getByLabel('Each move').fill('0:12');
-      await sh.getByLabel('Each move').blur();
+      await sh.getByRole('textbox', { name: /^Each move/ }).fill('0:12');
+      await sh.getByRole('textbox', { name: /^Each move/ }).blur();
       await sh.getByRole('radio', { name: 'Type' }).click();
       await sh.getByRole('textbox', { name: /^Moves/ }).fill('Arm circles\nLeg swings');
       await sh.locator('.shhead .shclose').click();
@@ -742,9 +746,10 @@ test('a minimized workout is a banner on Home, on the grid', async ({ page }) =>
   expect(edges).toEqual({ pause: -16, dot: 16, below: 24 });
 });
 
-// The editor from top to bottom, each gap by what the two things are to each other (issue 169): the name, the settings
-// and notes card, the timeline and its rows 24 apart (sections), Get ready and the rounds 20 (two
-// groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a step 24 below
+// The editor from top to bottom, each gap by what the two things are to each other (issue 169, the Focus layout since
+// 151): the header, the preview, the timeline, the settings card and the rows 24 apart (sections), Get ready and the
+// rounds 20 (two groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a
+// step 24 below
 test('the editor is spaced by what things are to each other', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
@@ -777,9 +782,10 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
     );
     const gap = (a, b) => Math.round(b.top - a.bottom);
     return {
-      'name → card': gap(q('#edNew .e2top'), q('#e2About')),
-      'card → timeline': gap(q('#e2About'), q('#edNew .tl')),
-      'timeline → Get ready': gap(q('#edNew .tl'), q('#e2List .olrow.prep')),
+      'header → preview': gap(q('#edit > .edhead'), q('#e2Pv')),
+      'preview → timeline': gap(q('#e2Pv'), q('#edNew .tl')),
+      'timeline → card': gap(q('#edNew .tl'), q('#e2About')),
+      'card → Get ready': gap(q('#e2About'), q('#e2List .olrow.prep')),
       'Get ready → Rounds': gap(q('#e2List .olrow.prep'), q('#e2List .olrounds')),
       'Rounds → first step': gap(q('#e2List .olrounds'), tiles[0]),
       'step → step': gap(tiles[0], tiles[1]),
@@ -788,9 +794,10 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
     };
   });
   expect(gaps).toEqual({
-    'name → card': 24,
-    'card → timeline': 24,
-    'timeline → Get ready': 24,
+    'header → preview': 24,
+    'preview → timeline': 24,
+    'timeline → card': 24,
+    'card → Get ready': 24,
     'Get ready → Rounds': 20,
     'Rounds → first step': 8,
     'step → step': 8,

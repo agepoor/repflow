@@ -1,6 +1,19 @@
 /* The routine editor. */
 import { does } from './actions.js';
-import { bDur, holdMode, iconKey, logMode, CV, isNewer, mig, norm, seqSteps, uid } from '../core/routine.js';
+import {
+  bDur,
+  holdMode,
+  iconKey,
+  logMode,
+  CV,
+  isNewer,
+  mig,
+  newBlock,
+  norm,
+  retype,
+  seqSteps,
+  uid,
+} from '../core/routine.js';
 import { DN, DOW, PARTS, WHEN, partOf, rDays } from '../core/schedule.js';
 import { callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/steps.js';
 import { durStepSize, durWords, fmtDur, mmss, parseDur } from '../core/time.js';
@@ -106,9 +119,12 @@ function durStep(btn) {
     navigator.vibrate && navigator.vibrate(8);
   } catch (e) {}
 }
+/* a duration field's − and +, named after their field so a screen reader says which (issue 151 review, point 11) */
+const ds = (lbl) =>
+  `<button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="${lbl}, shorter">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="${lbl}, longer">+</button>`;
 function dur(id, k, v, lbl, min = 0) {
   v = Math.max(min, Math.round(+v || 0));
-  return `<div><label for="${id}-${k}">${lbl} <span class="dh"></span></label><div class="durw"><input id="${id}-${k}" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="${min}" data-v="${v}" value="${fmtDur(v)}" ${does('input:durInB blur:durOut', id, k)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>`;
+  return `<div><label for="${id}-${k}">${lbl} <span class="dh"></span></label><div class="durw"><input id="${id}-${k}" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="${min}" data-v="${v}" value="${fmtDur(v)}" ${does('input:durInB blur:durOut', id, k)}>${ds(lbl)}</div></div>`;
 }
 function toggleArchiveCur() {
   if (isNewer(cur)) return toast(NEWER);
@@ -154,10 +170,11 @@ function renderSwatches() {
   eColorPick.innerHTML = Object.entries(COLORS)
     .map(
       ([n, c]) =>
-        `<button role="radio" aria-checked="${n === eColor.value}" aria-label="${n}" title="${n}" class="${n === eColor.value ? 'on' : ''}" style="--c:${c}" ${does('click:pickColor', n)}>${n === eColor.value ? svgi('check', 16, 3) : ''}</button>`,
+        `<button role="radio" aria-checked="${n === eColor.value}" aria-label="${cap(n)}" title="${cap(n)}" class="${n === eColor.value ? 'on' : ''}" style="--c:${c}" ${does('click:pickColor', n)}>${n === eColor.value ? svgi('check', 16, 3) : ''}</button>`,
     )
     .join('');
 }
+const cap = (n) => n[0].toUpperCase() + n.slice(1);
 function pickColor(n) {
   eColor.value = n;
   cur.color = n;
@@ -165,16 +182,18 @@ function pickColor(n) {
   renderDays();
   summary(); // the card, the timeline and the rows take the new colour
 }
+// a day button's name for a screen reader: the whole day, not the one letter it shows (two T's, two S's)
+const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 function renderDays() {
   const d = rDays(cur);
   eDays.style.setProperty('--c', COLORS[cur.color] || COLORS.orange);
   eDays.innerHTML = DOW.map(
     (x) =>
-      `<button type="button" class="${d.includes(x) ? 'on' : ''}" aria-pressed="${d.includes(x)}" title="${DN[x]}" ${does('click:toggleDay', x)}>${DN[x][0]}</button>`,
+      `<button type="button" class="${d.includes(x) ? 'on' : ''}" aria-pressed="${d.includes(x)}" aria-label="${DAY[x]}" title="${DN[x]}" ${does('click:toggleDay', x)}>${DN[x][0]}</button>`,
   ).join('');
   eDaysHint.textContent = d.length
     ? '· in Today on ' + (d.length === 7 ? 'every day' : d.length === 1 ? DN[d[0]] : d.length + ' days')
-    : '· none = anytime';
+    : '· none picked: any day';
   renderWhen();
 }
 function renderWhen() {
@@ -208,7 +227,8 @@ function fillEditor() {
   // from a newer version of the app: shown, not edited
   edit.classList.toggle('ro', isNewer(cur));
   if (isNewer(cur)) return renderRO();
-  eName.value = cur.name;
+  // a new routine not named yet: the name field shows its placeholder (issue 151 review, point 12); it is saved as New routine
+  eName.value = cur._new && cur.name === 'New routine' ? '' : cur.name;
   eRounds.value = cur.rounds;
   durSet(eRest, cur.rest);
   durSet(ePrep, cur.prep);
@@ -411,18 +431,17 @@ function setRun(id, v) {
 }
 /* adds a block at the end (or at index at); returns its id */
 function addBlock(t, at) {
-  const base = { id: uid(), type: t, lastOnly: false, restAfter: 0 };
-  const d = {
-    reps: { name: 'Burpees', reps: 10, counts: 12, mode: 'guided', repPause: 0, cues: '', display: 'both' },
-    timed: { name: 'Work', work: 30, cue: '' },
-    boxing: { name: 'Shadow boxing', work: 120, combos: '1-2\n1-2-3\n1-1-2\n2-3-2', minGap: 1, maxGap: 2 },
-    seq: { name: 'Sequence', work: 3, steps: 'Ready @tap\nStep one\nStep two\nHold @10' },
-    rest: { name: 'Rest', work: 30 },
-  }[t];
-  const b = { ...base, ...d };
+  const b = newBlock(t, uid());
   cur.blocks.splice(at == null ? cur.blocks.length : at, 0, b);
   renderBlocks();
   return b.id;
+}
+/* a step changed to another kind, in its place (the sheet's Type) */
+function retypeB(id, t) {
+  const i = cur.blocks.findIndex((b) => b.id === id);
+  if (i < 0) return;
+  cur.blocks[i] = retype(cur.blocks[i], t, cur);
+  renderBlocks();
 }
 function mv(i, d) {
   const j = i + d;
@@ -440,7 +459,7 @@ function rm(i) {
 }
 function readHead() {
   cur.icon = iconKey(cur);
-  cur.name = eName.value || 'Routine';
+  cur.name = eName.value.trim() ? eName.value : 'New routine';
   cur.rounds = Math.max(1, +eRounds.value || 1);
   cur.rest = +eRest.dataset.v || 0;
   cur.prep = +ePrep.dataset.v || 0;
@@ -463,6 +482,7 @@ function summary() {
   renderOutline();
   queueAutosave();
 }
+let TESTING = null; // the routine a test run was started from the editor for: stopping it comes back here (issue 151)
 function saveRoutine(start) {
   clearTimeout(autoT);
   autoT = null;
@@ -475,6 +495,7 @@ function saveRoutine(start) {
   // a new routine made from Home is shown on the Routines page, where every routine is: Home lists only today's
   if (cur._new && EDBACK === 'lib' && !ROUTING) EDBACK = 'routines';
   keep();
+  TESTING = start === 'test' ? cur.id : null;
   if (start) startRun(cur.id, start === 'test');
   else back();
 }
@@ -496,6 +517,14 @@ function back() {
   if (EDBACK === 'week' && !ROUTING) openWeek();
   else if (EDBACK === 'routines') openRoutines();
   else show('lib');
+}
+/* a test run ended (runner.js endRun): true when it was started here and the editor is still under it, which then has
+   focus back on Test, so tweak and test again is one tap each */
+function afterTest(id) {
+  const t = TESTING === id && editOn() && cur && cur.id === id;
+  TESTING = null;
+  if (t) document.querySelector('#edit .tst').focus({ preventScroll: true });
+  return t;
 }
 function closeEditor() {
   saveRoutine(false);
@@ -609,6 +638,10 @@ function setCur(v) {
 }
 export {
   autoT,
+  afterTest,
+  ds,
+  retypeB,
+  renderBlocks,
   editOn,
   queueAutosave,
   autosave,

@@ -1,11 +1,27 @@
-/* The editor's main screen (issue 152, the only editor since 191): the routine as a flat outline under a timeline drawn
-   to scale. It writes the routine through the fields ui/editor.js reads (readHead): the routine settings are in More
-   settings, the rest in a hidden holder (#edFields), and a step opens in a sheet. */
+/* The editor's main screen (issue 152, the only editor since 191; the Focus layout since 151): a silent preview, the
+   routine as tiles on a timeline drawn to scale, and as a flat outline. It writes the routine through the fields
+   ui/editor.js reads (readHead): the routine settings are in Routine settings, the rest in a hidden holder (#edFields),
+   and a step opens in a sheet, or in the panel beside the outline on a wide screen. */
 import { does } from './actions.js';
 import { bDur } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { addBlock, cur, dur, durIn, playCombo, setB, setRun, summary } from './editor.js';
+import { onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
+import {
+  addBlock,
+  cur,
+  ds,
+  dur,
+  durIn,
+  playCombo,
+  renderBlocks,
+  retypeB,
+  rm,
+  setB,
+  setRun,
+  summary,
+} from './editor.js';
+import { drawing, playing, pvReset, pvSeek, pvSeekPart, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
@@ -23,6 +39,8 @@ let OPENER = null; // where focus goes back to when the sheet closes
 function edReset() {
   edit.classList.remove('more');
   SEL = -1;
+  pvReset();
+  undoHide();
 }
 
 // what happens after each round (the routine's Continue setting), as said under Rest between rounds
@@ -43,7 +61,7 @@ function renderAbout() {
 /* one row of the outline: its number, a bar (the routine's colour for work, muted for get ready and rests), the name,
    the time and an arrow. kind: work, prep or rest */
 function row(k, no, kind, name, time, act, extra = '') {
-  return `<button class="olrow ${kind}" data-k="${k}" ${act}${extra}><span class="olno tnum">${no}</span><span class="olbar"></span><span class="grow">${name}</span><span class="tnum">${time}</span><span class="olgo">${svgi('right', 16)}</span></button>`;
+  return `<button class="olrow ${kind}" data-k="${k}" ${act}${extra}><span class="olno tnum">${no || ''}</span><span class="olbar"></span><span class="grow">${name}</span><span class="tnum">${time}</span><span class="olgo">${svgi('right', 16)}</span></button>`;
 }
 /* the name's length against its limit (issue 220), shown only near it so it stays quiet while you type a short name */
 const NAME_MAX = 40,
@@ -56,15 +74,17 @@ function nameCount() {
 /* fills in the card, the timeline and the outline from the routine being edited */
 function renderOutline() {
   if (!cur) return;
-  if (document.activeElement !== e2Name) e2Name.value = cur.name;
+  // the name as typed (eName): a new routine's is empty, with its placeholder, until you name it
+  if (document.activeElement !== e2Name) e2Name.value = eName.value;
   nameCount();
   renderAbout();
   renderTimeline();
   const n = Math.max(1, cur.rounds | 0);
+  // only the steps are numbered, as in the header's count and the preview (issue 151 review, point 5)
   let no = 0;
   // spaced by what things are to each other (design/README.md): Get ready, then the rounds as one group: their heading
   // 8px above the steps, the round's end 12px below them
-  const rows = [row('prep', ++no, 'olprep prep', 'Get ready', mmss(cur.prep), does('click:edSheet', 'prep'))];
+  const rows = [row('prep', 0, 'olprep prep', 'Get ready', mmss(cur.prep), does('click:edSheet', 'prep'))];
   const head = `<div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div>`;
   const group = [];
   // each step a numbered row; a step's rest after it a row of its own
@@ -76,7 +96,7 @@ function renderOutline() {
       list.push(
         row(
           `b:${b.id}`,
-          ++no,
+          0,
           'olrest olrb',
           esc(b.name || 'Rest') + when,
           mmss(b.work),
@@ -98,7 +118,7 @@ function renderOutline() {
       list.push(
         row(
           `a:${b.id}`,
-          ++no,
+          0,
           'olrest olr',
           'Rest',
           mmss(b.restAfter),
@@ -112,7 +132,7 @@ function renderOutline() {
     group.push(
       row(
         'round',
-        ++no,
+        0,
         'olrest olrend',
         `Rest between rounds<span class="muted fs-sm">then ${HOLD[cur.hold || ''].toLowerCase()}</span>`,
         mmss(cur.rest),
@@ -124,45 +144,58 @@ function renderOutline() {
   light();
   // the open step's summary line follows its changes
   const b = SHEET && SHEET.kind === 'step' && cur.blocks.find((x) => x.id === SHEET.id),
-    sum = document.getElementById('shSum');
+    sum = document.getElementById('shSum'),
+    title = document.getElementById('edSheetT');
   if (b && sum) sum.textContent = SH.sumLine(b);
+  if (b && title) title.textContent = SH.stepTitle(b);
   const mt = b && document.getElementById(b.id + '-moreT');
   if (mt) mt.innerHTML = SH.moreTitle(b);
   const cn = b && b.type === 'boxing' && document.getElementById(b.id + '-combos-n');
   if (cn) cn.textContent = `· ${SH.items(b, 'combos').length}`;
 }
 
-/* the timeline: every part to scale, a part without a fixed length as a short striped piece */
+/* the timeline (Focus board): every part a tile as long as it runs (a part without a fixed length a short striped one),
+   its name and time on it, under a ruler, with the preview's playhead. On a phone it is wider than the screen and
+   scrolls sideways; on a wide screen it fits */
+const TL_PX = 2.5; // px per s on a phone
 function renderTimeline() {
   PARTS = timeline(cur);
   if (SEL >= PARTS.length) SEL = -1;
-  const t = tlTotal(PARTS),
-    n = Math.max(1, cur.rounds | 0);
+  const t = tlTotal(PARTS);
   e2Tot.textContent = `≈ ${mmss(t.time)}${t.taps ? ` + ${t.taps} tap${t.taps > 1 ? 's' : ''}` : ''}`;
   const steps = cur.blocks.filter((b) => b.type !== 'rest').length;
   e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
-  const unit = Math.max(t.time / 40, 1),
-    len = (p) => (p.dur == null ? unit : p.dur),
-    all = PARTS.reduce((a, p) => a + len(p), 0) || 1;
-  let at = 0;
-  const pos = PARTS.map((p) => {
-    const x = { left: (at / all) * 100, w: (len(p) / all) * 100 };
-    at += len(p);
-    return x;
-  });
-  e2Tl.innerHTML = PARTS.map(
-    (p, i) =>
-      `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" style="left:${pos[i].left}%;width:${pos[i].w}%"></span>`,
-  ).join('');
-  const marks = [];
-  if (n > 1)
-    PARTS.forEach((p, i) => {
-      if (p.kind !== 'prep' && p.kind !== 'round' && !marks.some((m) => m.r === p.round))
-        marks.push({ r: p.round, html: `<span style="left:${pos[i].left}%">${p.round}</span>` });
-    });
-  e2Marks.innerHTML = marks.map((m) => m.html).join('');
+  pvSet(cur, PARTS, t.time, follow);
+  const { spans, all } = drawing(),
+    pc = (x) => (all ? (x / all) * 100 : 0);
+  e2TlIn.style.setProperty('--tlw', `${Math.round(all * TL_PX)}px`);
+  e2Tl.innerHTML =
+    PARTS.map((p, i) => {
+      const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : mmss(p.dur);
+      return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
+    }).join('') + '<span class="tlph" id="e2Head"></span>';
+  e2Marks.innerHTML = ticks(t.time)
+    .map((x) => `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`)
+    .join('');
   e2Tl.setAttribute('aria-valuemin', '0');
   e2Tl.setAttribute('aria-valuemax', String(Math.max(0, PARTS.length - 1)));
+  follow(pvShare(), playing());
+  requestAnimationFrame(tiny);
+}
+// a tile too narrow for its name and time shows only its colour
+function tiny() {
+  e2Tl.querySelectorAll('.tls').forEach((e) => e.classList.toggle('tiny', e.offsetWidth < 48));
+}
+new ResizeObserver(() => tiny()).observe(e2TlIn);
+/* the playhead follows the preview; while it plays on a phone, the timeline scrolls to keep it in view */
+function follow(share, on) {
+  const h = document.getElementById('e2Head');
+  if (!h) return;
+  h.style.left = `${share * 100}%`;
+  if (!on) return;
+  const x = h.offsetLeft,
+    w = e2TlS.clientWidth;
+  if (x < e2TlS.scrollLeft || x > e2TlS.scrollLeft + w - 24) e2TlS.scrollLeft = Math.max(0, x - w / 3);
 }
 // what a part is, for the line under the timeline and for a screen reader
 function caption(p) {
@@ -173,7 +206,8 @@ function caption(p) {
   const when = p.dur == null ? 'as long as it takes' : `${mmss(p.start)}–${mmss(p.start + p.dur)}`;
   return `${r}${what} · ${when}${p.taps ? ` + ${p.taps} tap${p.taps > 1 ? 's' : ''}` : ''}`;
 }
-/* the picked part grows, the line under it says what and when, and its row in the outline lights up */
+/* the picked tile is ringed (the step's other tiles marked too), the line under it says what and when, and its row in
+   the outline lights up */
 function light() {
   const p = PARTS[SEL];
   e2Tl.querySelectorAll('.tls').forEach((e, i) => {
@@ -227,9 +261,16 @@ function tlLeave(el, e) {
   SEL = -1;
   light();
 }
+/* a tap on the timeline: the preview's playhead goes where you tapped, and that part opens */
 function tlPick(el, e) {
   const i = partAt(e),
-    p = PARTS[i];
+    p = PARTS[i],
+    seg = e.target.closest('.tls'),
+    sp = drawing().spans[i];
+  if (sp && seg) {
+    const r = seg.getBoundingClientRect();
+    pvSeek(sp.at + Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))) * sp.len);
+  } else if (sp) pvSeekPart(i);
   // the part whose item is already open: closed again, and the panel shows its placeholder
   if (p && edSheet.open && openKey() && [keyOf(p), p.kind === 'wait' ? 'round' : ''].includes(openKey())) {
     closeSheet();
@@ -252,7 +293,11 @@ function tlKey(el, e) {
     return openPart(PARTS[SEL]);
   } else return;
   e.preventDefault();
+  if (SEL >= 0 && !playing()) pvSeekPart(SEL);
   light();
+  // on a phone, where the timeline scrolls: the picked tile comes into view
+  const t = e2Tl.querySelectorAll('.tls')[SEL];
+  if (t) t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 // a timeline part's item: a step, a rest (a Rest block or a step's Rest after), Get ready, or the round's end (which
 // also holds a wait for a tap between rounds)
@@ -286,7 +331,7 @@ function sheetHtml(s) {
   if (s.kind === 'after' && b)
     return (
       head(`Rest after ${b.name}`) +
-      `<div class="grid">${dur(b.id, 'restAfter', b.restAfter, 'Rest')}</div><p class="muted fs-sm">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p><button class="danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button>`
+      `<div class="grid">${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}</div><p class="muted fs-sm">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p><button class="danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button>`
     );
   if (s.kind === 'prep' || s.kind === 'round') {
     const [title, src, note] =
@@ -295,7 +340,7 @@ function sheetHtml(s) {
         : ['Rest between rounds', eRest, 'After every round but the last.'];
     return (
       head(title) +
-      `<div class="shbody"><div><label for="e2Dur">Length <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div><p class="muted fs-sm m-0 mt-1">${note}</p></div>${
+      `<div class="shbody"><div><label for="e2Dur">Length <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}>${ds('Length')}</div><p class="muted fs-sm m-0 mt-1">${note}</p></div>${
         s.kind === 'round'
           ? `<div><span class="lbl2" id="e2HoldL">Then</span><div class="seg seg3" role="radiogroup" aria-labelledby="e2HoldL">${Object.entries(
               HOLD,
@@ -313,6 +358,12 @@ function sheetHtml(s) {
 }
 function openSheet(kind, x, opener) {
   SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null };
+  // the preview shows it, unless it is playing or the playhead is on it already (a tap on the timeline put it there)
+  const k = openKey(),
+    d = drawing(),
+    at = PARTS.findIndex((p) => keyOf(p) === k),
+    now = PARTS[atDrawing(d.spans, pvShare() * d.all).i];
+  if (at >= 0 && !playing() && !(now && keyOf(now) === k)) pvSeekPart(at);
   SH.resetSheets();
   if (opener) OPENER = opener;
   edSheet.innerHTML = sheetHtml(SHEET);
@@ -342,7 +393,10 @@ function refreshSheet() {
     : title
       ? [...edSheet.querySelectorAll('[title]')].find((e) => e.title === title)
       : null;
-  if (back) back.focus();
+  // a move button that got switched off (the step reached the top or the bottom): the other one
+  if (back && back.disabled && /^sh(Up|Down)$/.test(back.id))
+    document.getElementById(back.id === 'shUp' ? 'shDown' : 'shUp').focus();
+  else if (back) back.focus();
 }
 function closeSheet() {
   if (edSheet.open) edSheet.close();
@@ -416,6 +470,45 @@ function e2More(on = true) {
     e2SetT.focus();
   }
 }
+/* Delete, with a moment to take it back (issue 151 review, point 2): the steps as they were, and an Undo at the bottom of the
+   screen that has focus, so a wrong tap costs one more */
+let UNDO = null,
+  UNDO_T = 0;
+function e2Del(i) {
+  const b = cur.blocks[i];
+  if (!b) return;
+  UNDO = { blocks: JSON.parse(JSON.stringify(cur.blocks)), id: b.id };
+  OPENER = e2UndoB; // where focus goes once the sheet has closed
+  closeSheet();
+  rm(i);
+  e2UndoT.textContent = `${b.type === 'rest' ? 'Rest' : 'Step'} deleted`;
+  e2Undo.hidden = false;
+  clearTimeout(UNDO_T);
+  UNDO_T = setTimeout(undoHide, 10000);
+  if (!edSheet.open) e2UndoB.focus();
+}
+function e2UndoIt() {
+  if (!UNDO) return;
+  cur.blocks = UNDO.blocks;
+  const id = UNDO.id;
+  undoHide();
+  renderBlocks();
+  const r = e2List.querySelector(`[data-k="b:${id}"]`);
+  if (r) r.focus();
+}
+function undoHide() {
+  clearTimeout(UNDO_T);
+  UNDO = null;
+  e2Undo.hidden = true;
+}
+/* a step's Type (reps, timed or rest): the same step as the other kind, its sheet drawn again (core/routine.js retype) */
+function e2Type(id, t) {
+  retypeB(id, t);
+  refreshSheet();
+  const f = document.getElementById(`${id}-type-${t}`);
+  if (f) f.focus();
+}
+
 /* the step sheets' own controls (ui/sheets.js): change the step, draw the sheet again, put focus where it belongs */
 const blk = (id) => cur.blocks.find((x) => x.id === id);
 function again(focusId) {
@@ -547,4 +640,7 @@ export {
   e2Add,
   e2More,
   e2HoldSet,
+  e2Del,
+  e2UndoIt,
+  e2Type,
 };
