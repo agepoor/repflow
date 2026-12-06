@@ -79,17 +79,12 @@ function renderOutline() {
   nameCount();
   renderAbout();
   renderTimeline();
-  const n = Math.max(1, cur.rounds | 0);
   // only the steps are numbered, as in the header's count and the preview (issue 151 review, point 5)
   let no = 0;
-  // spaced by what things are to each other (design/README.md): Get ready, then the rounds as one group: their heading
-  // 8px above the steps, the round's end 12px below them
-  const rows = [row('prep', 0, 'olprep prep', 'Get ready', mmss(cur.prep), does('click:edSheet', 'prep'))];
-  const head = `<div class="olrounds"><h3 id="e2RoundsT">Rounds</h3><div class="stepper" role="group" aria-labelledby="e2RoundsT"><button class="ghost" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output id="e2Rounds" aria-live="polite">${n}</output><button class="ghost" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div>`;
-  const group = [];
+  // only the steps: Get ready and the rounds sit in the timeline's heading, on a phone too (issue 151 review)
   // each step a numbered row; a step's rest after it a row of its own
   const list = [];
-  if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one below.</p>');
+  if (!cur.blocks.length) list.push('<p class="olempty muted fs-sm">No steps yet. Add one above.</p>');
   cur.blocks.forEach((b) => {
     const when = runs(b) ? `<span class="muted fs-sm">${runs(b).slice(3)}</span>` : '';
     if (b.type === 'rest')
@@ -127,20 +122,7 @@ function renderOutline() {
         ),
       );
   });
-  group.push(`<div class="olset">${head}<div class="olcard">${list.join('')}</div></div>`);
-  if (n > 1)
-    group.push(
-      row(
-        'round',
-        0,
-        'olrest olrend',
-        `Rest between rounds<span class="muted fs-sm">then ${HOLD[cur.hold || ''].toLowerCase()}</span>`,
-        mmss(cur.rest),
-        does('click:edSheet', 'round'),
-      ),
-    );
-  rows.push(`<div class="olgroup">${group.join('')}</div>`);
-  e2List.innerHTML = rows.join('');
+  e2List.innerHTML = `<div class="olcard">${list.join('')}</div>`;
   light();
   // the open step's summary line follows its changes
   const b = SHEET && SHEET.kind === 'step' && cur.blocks.find((x) => x.id === SHEET.id),
@@ -482,10 +464,9 @@ function e2Rounds(d) {
   copyTo('eRounds', Math.max(1, (+eRounds.value || 1) + d));
   // focus stays on the button used, or on + when − can't go lower: in the Rounds sheet, or the outline's stepper
   if (inSheet) refreshSheet();
-  const [minus, plus] = inSheet
-    ? [document.getElementById('e2RndM'), document.getElementById('e2RndP')]
-    : e2List.querySelectorAll('.olrounds button');
-  (d < 0 && !minus.disabled ? minus : plus).focus();
+  const minus = document.getElementById('e2RndM'),
+    plus = document.getElementById('e2RndP');
+  if (inSheet) (d < 0 && !minus.disabled ? minus : plus).focus();
 }
 // what happens after each round, from the Rest between rounds sheet: the choice keeps focus as the sheet is drawn again
 function e2HoldSet(v) {

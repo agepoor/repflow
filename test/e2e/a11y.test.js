@@ -112,9 +112,12 @@ async function everyScreen(page, check) {
     }
     await sh.locator('.shhead .shclose').click();
   }
-  await page.locator('#e2List .olrow.prep').click();
-  await check(page, '#edSheet');
-  await page.locator('#edSheet .shhead .shclose').click();
+  // Get ready and the rounds, from the timeline's heading
+  for (const q of await page.locator('.tlhl .tlq').all()) {
+    await q.click();
+    await check(page, '#edSheet');
+    await page.locator('#edSheet .shhead .shclose').click();
+  }
   // Routine settings
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await check(page, '#edit');
@@ -785,22 +788,16 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
       'header → preview': gap(q('#edit > .edhead'), q('#e2Pv')),
       'preview → timeline': gap(q('#e2Pv'), q('#edNew .tl')),
       'timeline → card': gap(q('#edNew .tl'), q('#e2About')),
-      'card → Get ready': gap(q('#e2About'), q('#e2List .olrow.prep')),
-      'Get ready → Rounds': gap(q('#e2List .olrow.prep'), q('#e2List .olrounds')),
-      'Rounds → first step': gap(q('#e2List .olrounds'), tiles[0]),
+      'card → first step': gap(q('#e2About'), tiles[0]),
       'step → step': gap(tiles[0], tiles[1]),
-      'last step → round end': gap(tiles[tiles.length - 1], q('#e2List .olrend')),
     };
   });
   expect(gaps).toEqual({
     'header → preview': 24,
     'preview → timeline': 24,
     'timeline → card': 24,
-    'card → Get ready': 24,
-    'Get ready → Rounds': 20,
-    'Rounds → first step': 8,
+    'card → first step': 24,
     'step → step': 8,
-    'last step → round end': 12,
   });
 });
 

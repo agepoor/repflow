@@ -51,6 +51,13 @@ async function addStep(page, chip) {
   await expect(ADD(page).getByRole('button', { name: chip, exact: true })).toBeFocused();
 }
 
+// k rounds more, in the Rounds sheet opened from the timeline's heading; closes it again unless asked to keep it open
+async function moreRounds(page, k, keep = false) {
+  await page.locator('.tlhl .tlq', { has: page.locator('#e2RndT') }).click();
+  for (let i = 0; i < k; i++) await sheet(page).getByRole('button', { name: 'One round more' }).click();
+  if (!keep) await sheet(page).locator('.shhead .shclose').click();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
@@ -105,7 +112,7 @@ test('a routine from the old editor opens with its rows and is stored unchanged'
   const keys = await page
     .locator('#e2List [data-k]')
     .evaluateAll((L) => L.map((e) => e.dataset.k).filter((k) => /^(prep|b:|a:|round)/.test(k)));
-  expect(keys).toEqual(['prep', 'b:r', 'a:r', 'b:t', 'b:z', 'round']);
+  expect(keys).toEqual(['b:r', 'a:r', 'b:t', 'b:z']); // Get ready and the rounds: in the timeline's heading
   await page.locator('#edit').getByTitle('Back').click();
   const r = await stored(page, 'Old one');
   const { upd, ...rest } = r;
@@ -134,7 +141,7 @@ test('a longer name stored before opens whole and is stored unchanged', async ({
   await expect(page.locator('#e2Name')).toHaveValue(long);
   await expect(page.locator('#e2Count')).toHaveText('90 / 40');
   // another change saves the routine; the name stays as it was
-  await page.getByRole('button', { name: 'One round more' }).click();
+  await moreRounds(page, 1);
   await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
   const r = await stored(page, long);
   expect(r.rounds).toBe(4);
@@ -164,13 +171,15 @@ test('editor as the Focus board: header, preview, timeline, settings card, numbe
   await expect(page.locator('#e2Shape')).toHaveText('1 step');
   // only the steps are numbered (#151 review, point 5)
   const rows = page.locator('#e2List .olrow');
-  await expect(rows.nth(0)).toHaveText(/^\s*Get ready\s*0:10/);
-  await expect(rows.nth(1)).toHaveText(/^1\s*Work\s*0:30/);
-  // a work step's bar is the routine's colour, Get ready's isn't
+  // Get ready and the rounds in the timeline's heading, not as rows (on a phone too)
+  await expect(page.locator('.tlhl .tlq').first()).toHaveText(/Get ready\s*0:10/);
+  await expect(page.locator('#e2RndT')).toHaveText('1 round');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.nth(0)).toHaveText(/^1\s*Work\s*0:30/);
+  // a work step's bar is the routine's colour
   const bar = (row) => row.locator('.olbar').evaluate((e) => getComputedStyle(e).backgroundColor);
   const dot = await page.locator('#e2About .dot').evaluate((e) => getComputedStyle(e).backgroundColor);
-  expect(await bar(rows.nth(1))).toBe(dot);
-  expect(await bar(rows.nth(0))).not.toBe(dot);
+  expect(await bar(rows.nth(0))).toBe(dot);
   await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
   expect((await stored(page, 'Morning mobility')).blocks).toHaveLength(1);
@@ -180,10 +189,9 @@ test('rounds, rest between rounds and what comes after still save', async ({ pag
   await newRoutine(page);
   await page.locator('#e2Name').fill('Rounds');
   await addStep(page, 'Timed');
-  await page.getByRole('button', { name: 'One round more' }).click();
-  await page.getByRole('button', { name: 'One round more' }).click();
-  await page.locator('#e2List .olrend').click();
-  await sheet(page).getByLabel('Length', { exact: true }).fill('0:45');
+  // the rest between rounds is in the Rounds sheet
+  await moreRounds(page, 2, true);
+  await sheet(page).getByLabel('Rest between rounds', { exact: true }).fill('0:45');
   await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
   await sheet(page).locator('.shhead .shclose').click();
   await page.reload();
@@ -197,9 +205,8 @@ test('task 1: a new routine with a timed and a reps step, 3 rounds, that runs', 
   await page.locator('#e2Name').fill('Task one');
   await addStep(page, 'Timed');
   await addStep(page, 'Reps');
-  await page.getByRole('button', { name: 'One round more' }).click();
-  await page.getByRole('button', { name: 'One round more' }).click();
-  await expect(page.locator('#e2Rounds')).toHaveText('3');
+  await moreRounds(page, 2);
+  await expect(page.locator('#e2RndT')).toHaveText('3 rounds');
   // Get ready 0:10, then 3 × (Work 0:30 + Reps 10 × 2 at 1 s), rest between rounds 1:00 twice: a plain new Reps step
   // doesn't make the routine minutes longer (#151 review, point 7)
   await expect(page.locator('#e2Tot')).toHaveText('≈ 4:40');
@@ -320,7 +327,7 @@ test('task 4: make the warm-up run in round 1 only', async ({ page }) => {
   await page.locator('#e2Name').fill('Task four');
   await addStep(page, 'Sequence');
   await addStep(page, 'Timed');
-  await page.getByRole('button', { name: 'One round more' }).click();
+  await moreRounds(page, 1);
   await page.locator('#e2List .olrow', { hasText: 'Sequence' }).click();
   await sheet(page).getByLabel('Name', { exact: true }).fill('Warm-up');
   await more(page);
@@ -526,7 +533,7 @@ test.describe('with text at 200%', () => {
     await page.reload();
     await newRoutine(page);
     await addStep(page, 'Timed');
-    await page.getByRole('button', { name: 'One round more' }).click();
+    await moreRounds(page, 1);
     for (const row of await page.locator('#e2List .olrow').all()) {
       const [name, time] = await Promise.all([
         row.locator('.grow').evaluate((e) => {

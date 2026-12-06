@@ -1347,6 +1347,10 @@ h2 {
   font-weight: 600;
   color: var(--text-muted);
 }
+/* hovered, its lighter fill would take the muted label under 4.5:1: the label brightens with it, as in .seg */
+.days button:hover {
+  color: var(--text);
+}
 /* editor head: Days takes two columns next to Logging; the explainers share one line */
 .grid > .wide {
   grid-column: span 2;
@@ -3358,9 +3362,11 @@ pre.report {
 .tlhead .sech {
   margin: 0;
 }
-/* the heading, then Get ready and the rounds as quiet buttons (on a wide screen; a phone has them as rows) */
+/* the heading, then Get ready and the rounds as quiet buttons, each a full tap area; on a narrow screen or with large
+   text they wrap under the heading */
 .tlhl {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
 }
@@ -3368,8 +3374,9 @@ pre.report {
   margin-right: var(--space-2);
 }
 .tlq {
-  display: none;
+  display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: var(--space-1);
   padding: 0 var(--space-2);
   font-size: var(--fs-sm);
@@ -3581,18 +3588,6 @@ pre.report {
 .ol {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5); /* Get ready, then the rounds: two groups */
-}
-/* the rounds: their heading and steps (8 apart), then the round's end 12 below */
-.olgroup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-.olset {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
 }
 .olrow {
   display: flex;
@@ -3665,20 +3660,6 @@ pre.report {
 .olrow.lit,
 .olrow.open {
   background: var(--surface);
-}
-/* Get ready and the rounds: two rows above the steps, lined up with them */
-.olrounds {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-left: var(--space-2);
-}
-.olrounds h3 {
-  flex: 1;
-  margin: 0;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--fs-lg);
 }
 /* − number +: the same stepper wherever a count changes */
 .stepper {
@@ -3871,6 +3852,9 @@ dialog.sheet > p {
     display: flex;
     flex-direction: column;
     padding-top: var(--space-4);
+    /* on the page's background, the quiet fills one step lighter than on a phone's sheet */
+    --fill: var(--surface);
+    --fill-hover: var(--surface-raised);
   }
   #edit > #edSheet .shfoot {
     margin-top: auto;
@@ -3889,9 +3873,6 @@ dialog.sheet > p {
   }
   .tlin {
     width: 100%; /* the whole routine fits */
-  }
-  .tlq {
-    display: inline-flex;
   }
 }
 /* the preview (ui/preview.js, issue 151): the step at the playhead as the run screen shows it, then play, the clock and
@@ -4456,7 +4437,12 @@ details.more > .body > .grid + p {
   margin-right: calc(-1 * var(--space-4));
 }
 /* a step's sheet in the Focus board's quiet look (issue 151): small capitals over each field, Type on a surface with
-   its choice raised, a length as − value + side by side, and Duplicate and Delete as quiet filled buttons */
+   its choice raised, a length as − value + side by side, and Duplicate and Delete as quiet filled buttons. The fills are
+   one step lighter than what they sit on: the sheet on a phone is itself a surface */
+#edSheet {
+  --fill: var(--surface-raised);
+  --fill-hover: var(--surface-raised);
+}
 #edSheet :is(label, .lbl2) {
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -4471,7 +4457,7 @@ details.more > .body > .grid + p {
 }
 #edSheet .seg {
   border-color: transparent;
-  background: var(--surface);
+  background: var(--fill);
 }
 #edSheet .seg button.on {
   background: var(--bg);
@@ -4498,7 +4484,7 @@ details.more > .body > .grid + p {
   flex: none;
   width: var(--size-target);
   height: var(--size-target);
-  background: var(--surface);
+  background: var(--fill);
   color: var(--text);
   font-size: var(--fs-lg);
 }
@@ -4512,9 +4498,46 @@ details.more > .body > .grid + p {
   width: auto;
   padding: 0 var(--space-4);
   border-color: transparent;
-  background: var(--surface);
+  background: var(--fill);
   font-weight: 500;
 }
 #edSheet .shfoot .shq:hover {
-  background: var(--surface-raised);
+  background: var(--fill-hover);
+}
+/* a sequence's moves as one quiet list: the moves on a surface, a hairline between them, each move's words a field
+   without a box of its own (the surface is its edge; focus rings it) and its time at the end; + Move a quiet button */
+#edSheet .seqrows {
+  gap: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+}
+#edSheet .seqrow {
+  padding: 0 var(--space-1) 0 var(--space-3);
+}
+#edSheet .seqrow:not(:first-child) {
+  border-top: 1px solid var(--border);
+}
+#edSheet .seqrow input {
+  min-height: var(--size-target);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+#edSheet .seqrow input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+#edSheet .seqopt {
+  margin: var(--space-1);
+}
+#edSheet .chip.add {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 500;
+}
+#edSheet .chip.add:hover {
+  background: var(--fill-hover);
 }
