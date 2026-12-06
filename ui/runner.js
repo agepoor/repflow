@@ -14,7 +14,7 @@ import {
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
 import { build, callTxt, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
-import { cur, editOn, saveRoutine, vfAll } from './editor.js';
+import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
 import { COLORS, NEWER, esc, svgi, toast } from './html.js';
 import {
@@ -412,8 +412,12 @@ function askStop() {
 }
 function endRun() {
   const stay = run.classList.contains('fin') && LAST && LAST.min; // finished while minimized: Close returns to where you were
+  // a test run from the editor goes back to it (issue 151), also from its Done screen
+  const r0 = X && X.r ? X.r : run.classList.contains('fin') && LAST ? LAST.r : null,
+    test = r0 && r0.test && r0.id;
   if (X && X.steps && mine()) pushRun('stop');
   closeRun();
+  if (test && !stay && afterTest(test)) return banner();
   if (!stay) show('lib');
   else if (document.querySelector('#lib.on, #routines.on')) renderList();
   banner();

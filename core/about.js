@@ -6,7 +6,8 @@ import { mmss } from './time.js';
 
 /** @typedef {import('./routine.js').Routine} Routine */
 
-const LOG = { streak: 'log + streak', log: 'log only', off: 'not logged' };
+// in plain words (issue 151 review, point 10)
+const LOG = { streak: 'logged, counts for streaks', log: 'logged, not for streaks', off: 'not logged' };
 
 /**
  * The card's lines. `when`: part of day (only while parts of the day are on) and days; `more`: get ready, sound and

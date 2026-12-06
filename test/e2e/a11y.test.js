@@ -112,9 +112,12 @@ async function everyScreen(page, check) {
     }
     await sh.locator('.shhead .shclose').click();
   }
-  await page.locator('#e2List .olrow.prep').click();
-  await check(page, '#edSheet');
-  await page.locator('#edSheet .shhead .shclose').click();
+  // Get ready and the rounds, from the timeline's heading
+  for (const q of await page.locator('.tlhl .tlq').all()) {
+    await q.click();
+    await check(page, '#edSheet');
+    await page.locator('#edSheet .shhead .shclose').click();
+  }
   // Routine settings
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await check(page, '#edit');
@@ -136,6 +139,10 @@ const sideways = (page, scope) =>
     const what = (e) =>
       `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${e.textContent.trim().slice(0, 20)}"`;
     for (const e of document.querySelectorAll(`${scope}, ${scope} *`)) {
+      // the editor's timeline and its row of add chips scroll sideways on purpose on a phone (#151): what's in them may
+      // lie past the edge, as long as the scrolling box itself fits
+      const sc = e.closest('.tlscroll, .tlhead .e2add');
+      if (sc && sc !== e) continue;
       const r = e.getBoundingClientRect();
       if (r.width && (r.right > W + 0.5 || r.left < -0.5)) out.push(what(e));
       // the label's own text, not scrollWidth, which also counts the larger tap area some buttons have (::after); a
@@ -274,7 +281,7 @@ for (const [timer, w, h] of [
       await sh.getByRole('textbox', { name: /^Combos/ }).fill('1\n1-2-3-2-1-2 slip slip roll hook\n2\n1-1-2 slip roll');
       await sh.getByLabel('Order').selectOption('sequence'); // every length comes up while recording
       await sh.locator('details.more > summary').click();
-      await sh.getByLabel(/Count length/).fill('0.3');
+      await sh.getByLabel(/Seconds per count/).fill('0.3');
       await sh.getByLabel('Extra s (min)').fill('0');
       await sh.getByLabel('Extra s (max)').fill('0');
       await sh.getByLabel('Calls').selectOption('tones');
@@ -285,15 +292,15 @@ for (const [timer, w, h] of [
       await sh.getByRole('textbox', { name: /^Count words/ }).fill('Lift, swing out wide and down slowly');
       await sh.getByLabel('Counts per rep').fill('2');
       await sh.locator('details.more > summary').click();
-      await sh.getByLabel(/Count length/).fill('0.4');
+      await sh.getByLabel(/Seconds per count/).fill('0.4');
       await sh.locator('.shhead .shclose').click();
       // a sequence's moves count down their seconds: from 10 to 9 the number gets a digit narrower
       await page
         .getByRole('group', { name: 'Add a step' })
         .getByRole('button', { name: 'Sequence', exact: true })
         .click();
-      await sh.getByLabel('Each move').fill('0:12');
-      await sh.getByLabel('Each move').blur();
+      await sh.getByRole('textbox', { name: /^Each move/ }).fill('0:12');
+      await sh.getByRole('textbox', { name: /^Each move/ }).blur();
       await sh.getByRole('radio', { name: 'Type' }).click();
       await sh.getByRole('textbox', { name: /^Moves/ }).fill('Arm circles\nLeg swings');
       await sh.locator('.shhead .shclose').click();
@@ -742,9 +749,10 @@ test('a minimized workout is a banner on Home, on the grid', async ({ page }) =>
   expect(edges).toEqual({ pause: -16, dot: 16, below: 24 });
 });
 
-// The editor from top to bottom, each gap by what the two things are to each other (issue 169): the name, the settings
-// and notes card, the timeline and its rows 24 apart (sections), Get ready and the rounds 20 (two
-// groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a step 24 below
+// The editor from top to bottom, each gap by what the two things are to each other (issue 169, the Focus layout since
+// 151): the header, the preview, the timeline, the settings card and the rows 24 apart (sections), Get ready and the
+// rounds 20 (two groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a
+// step 24 below
 test('the editor is spaced by what things are to each other', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => {
@@ -777,36 +785,33 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
     );
     const gap = (a, b) => Math.round(b.top - a.bottom);
     return {
-      'name → card': gap(q('#edNew .e2top'), q('#e2About')),
-      'card → timeline': gap(q('#e2About'), q('#edNew .tl')),
-      'timeline → Get ready': gap(q('#edNew .tl'), q('#e2List .olrow.prep')),
-      'Get ready → Rounds': gap(q('#e2List .olrow.prep'), q('#e2List .olrounds')),
-      'Rounds → first step': gap(q('#e2List .olrounds'), tiles[0]),
+      'header → preview': gap(q('#edit > .edhead'), q('#e2Pv')),
+      'preview → timeline': gap(q('#e2Pv'), q('#edNew .tl')),
+      'timeline → card': gap(q('#edNew .tl'), q('#e2About')),
+      'card → first step': gap(q('#e2About'), tiles[0]),
       'step → step': gap(tiles[0], tiles[1]),
-      'last step → round end': gap(tiles[tiles.length - 1], q('#e2List .olrend')),
-      'round end → Add a step': gap(q('#e2List .olrend'), q('#e2Add')),
     };
   });
   expect(gaps).toEqual({
-    'name → card': 24,
-    'card → timeline': 24,
-    'timeline → Get ready': 24,
-    'Get ready → Rounds': 20,
-    'Rounds → first step': 8,
+    'header → preview': 24,
+    'preview → timeline': 24,
+    'timeline → card': 24,
+    'card → first step': 24,
     'step → step': 8,
-    'last step → round end': 12,
-    'round end → Add a step': 24,
   });
 });
 
-// The editor on a wide screen (issue 156): the outline with a step open in the panel beside it, and Routine settings
+// The editor on a wide screen (issue 156; the Focus board since 151): a step opened from the timeline in the panel beside
+// the preview, and Routine settings
 test.describe('the editor on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
   test('tap areas, WCAG A/AA and the spacing rule, with the panel open', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: 'All routines' }).click();
     await page.locator('#rlist button.info').first().click();
-    await page.locator('#e2List .olcard .olrow').first().click();
+    await check(page, '#edit');
+    expect.soft(await spacingProblems(page, '#edit'), 'gaps with nothing open').toEqual([]);
+    await page.locator('#e2Tl .tls.work').first().click();
     await expect(page.locator('#edSheet')).toBeVisible();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with a step open').toEqual([]);
@@ -816,6 +821,8 @@ test.describe('the editor on a computer', () => {
     if (await type.count()) await type.click();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with More settings open, typed').toEqual([]);
+    // closed, the panel shows the settings card again, whose Edit opens Routine settings there
+    await page.locator('#edSheet .shclose').click();
     await page.getByRole('button', { name: 'Edit routine settings' }).click();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with Routine settings open').toEqual([]);
@@ -838,11 +845,12 @@ const logoCut = (page) =>
       }),
   );
 
-// the side bar (#193): on a computer it opens each view and marks it, in place of Home's icons and the views' Back;
-// leaving the editor by it saves the routine, as Back does. On a phone it isn't there
+// the side bar (#193): on a computer it opens each view and marks it, in place of Home's icons and the views' Back; the
+// editor takes the whole screen (the Focus board, issue 151), so it makes way there, and Back returns with the routine
+// saved. On a phone it isn't there
 test.describe('the side bar on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
-  test('opens and marks each view, tap areas and WCAG A/AA; leaving the editor saves', async ({ page }) => {
+  test('opens and marks each view, tap areas and WCAG A/AA; makes way for the editor', async ({ page }) => {
     await page.goto('./');
     const side = page.getByRole('navigation', { name: 'Main' });
     await expect(side).toBeVisible();
@@ -867,12 +875,14 @@ test.describe('the side bar on a computer', () => {
     }
     await side.getByRole('button', { name: 'Routines', exact: true }).click();
     await page.locator('#rlist button.info').first().click();
+    await expect(side).toBeHidden();
+    expect((await page.locator('#edit > header').boundingBox()).x).toBeLessThan(32);
+    await page.locator('#e2Name').fill('Renamed in the editor');
+    await page.locator('#edit').getByRole('button', { name: 'Back', exact: true }).click();
+    await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+    await expect(side).toBeVisible();
     await expect(side.getByRole('button', { name: 'Routines', exact: true })).toHaveAttribute('aria-current', 'page');
-    await page.locator('#e2Name').fill('Renamed by the side bar');
-    await side.getByRole('button', { name: 'This week', exact: true }).click();
-    await expect(page.locator('#week')).toHaveClass(/\bon\b/);
-    await side.getByRole('button', { name: 'Routines', exact: true }).click();
-    await expect(page.locator('#rlist')).toContainText('Renamed by the side bar');
+    await expect(page.locator('#rlist')).toContainText('Renamed in the editor');
   });
   test('a phone has no side bar', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 915 });
@@ -903,7 +913,7 @@ test.describe('the side bar on a computer', () => {
       expect.soft(await sideways(page, '#' + id), `sticking out on ${id}`).toEqual([]);
     }
     await page.locator('#rlist button.info').first().click();
-    await page.locator('#e2List .olcard .olrow').first().click();
+    await page.locator('#e2Tl .tls.work').first().click();
     await check(page, '#edit');
     expect.soft(await sideways(page, '#edit'), 'sticking out in the editor').toEqual([]);
   });

@@ -460,7 +460,48 @@ function holdMode(r) {
 function logMode(r) {
   return r.nolog ? 'off' : r.streak === false ? 'log' : 'streak';
 }
+/* what a new step of each kind starts as in the editor: plain and short, so adding one doesn't make a routine minutes
+   longer by surprise (issue 151 review, point 7) */
+const NEW_BLOCK = {
+  reps: { name: 'Reps', reps: 10, counts: 2, mode: 'guided', repPause: 0, cues: '', display: 'both' },
+  timed: { name: 'Work', work: 30, cue: '' },
+  boxing: { name: 'Shadow boxing', work: 120, combos: '1-2\n1-2-3\n1-1-2\n2-3-2', minGap: 1, maxGap: 2 },
+  seq: { name: 'Sequence', work: 3, steps: 'Ready @tap\nStep one\nStep two\nHold @10' },
+  rest: { name: 'Rest', work: 30 },
+};
+/**
+ * A new step of a kind, as the editor adds it.
+ * @param {BlockType} t
+ * @param {string} id
+ * @returns {Block}
+ */
+function newBlock(t, id) {
+  return /** @type {Block} */ ({ id, type: t, lastOnly: false, restAfter: 0, ...NEW_BLOCK[t] });
+}
+/**
+ * A step changed to another kind (the editor's Type: reps, timed or rest). It keeps its id, where it runs and its rest
+ * after (a rest has none); its name unless that was the old kind's default; and its length when the new kind has one and
+ * the old had a fixed one. Everything else is the new kind's defaults.
+ * @param {Block} b
+ * @param {BlockType} t
+ * @param {Routine} r for the old length (count length)
+ * @returns {Block}
+ */
+function retype(b, t, r) {
+  if (b.type === t) return b;
+  const n = newBlock(t, b.id),
+    d = bDur(b, r);
+  if (b.name && b.name !== NEW_BLOCK[b.type].name) n.name = b.name;
+  if (b.firstOnly) n.firstOnly = true;
+  n.lastOnly = !!b.lastOnly;
+  if (t !== 'rest') n.restAfter = +b.restAfter || 0;
+  if ((t === 'timed' || t === 'rest') && d > 0) n.work = Math.round(d);
+  return n;
+}
 export {
+  NEW_BLOCK,
+  newBlock,
+  retype,
   ROUTINE_ICONS,
   CV,
   isNewer,

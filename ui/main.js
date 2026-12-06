@@ -112,11 +112,15 @@ import {
   toggleArch,
 } from './views.js';
 import { openWeek, wkDay, wkWeek } from './week.js';
+import { pvToggle } from './preview.js';
 import {
   SHEET_ACTS,
   closeSheet,
   e2Add,
+  e2Del,
   e2HoldSet,
+  e2Type,
+  e2UndoIt,
   e2More,
   e2Rounds,
   nameCount,
@@ -145,6 +149,9 @@ plainActs({
   e2HoldSet,
   e2More,
   e2Rounds,
+  e2Del,
+  e2UndoIt,
+  pvToggle,
   edSheetClose: closeSheet,
   addToday,
   copyReport,
@@ -233,6 +240,7 @@ acts({
     closeSheet();
   },
   edSheet: (el, e, kind, x) => openSheet(kind, x, el),
+  e2Type: (el, e, id, t) => e2Type(id, t),
   ...SHEET_ACTS,
   tlPick: (el, e) => tlPick(el, e),
   tlKey: (el, e) => tlKey(el, e),
@@ -310,6 +318,10 @@ initHistoryNav();
   );
 })();
 ['input', 'change'].forEach((t) => document.getElementById('edit').addEventListener(t, queueAutosave));
+// a duration field selects its time as you go in, so typing replaces it (issue 151 review, point 12)
+document.getElementById('edit').addEventListener('focusin', (e) => {
+  if (e.target.matches('input.dur')) e.target.select();
+});
 // the fields the card and the outline show: a change draws them again (Routine settings can be open beside them)
 ['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold', 'eNotes', 'eLog', 'eSnd'].forEach((id) =>
   document.getElementById(id).addEventListener('input', () => {
