@@ -226,6 +226,8 @@ const openKey = () =>
   !SHEET ? '' : SHEET.kind === 'step' ? 'b:' + SHEET.id : SHEET.kind === 'after' ? 'a:' + SHEET.id : SHEET.kind;
 function markOpen() {
   const k = openKey();
+  // and its tiles, ringed while it's open whatever the pointer does: on a wide screen the timeline is the list
+  e2Tl.querySelectorAll('.tls').forEach((e, i) => e.classList.toggle('cur', !!k && keyOf(PARTS[i]) === k));
   e2List.querySelectorAll('[data-k]').forEach((e) => {
     const on = !!k && e.dataset.k === k;
     e.classList.toggle('open', on);
@@ -409,8 +411,11 @@ edSheet.addEventListener('close', () => {
   const k = OPENER && OPENER.dataset && OPENER.dataset.k;
   const again = (k && e2List.querySelector(`[data-k="${k}"]`)) || (OPENER && OPENER.isConnected && OPENER);
   OPENER = null;
-  if (again) again.focus();
+  shown(again).focus();
 });
+// where focus goes: the element, or the timeline when it isn't on screen (a step's row, on a wide screen, where the
+// timeline is the list)
+const shown = (el) => (el && el.getClientRects().length ? el : e2Tl);
 // a tap on the dimmed backdrop closes the sheet, like Done
 edSheet.addEventListener('click', (e) => {
   if (e.target === edSheet) closeSheet();
@@ -493,8 +498,7 @@ function e2UndoIt() {
   const id = UNDO.id;
   undoHide();
   renderBlocks();
-  const r = e2List.querySelector(`[data-k="b:${id}"]`);
-  if (r) r.focus();
+  shown(e2List.querySelector(`[data-k="b:${id}"]`)).focus();
 }
 function undoHide() {
   clearTimeout(UNDO_T);

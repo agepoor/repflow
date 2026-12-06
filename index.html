@@ -233,11 +233,11 @@
       <!-- EDITOR -->
       <section id="edit" class="view">
         <!-- the editor's header (Focus board): Back, the routine's name with its steps and length, Test and Done. Edits
-             save as you go, so Back and Done both keep them: Back is a plain arrow, Done the one word (issue 151) -->
+             save as you go, so Back and Done both keep them (issue 151) -->
         <header class="edhead">
           <h2 class="sr" id="eTitle">Edit routine</h2>
-          <button class="ghost edback" data-on="click:closeEditor" aria-label="Back" title="Back">
-            <i data-ic="back"></i>
+          <button class="ghost ib edge-start edback" data-on="click:closeEditor" title="Back">
+            <i data-ic="back"></i>Back
           </button>
           <div class="edname">
             <label for="e2Name" class="sr">Routine name</label>
@@ -267,8 +267,11 @@
         </header>
         <!-- a routine from a newer version of the app (issue 155): shown read-only, with how to update (ui/editor.js renderRO) -->
         <div id="edRO" class="card edro"></div>
-        <!-- the editor (ui/outline.js): a silent preview, the timeline as tiles, a card that sums up the routine's
-             settings, the workout as rows, and chips to add a step. Edit opens the settings (#e2Set) -->
+        <!-- the editor (ui/outline.js): a silent preview, the timeline as tiles with chips to add a step, a card that sums
+             up the routine's settings, and the workout as rows. Edit opens the settings (#e2Set). On a wide screen
+             (issue 151, the Focus board) the preview fills the left, what's open (or the card) the panel on the right
+             and the timeline the width under them; the timeline is the list there, so only Get ready and the rounds
+             stay as rows -->
         <div id="edNew" class="e2">
           <!-- the preview (ui/preview.js): the routine played without sound, showing the step at the playhead as the
                run screen would. Play runs it at its own pace; a tap on the timeline moves the playhead there -->
@@ -291,7 +294,21 @@
           <!-- the timeline: each part a tile as long as it runs, under a ruler, with the preview's playhead. One control:
                the arrow keys pick a part, Enter opens it. On a phone it scrolls sideways -->
           <div class="tl">
-            <h3 class="sech">Timeline</h3>
+            <!-- the timeline's heading, with the chips that add a step at the end (opened in its sheet or the panel) -->
+            <div class="tlhead">
+              <h3 class="sech">Timeline</h3>
+              <div id="e2Add" class="row e2add" role="group" aria-label="Add a step">
+                <button class="chip ib" data-on="click:e2Add" data-args='["reps"]'><i data-ic="plus"></i>Reps</button>
+                <button class="chip ib" data-on="click:e2Add" data-args='["timed"]'><i data-ic="plus"></i>Timed</button>
+                <button class="chip ib" data-on="click:e2Add" data-args='["seq"]'>
+                  <i data-ic="plus"></i>Sequence
+                </button>
+                <button class="chip ib" data-on="click:e2Add" data-args='["boxing"]'>
+                  <i data-ic="plus"></i>Boxing
+                </button>
+                <button class="chip ib" data-on="click:e2Add" data-args='["rest"]'><i data-ic="plus"></i>Rest</button>
+              </div>
+            </div>
             <div id="e2TlS" class="tlscroll">
               <div id="e2TlIn" class="tlin">
                 <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
@@ -326,16 +343,6 @@
           </div>
           <div class="e2body">
             <div id="e2List" class="ol"></div>
-            <div id="e2Add" class="e2add" role="group" aria-labelledby="e2AddL">
-              <span id="e2AddL" class="lbl2">Add a step</span>
-              <div class="row">
-                <button class="chip" data-on="click:e2Add" data-args='["reps"]'>Reps</button>
-                <button class="chip" data-on="click:e2Add" data-args='["timed"]'>Timed</button>
-                <button class="chip" data-on="click:e2Add" data-args='["seq"]'>Sequence</button>
-                <button class="chip" data-on="click:e2Add" data-args='["boxing"]'>Boxing</button>
-                <button class="chip" data-on="click:e2Add" data-args='["rest"]'>Rest</button>
-              </div>
-            </div>
           </div>
         </div>
         <!-- Routine settings (Focus board): what you set once, as sections. On a phone it takes the editor's place, with
@@ -456,8 +463,6 @@
             </select>
           </div>
         </div>
-        <!-- wide screens: the panel beside the outline, before anything is opened in it (issue 156) -->
-        <p id="e2Hint" class="e2hint">Tap a step, a rest or a tile of the timeline to change it here.</p>
         <!-- the editor's sheet: a step, a rest, get ready or the rest between rounds (ui/outline.js) -->
         <dialog id="edSheet" class="sheet" aria-labelledby="edSheetT"></dialog>
         <!-- after Delete: a moment to take it back (ui/outline.js e2Del) -->

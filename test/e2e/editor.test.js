@@ -309,7 +309,7 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   // and the row itself opens it too
   await page.keyboard.press('Enter');
   await expect(sheet(page)).toBeVisible();
-  await expect(sheet(page).locator('input').first()).toBeFocused();
+  await expect(sheet(page).locator('input, textarea').first()).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(sheet(page)).not.toBeVisible();
   await expect(row).toBeFocused();
@@ -571,31 +571,52 @@ for (const [name, viewport] of [
   test.describe(`on ${name}`, () => {
     test.use({ viewport });
 
-    test('a step opens in a panel beside the outline; another step takes its place, Esc closes it', async ({
+    // the Focus board (issue 151): the editor fills the screen, the preview on the left, a step opened from the timeline in
+    // the panel on the right, the timeline the width under them; it is the list of steps, so the step rows make way
+    test('a step opens in a panel beside the preview; another step takes its place, Esc closes it', async ({
       page,
     }) => {
       await wideRoutine(page);
       await page.reload();
       await openRoutine(page, 'Wide');
-      const plank = page.locator('#e2List .olcard .olrow', { hasText: 'Plank' });
+      await expect(page.locator('#e2List .olcard')).toBeHidden();
+      await expect(page.locator('#e2List .olrow.prep')).toBeVisible();
+      await expect(page.locator('#e2About')).toBeVisible();
+      const plank = page.locator('#e2Tl .tls', { hasText: 'Plank' }).first();
       await plank.click();
       await expect(sheet(page)).toBeVisible();
+      await expect(page.locator('#e2About')).toBeHidden();
       expect(await sheet(page).evaluate((e) => e.matches(':modal'))).toBe(false);
-      const [list, panel] = [await box(page.locator('#e2List')), await box(sheet(page))];
-      expect(panel.left).toBeGreaterThanOrEqual(list.right);
-      await expect(plank).toHaveAttribute('aria-current', 'true');
-      // the outline stays usable: another step just takes the panel's place
-      await page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' }).click();
+      const [pv, panel, tl] = [
+        await box(page.locator('#e2Pv')),
+        await box(sheet(page)),
+        await box(page.locator('#edit .tl')),
+      ];
+      expect(panel.left).toBeGreaterThanOrEqual(pv.right);
+      expect(panel.top).toBe(pv.top);
+      expect(tl.top).toBeGreaterThan(Math.max(pv.bottom, panel.bottom));
+      expect(tl.width).toBeGreaterThan(panel.right - pv.left - 2);
+      // the order of the Focus board: the timed step's cue, its Type, its length; Duplicate and Delete at the bottom
+      const fields = await sheet(page)
+        .locator('.shbody > *')
+        .evaluateAll((L) => L.map((e) => (e.querySelector('label, .lbl2') || e).textContent.trim().split(/\s/)[0]));
+      expect(fields.slice(0, 3)).toEqual(['Cue', 'Type', 'Length']);
+      await expect(sheet(page).locator('.shfoot button').first()).toHaveText('Duplicate');
+      await expect(plank).toHaveClass(/\bcur\b/);
+      // another step just takes the panel's place
+      await page.locator('#e2Tl .tls', { hasText: 'Push-ups' }).first().click();
       await expect(sheet(page).locator('.shname')).toHaveValue('Push-ups');
-      await expect(plank).not.toHaveAttribute('aria-current', 'true');
+      await expect(plank).not.toHaveClass(/\bcur\b/);
+      // closed: focus on the timeline, where the step was picked, and the settings card back in the panel
       await page.keyboard.press('Escape');
       await expect(sheet(page)).not.toBeVisible();
-      await expect(page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' })).toBeFocused();
+      await expect(page.locator('#e2Tl')).toBeFocused();
+      await expect(page.locator('#e2About')).toBeVisible();
       // Routine settings in the panel too, and nothing sideways
       await page.getByRole('button', { name: 'Edit routine settings' }).click();
       await expect(page.locator('#e2Set')).toBeVisible();
-      await expect(page.locator('#e2List')).toBeVisible();
-      expect((await box(page.locator('#e2Set'))).left).toBeGreaterThanOrEqual(list.right);
+      await expect(page.locator('#e2Pv')).toBeVisible();
+      expect((await box(page.locator('#e2Set'))).left).toBeGreaterThanOrEqual(pv.right);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
     });
   });
@@ -632,7 +653,7 @@ test.describe('on a computer', () => {
     await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
   });
 
-  test("the open step's row is outlined in the routine's colour", async ({ page }) => {
+  test("the open step's tile is ringed, its stripe in the routine's colour", async ({ page }) => {
     await page.evaluate(() =>
       localStorage.setItem(
         'rf2_routines',
@@ -652,14 +673,14 @@ test.describe('on a computer', () => {
     );
     await page.reload();
     await openRoutine(page, 'Blue');
-    const row = page.locator('#e2List .olwork').first();
-    await row.click();
-    await expect(row).toHaveAttribute('aria-current', 'true');
-    const [edge, dot] = await Promise.all([
-      row.evaluate((e) => getComputedStyle(e).borderTopColor),
+    const tile = page.locator('#e2Tl .tls.work').first();
+    await tile.click();
+    await expect(tile).toHaveClass(/\bcur\b/);
+    const [ring, dot] = await Promise.all([
+      tile.evaluate((e) => getComputedStyle(e).boxShadow),
       page.locator('#e2About .dot').evaluate((e) => getComputedStyle(e).backgroundColor),
     ]);
-    expect(edge).toBe(dot);
+    expect(ring).toContain(dot);
   });
 
   test('the settings and notes card and the colour follow Routine settings open beside them', async ({ page }) => {
@@ -683,17 +704,16 @@ test.describe('on a computer', () => {
     expect(await colour('#e2About .dot')).toBe(await colour('#e2List .olwork .olbar'));
     expect(await page.locator('#edit').evaluate((e) => e.style.getPropertyValue('--rc'))).toContain('blue');
   });
-  test('a click on the open part closes it again, and the panel shows its placeholder', async ({ page }) => {
+  test('a click on the open part closes it again, and the panel shows the settings card', async ({ page }) => {
     await newRoutine(page);
     await addStep(page, 'Timed');
     const work = page.locator('#e2Tl .tls.work');
     await work.click();
     await expect(sheet(page)).toBeVisible();
-    await expect(page.locator('#e2Hint')).not.toBeVisible();
+    await expect(page.locator('#e2About')).not.toBeVisible();
     await work.click();
     await expect(sheet(page)).not.toBeVisible();
-    await expect(page.locator('#e2Hint')).toBeVisible();
-    await expect(page.locator('#e2Hint')).toHaveText('Tap a step, a rest or a tile of the timeline to change it here.');
+    await expect(page.locator('#e2About')).toBeVisible();
   });
 });
 

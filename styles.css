@@ -3186,7 +3186,7 @@ pre.report {
   flex-direction: column;
   gap: var(--space-6); /* sections (design/README.md, spacing) */
 }
-/* the editor's header (Focus board, issue 151): Back as an arrow on the content edge, Test and Done at the end, and the
+/* the editor's header (Focus board, issue 151): Back on the content edge, Test and Done at the end, and the
    name with its steps and length on a line of its own under them; from 48em all on one line */
 #edit > .edhead {
   display: grid;
@@ -3196,15 +3196,10 @@ pre.report {
   column-gap: var(--space-3);
   row-gap: var(--space-3);
 }
+/* Back as on the other views: the arrow and the word, on the content edge (.edge-start) */
 #edit .edback {
   grid-area: back;
-  display: flex;
-  justify-content: center;
-  width: var(--size-target);
-  padding: 0;
-  /* the arrow on the content edge, its tap area past it: the button's inset, and the 4px the glyph leaves empty on its
-     left (measured on its drawn shape, as for the row icons, issue 215) */
-  margin-left: calc(-1 * var(--space-3) - 4px);
+  justify-self: start;
   color: var(--text);
 }
 .edacts {
@@ -3327,18 +3322,6 @@ pre.report {
   gap: var(--space-6);
 }
 /* Add a step: a chip for each kind */
-.e2add {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-.e2add .lbl2 {
-  margin: 0;
-}
-.e2add .row {
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 /* Back and Done over the title, as the editor's own header */
 .e2sethead {
   display: flex;
@@ -3363,8 +3346,26 @@ pre.report {
   flex-direction: column;
   gap: var(--space-2);
 }
-.tl > .sech {
+/* the heading, with the chips that add a step at its end; on a phone they go under it */
+.tlhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--space-4);
+  row-gap: var(--space-2);
+}
+.tlhead .sech {
   margin: 0;
+}
+.tlhead .e2add {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.e2add .chip {
+  gap: var(--space-1);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  font-weight: 600;
 }
 .tlscroll {
   overflow-x: auto;
@@ -3468,7 +3469,8 @@ pre.report {
     inset 3px 0 0 var(--kc),
     inset 0 0 0 1px var(--text-muted);
 }
-.tls.on {
+.tls.on,
+.tls.cur {
   box-shadow:
     inset 3px 0 0 var(--kc),
     inset 0 0 0 2px var(--text);
@@ -3714,39 +3716,81 @@ dialog.sheet > p {
   justify-content: flex-start;
   gap: var(--space-3);
 }
-/* wide screens (issue 156, the Focus layout since 151): the header across the top; under it on the left the preview,
-   the timeline, the settings card and the outline, and on the right a panel with what's open (a step's sheet, opened in
-   place rather than over the page, or Routine settings), or a hint when nothing is. The panel stays in view and
-   scrolls on its own. In em, so larger text keeps the phone layout */
-.e2hint {
-  display: none;
-}
+/* wide screens (issue 156; the Focus board since 151): the editor takes the whole screen, the side bar makes way. The
+   header across the top; under it the preview, large, on the left, and on the right a panel with what's open (a step's
+   sheet, opened in place rather than over the page, or Routine settings), or the settings card when nothing is; under
+   both the timeline across the full width, which is the list of steps here, and under it Get ready and the rounds. The
+   preview and the panel share a row sized to the screen, and the panel scrolls on its own. In em, so larger text keeps
+   the phone layout */
 @media (min-width: 48em) {
+  body:has(#edit.on) #side {
+    display: none;
+  }
+  body:has(#edit.on) main {
+    margin-left: 0;
+  }
   #edit.on:not(.ro) {
     display: grid;
-    max-width: 90rem;
+    max-width: 100rem;
     grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem); /* the board's panel: about 380px */
+    grid-template-rows: auto max(22rem, calc(100vh - 25rem)) auto auto; /* the timeline still in view */
     column-gap: var(--space-6);
     row-gap: var(--space-6);
-    align-items: start;
   }
   #edit > header {
     grid-column: 1 / -1;
     margin-bottom: 0;
   }
+  /* the editor's parts are placed on the grid themselves */
   #edit #edNew,
   #edit.more #edNew {
-    display: flex;
+    display: contents;
+  }
+  #edit #e2Pv {
     grid-column: 1;
     grid-row: 2;
+    min-height: 0;
   }
-  #edit > :is(#edSheet[open], #e2Set, .e2hint) {
+  #edit .tl {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  #edit .e2body {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+  #edit > :is(#edSheet[open], #e2Set),
+  #edit #e2About {
     grid-column: 2;
     grid-row: 2;
-    position: sticky;
-    top: var(--space-4);
-    max-height: calc(100vh - 2 * var(--space-4));
+    position: static; /* an open dialog that isn't modal is placed absolutely */
+    height: auto; /* and as tall as what's in it: here the row's height, scrolling inside */
+    max-height: none;
+    min-height: 0;
     overflow-y: auto;
+  }
+  #edit #e2About {
+    align-self: start;
+  }
+  #edit:is(.more, :has(#edSheet[open])) #e2About {
+    display: none;
+  }
+  /* the steps are the timeline's tiles: of the rows only Get ready, the rounds and the rest between them, side by side */
+  #e2List {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-6);
+    row-gap: var(--space-3);
+  }
+  #e2List :is(.olgroup, .olset) {
+    display: contents;
+  }
+  #e2List .olcard {
+    display: none;
+  }
+  #e2List .olrow {
+    flex: 0 1 18rem;
   }
   /* Routine settings in the panel: the title and a ×, as a step's sheet; the editor's header already has Back and Done */
   #edit .e2sethead {
@@ -3763,17 +3807,6 @@ dialog.sheet > p {
     padding: 0;
     justify-content: center;
   }
-  #edit > .e2hint {
-    display: block;
-    margin: 0;
-    padding: var(--space-5);
-    border: 1px dashed var(--border-control);
-    border-radius: var(--radius-lg);
-    color: var(--text-muted);
-  }
-  #edit:is(.more, :has(#edSheet[open])) > .e2hint {
-    display: none;
-  }
   #edit > #edSheet[open] {
     inset: auto;
     width: auto;
@@ -3783,15 +3816,16 @@ dialog.sheet > p {
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
   }
-  /* a computer has room: the preview's step as large as on the board, the tiles taller */
-  .pvstage {
-    min-height: 14rem;
+  /* a computer has room: the preview fills its part of the screen, its step as large as on the board, the tiles taller */
+  #e2Pv .pvstage {
+    flex: 1;
+    min-height: 0;
   }
   .pvbig {
     font-size: var(--fs-6xl);
   }
   .tlbar {
-    height: 64px;
+    height: 72px;
   }
   .tlin {
     width: 100%; /* the whole routine fits */
@@ -3941,7 +3975,10 @@ dialog.sheet > p {
   display: flex;
   flex-direction: column;
   gap: var(--space-1); /* the line under the name is part of it */
-  margin-bottom: var(--space-5);
+}
+/* a timed step's cue: room for a sentence, as on the board */
+.shcue {
+  resize: vertical;
 }
 .shname {
   font-size: var(--fs-lg);
