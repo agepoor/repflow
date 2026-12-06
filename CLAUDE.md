@@ -25,6 +25,8 @@ for f in core/*.js ui/*.js cloud.js sw.js; do node --check "$f"; done   # syntax
 node -e "import('./core/schedule.js').then(m=>console.log(Object.keys(m)))"  # load a core module in Node
 ```
 
+Agents without a screen: the `run-punchpace` skill (`.claude/skills/run-punchpace/`) starts the app and drives it in headless Chromium at phone size (click, fill, screenshot, offline), and covers running the browser tests in the cloud container.
+
 While working, `npm run dev` shows each change on save (in the Claude desktop app, `.claude/launch.json` opens it in the browser pane). `_site` is a build output: rebuild it to check offline, never commit it. `.gitattributes` keeps LF line endings in every checkout, Windows too, so `npm run check` gives the same result locally as in CI.
 
 Prettier formats all code (`npm run format`). Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them; run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once locally.
