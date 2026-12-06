@@ -172,8 +172,24 @@ function renderTimeline() {
   e2Tl.innerHTML =
     PARTS.map((p, i) => {
       const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : mmss(p.dur);
-      return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
+      // its name and time as a tooltip too: a tile too narrow shows neither (tiny)
+      return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" title="${esc(p.label)} · ${time}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
     }).join('') + '<span class="tlph" id="e2Head"></span>';
+  // the rounds over the tiles: each round's stretch, from its first part to its last (Get ready belongs to none)
+  const n = Math.max(1, cur.rounds | 0);
+  const bands = [];
+  if (n > 1)
+    PARTS.forEach((p, i) => {
+      if (p.kind === 'prep' || p.kind === 'round') return;
+      const b = bands[p.round - 1] || (bands[p.round - 1] = { at: spans[i].at, end: 0 });
+      b.end = spans[i].at + spans[i].len;
+    });
+  e2Bands.innerHTML = bands
+    .map((b, k) => `<span style="left:${pc(b.at)}%;width:${pc(b.end - b.at)}%">Round ${k + 1}</span>`)
+    .join('');
+  e2Bands.hidden = !bands.length;
+  e2PrepT.textContent = mmss(cur.prep || 0);
+  e2RndT.textContent = `${n} round${n > 1 ? 's' : ''}`;
   e2Marks.innerHTML = ticks(t.time)
     .map((x) => `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`)
     .join('');
@@ -335,28 +351,44 @@ function sheetHtml(s) {
       head(`Rest after ${b.name}`) +
       `<div class="grid">${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}</div><p class="muted fs-sm">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p><button class="danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button>`
     );
-  if (s.kind === 'prep' || s.kind === 'round') {
-    const [title, src, note] =
-      s.kind === 'prep'
-        ? ['Get ready', ePrep, 'Before the first step. 0:00: no get ready.']
-        : ['Rest between rounds', eRest, 'After every round but the last.'];
+  // the rounds (from the timeline's heading on a wide screen): how many, then the rest between them and what comes after
+  if (s.kind === 'rounds') {
+    const n = Math.max(1, cur.rounds | 0);
     return (
-      head(title) +
-      `<div class="shbody"><div><label for="e2Dur">Length <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}>${ds('Length')}</div><p class="muted fs-sm m-0 mt-1">${note}</p></div>${
-        s.kind === 'round'
-          ? `<div><span class="lbl2" id="e2HoldL">Then</span><div class="seg seg3" role="radiogroup" aria-labelledby="e2HoldL">${Object.entries(
-              HOLD,
-            )
-              .map(
-                ([v, l]) =>
-                  `<button type="button" role="radio" id="e2hold-${v || 'go'}" aria-checked="${(cur.hold || '') === v}" class="${(cur.hold || '') === v ? 'on' : ''}" ${does('click:e2HoldSet', v)}>${l}</button>`,
-              )
-              .join('')}</div></div>`
-          : ''
+      head('Rounds') +
+      `<div class="shbody"><div><span class="lbl2" id="e2RndL">Rounds</span><div class="stepper" role="group" aria-labelledby="e2RndL"><button class="ghost" id="e2RndM" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output aria-live="polite">${n}</output><button class="ghost" id="e2RndP" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div>${
+        n > 1
+          ? roundFields('Rest between rounds')
+          : '<p class="muted fs-sm m-0">One round: the steps run once. Add one to repeat them.</p>'
       }</div>`
     );
   }
+  if (s.kind === 'prep' || s.kind === 'round') {
+    const title = s.kind === 'prep' ? 'Get ready' : 'Rest between rounds';
+    return (
+      head(title) +
+      `<div class="shbody">${s.kind === 'prep' ? lenField(ePrep, 'Length', 'Before the first step. 0:00: no get ready.') : roundFields('Length')}</div>`
+    );
+  }
   return '';
+}
+// a length in the sheet for one of the routine's own fields (#edFields): get ready, or the rest between rounds
+function lenField(src, label, note) {
+  return `<div><label for="e2Dur">${label} <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}>${ds(label)}</div><p class="muted fs-sm m-0 mt-1">${note}</p></div>`;
+}
+// the rest between rounds and what comes after it
+function roundFields(label) {
+  return (
+    lenField(eRest, label, 'After every round but the last.') +
+    `<div><span class="lbl2" id="e2HoldL">Then</span><div class="seg seg3" role="radiogroup" aria-labelledby="e2HoldL">${Object.entries(
+      HOLD,
+    )
+      .map(
+        ([v, l]) =>
+          `<button type="button" role="radio" id="e2hold-${v || 'go'}" aria-checked="${(cur.hold || '') === v}" class="${(cur.hold || '') === v ? 'on' : ''}" ${does('click:e2HoldSet', v)}>${l}</button>`,
+      )
+      .join('')}</div></div>`
+  );
 }
 function openSheet(kind, x, opener) {
   SHEET = { kind, id: kind === 'step' || kind === 'after' ? x : null };
@@ -446,9 +478,13 @@ function copyTo(id, v) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 function e2Rounds(d) {
+  const inSheet = edSheet.contains(document.activeElement);
   copyTo('eRounds', Math.max(1, (+eRounds.value || 1) + d));
-  // focus stays on the button used, or on + when − can't go lower
-  const [minus, plus] = e2List.querySelectorAll('.olrounds button');
+  // focus stays on the button used, or on + when − can't go lower: in the Rounds sheet, or the outline's stepper
+  if (inSheet) refreshSheet();
+  const [minus, plus] = inSheet
+    ? [document.getElementById('e2RndM'), document.getElementById('e2RndP')]
+    : e2List.querySelectorAll('.olrounds button');
   (d < 0 && !minus.disabled ? minus : plus).focus();
 }
 // what happens after each round, from the Rest between rounds sheet: the choice keeps focus as the sheet is drawn again

@@ -294,9 +294,18 @@
           <!-- the timeline: each part a tile as long as it runs, under a ruler, with the preview's playhead. One control:
                the arrow keys pick a part, Enter opens it. On a phone it scrolls sideways -->
           <div class="tl">
-            <!-- the timeline's heading, with the chips that add a step at the end (opened in its sheet or the panel) -->
+            <!-- the timeline's heading, then (on a wide screen, where the steps have no rows) Get ready and the rounds,
+                 each opening in the panel, and the chips that add a step at the end -->
             <div class="tlhead">
-              <h3 class="sech">Timeline</h3>
+              <div class="tlhl">
+                <h3 class="sech">Timeline</h3>
+                <button class="ghost tlq" data-on="click:edSheet" data-args='["prep"]'>
+                  Get ready <span id="e2PrepT" class="tnum"></span>
+                </button>
+                <button class="ghost tlq" data-on="click:edSheet" data-args='["rounds"]'>
+                  <span id="e2RndT" class="tnum"></span>
+                </button>
+              </div>
               <div id="e2Add" class="row e2add" role="group" aria-label="Add a step">
                 <button class="chip ib" data-on="click:e2Add" data-args='["reps"]'><i data-ic="plus"></i>Reps</button>
                 <button class="chip ib" data-on="click:e2Add" data-args='["timed"]'><i data-ic="plus"></i>Timed</button>
@@ -312,6 +321,8 @@
             <div id="e2TlS" class="tlscroll">
               <div id="e2TlIn" class="tlin">
                 <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
+                <!-- with more than one round: which round each stretch of tiles is -->
+                <div id="e2Bands" class="tlbands" aria-hidden="true"></div>
                 <div
                   id="e2Tl"
                   class="tlbar"
@@ -322,11 +333,13 @@
                 ></div>
               </div>
             </div>
-            <p id="e2Cap" class="tlcap"></p>
-            <p class="tlkey">
-              <span class="tlk work">Work</span><span class="tlk rest">Rest</span
-              ><span class="tlk prep">Get ready</span>
-            </p>
+            <div class="tlfoot">
+              <p class="tlkey">
+                <span class="tlk work">Work</span><span class="tlk rest">Rest</span
+                ><span class="tlk prep">Get ready</span>
+              </p>
+              <p id="e2Cap" class="tlcap"></p>
+            </div>
           </div>
           <div id="e2About" class="e2about">
             <div class="e2abhead">

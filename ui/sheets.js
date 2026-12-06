@@ -304,7 +304,7 @@ function stepSheet(b) {
   const fold = `<details class="info more" ${OPEN.has(b.id + '-more') ? 'open' : ''} ${does('toggle:moreToggle', b.id)}><summary id="${b.id}-moreT">${moreTitle(b)}</summary><div class="body">${more}${runs}</div></details>`;
   // Move up and Move down in words, so where the step goes is said; at the top or bottom the button looks switched off
   // (issue 151 review, point 3); the title's number follows the move
-  const foot = `<div class="shfoot"><button type="button" class="ib" id="shDup" ${does('click:dup', i)}>${svgi('copy', 17)}Duplicate</button><button type="button" class="ib danger" ${does('click:e2Del', i)}>${svgi('trash', 18)}Delete</button><span class="grow"></span><button type="button" class="ghost ib shmv" id="shUp" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', i, -1)}>${svgi('up', 18)}Move up</button><button type="button" class="ghost ib shmv" id="shDown" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:mv', i, 1)}>${svgi('down', 18)}Move down</button></div>`;
+  const foot = `<div class="shfoot"><button type="button" class="shq" id="shDup" ${does('click:dup', i)}>Duplicate</button><button type="button" class="shq" ${does('click:e2Del', i)}>Delete</button><span class="grow"></span><button type="button" class="ghost ib shmv" id="shUp" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', i, -1)}>${svgi('up', 18)}Move up</button><button type="button" class="ghost ib shmv" id="shDown" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:mv', i, 1)}>${svgi('down', 18)}Move down</button></div>`;
   return head + `<div class="shbody">${cue}${type}${body}${named}${fold}</div>` + foot;
 }
 // the fold stays open while you change what's in it (the sheet is drawn again after some changes)

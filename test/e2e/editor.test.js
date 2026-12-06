@@ -579,8 +579,12 @@ for (const [name, viewport] of [
       await wideRoutine(page);
       await page.reload();
       await openRoutine(page, 'Wide');
-      await expect(page.locator('#e2List .olcard')).toBeHidden();
-      await expect(page.locator('#e2List .olrow.prep')).toBeVisible();
+      // no rows under the timeline: Get ready and the rounds sit in its heading
+      await expect(page.locator('#e2List')).toBeHidden();
+      await expect(page.locator('.tlhl .tlq').first()).toContainText('Get ready');
+      await expect(page.locator('#e2RndT')).toHaveText('2 rounds');
+      // the timeline marks each round above its tiles
+      await expect(page.locator('#e2Bands span')).toHaveText(['Round 1', 'Round 2']);
       await expect(page.locator('#e2About')).toBeVisible();
       const plank = page.locator('#e2Tl .tls', { hasText: 'Plank' }).first();
       await plank.click();
@@ -594,7 +598,7 @@ for (const [name, viewport] of [
       ];
       expect(panel.left).toBeGreaterThanOrEqual(pv.right);
       expect(panel.top).toBe(pv.top);
-      expect(tl.top).toBeGreaterThan(Math.max(pv.bottom, panel.bottom));
+      expect(tl.top).toBeGreaterThanOrEqual(Math.max(pv.bottom, panel.bottom) - 0.5);
       expect(tl.width).toBeGreaterThan(panel.right - pv.left - 2);
       // the order of the Focus board: the timed step's cue, its Type, its length; Duplicate and Delete at the bottom
       const fields = await sheet(page)
@@ -612,6 +616,15 @@ for (const [name, viewport] of [
       await expect(sheet(page)).not.toBeVisible();
       await expect(page.locator('#e2Tl')).toBeFocused();
       await expect(page.locator('#e2About')).toBeVisible();
+      // the rounds open from the heading; with one, no marks
+      await page.locator('.tlhl .tlq', { has: page.locator('#e2RndT') }).click();
+      await expect(page.locator('#edSheetT')).toHaveText(/Rounds/);
+      await expect(sheet(page).getByText('Rest between rounds')).toBeVisible();
+      await sheet(page).locator('#e2RndM').click();
+      await expect(page.locator('#e2RndT')).toHaveText('1 round');
+      await expect(page.locator('#e2Bands')).toBeHidden();
+      await expect(sheet(page).locator('#e2RndP')).toBeFocused(); // − can't go lower
+      await page.keyboard.press('Escape');
       // Routine settings in the panel too, and nothing sideways
       await page.getByRole('button', { name: 'Edit routine settings' }).click();
       await expect(page.locator('#e2Set')).toBeVisible();

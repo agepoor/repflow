@@ -136,9 +136,9 @@ const sideways = (page, scope) =>
     const what = (e) =>
       `${e.tagName.toLowerCase()}.${[...e.classList].join('.')} "${e.textContent.trim().slice(0, 20)}"`;
     for (const e of document.querySelectorAll(`${scope}, ${scope} *`)) {
-      // the editor's timeline scrolls sideways on purpose on a phone (#151): what's in it may lie past the edge, as long
-      // as the scrolling box itself fits
-      const sc = e.closest('.tlscroll');
+      // the editor's timeline and its row of add chips scroll sideways on purpose on a phone (#151): what's in them may
+      // lie past the edge, as long as the scrolling box itself fits
+      const sc = e.closest('.tlscroll, .tlhead .e2add');
       if (sc && sc !== e) continue;
       const r = e.getBoundingClientRect();
       if (r.width && (r.right > W + 0.5 || r.left < -0.5)) out.push(what(e));
