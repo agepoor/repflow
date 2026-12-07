@@ -95,12 +95,12 @@ async function everyScreen(page, check) {
   // the editor (#152): the outline under its timeline, a step's sheet, adding a step
   await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');
-  // a sheet of each kind of step, with its folded parts and a chip or a move's time choices open
+  // a sheet of each kind of step, with its folded parts and a move's time choices open
   for (const row of await page.locator('#e2List .olcard .olrow').all()) {
     await row.click();
     const sh = page.locator('#edSheet');
     for (const d of await sh.locator('details').all()) await d.locator('summary').click();
-    const chip = sh.locator('.chips .chip:not(.add), .seqrow .chip').first();
+    const chip = sh.locator('.lrow .seqt').first();
     if (await chip.count()) await chip.click();
     await check(page, '#edSheet');
     // its list typed as plain text, then back to the chips
@@ -281,18 +281,18 @@ for (const [timer, w, h] of [
       await sh.getByRole('textbox', { name: /^Combos/ }).fill('1\n1-2-3-2-1-2 slip slip roll hook\n2\n1-1-2 slip roll');
       await sh.getByLabel('Order').selectOption('sequence'); // every length comes up while recording
       await sh.locator('details.more > summary').click();
-      await sh.getByLabel(/Seconds per count/).fill('0.3');
-      await sh.getByLabel('Extra s (min)').fill('0');
-      await sh.getByLabel('Extra s (max)').fill('0');
+      await sh.getByRole('spinbutton', { name: /Seconds per count/ }).fill('0.3');
+      await sh.getByLabel('Extra time, at least', { exact: true }).fill('0');
+      await sh.getByLabel('Extra time, at most', { exact: true }).fill('0');
       await sh.getByLabel('Calls').selectOption('tones');
       await sh.locator('.shhead .shclose').click();
       // counts with a word for each, quickly
       await page.getByRole('group', { name: 'Add a step' }).getByRole('button', { name: 'Reps', exact: true }).click();
       await sh.getByRole('radio', { name: 'Type' }).click();
       await sh.getByRole('textbox', { name: /^Count words/ }).fill('Lift, swing out wide and down slowly');
-      await sh.getByLabel('Counts per rep').fill('2');
+      await sh.getByLabel('Counts per rep', { exact: true }).fill('2');
       await sh.locator('details.more > summary').click();
-      await sh.getByLabel(/Seconds per count/).fill('0.4');
+      await sh.getByRole('spinbutton', { name: /Seconds per count/ }).fill('0.4');
       await sh.locator('.shhead .shclose').click();
       // a sequence's moves count down their seconds: from 10 to 9 the number gets a digit narrower
       await page

@@ -318,7 +318,12 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   // and the row itself opens it too
   await page.keyboard.press('Enter');
   await expect(sheet(page)).toBeVisible();
-  await expect(sheet(page).locator('input, textarea').first()).toBeFocused();
+  // focus on its title (no phone keyboard yet); Tab goes on to its × and then its name
+  await expect(sheet(page).locator('#edSheetT')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(sheet(page).locator('.shclose')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(sheet(page).locator('.shname')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(sheet(page)).not.toBeVisible();
   await expect(row).toBeFocused();
@@ -358,15 +363,18 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await open('Reps');
   await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
   await sheet(page).getByRole('radio', { name: 'Tap to count' }).click();
-  await sheet(page).getByRole('button', { name: '+ Word' }).click();
+  // a list opens to type in; List shows it as rows, and the device remembers that for its kind of list. + adds a row,
+  // Enter the next one
+  await expect(sheet(page).getByRole('radio', { name: 'Type' })).toBeChecked();
+  await sheet(page).getByRole('radio', { name: 'List' }).click();
+  await sheet(page).getByRole('button', { name: 'Add word' }).click();
   await page.keyboard.type('down');
   await page.keyboard.press('Enter');
-  await sheet(page).getByRole('button', { name: '+ Word' }).click();
   await page.keyboard.type('up');
-  await sheet(page).getByRole('button', { name: 'OK' }).click();
+  await page.keyboard.press('Tab');
   await more(page);
   await sheet(page).getByLabel('Show').selectOption('cue');
-  await sheet(page).getByLabel('Breather between reps (s)').fill('1.5');
+  await sheet(page).getByLabel('Breather between reps', { exact: true }).fill('1.5');
   await done();
 
   await open('Timed');
@@ -377,26 +385,28 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await done();
 
   await open('Sequence');
+  await sheet(page).getByRole('radio', { name: 'List' }).click();
   await sheet(page).getByLabel('Move 2', { exact: true }).fill('Arm circles');
   await sheet(page)
     .getByRole('button', { name: /Time for move 3/ })
     .click();
   await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
-  await sheet(page).getByRole('button', { name: '+ Move' }).click();
+  await sheet(page).getByRole('button', { name: 'Add move' }).click();
   await page.keyboard.type('Jumping jacks');
   await done();
 
   await open('Boxing');
-  await sheet(page).locator('.chips .chip').first().click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('1-6-3-2');
-  await page.keyboard.press('Enter');
-  await sheet(page).locator('.chips .chip', { hasText: '2-3-2' }).click();
-  await sheet(page).getByRole('button', { name: 'Remove this combo' }).click();
+  await sheet(page).getByRole('radio', { name: 'List' }).click();
+  await sheet(page).getByLabel('Combo 1', { exact: true }).fill('1-6-3-2');
+  await sheet(page)
+    .locator('.lrow')
+    .filter({ has: page.locator('input[value="2-3-2"]') })
+    .getByRole('button')
+    .click();
   await sheet(page).getByLabel('Order').selectOption('sequence');
   await more(page);
   await sheet(page).getByLabel('Calls').selectOption('tones');
-  await sheet(page).getByLabel('Repeat each call ×').fill('2');
+  await sheet(page).getByLabel('Say each call', { exact: true }).fill('2');
   await done();
 
   await page.locator('#edit').getByTitle('Back').click();
@@ -428,7 +438,7 @@ test('lists typed as plain text: combos, count words and moves, stored as before
   // a count length of its own is under More settings, and named on the fold and under the name once set
   await more(page);
   await sheet(page)
-    .getByLabel(/Seconds per count/)
+    .getByRole('spinbutton', { name: /Seconds per count/ })
     .fill('0.8');
   await expect(sheet(page).locator('details.more > summary')).toContainText('own count 0.8 s');
   await expect(sheet(page).locator('#shSum')).toContainText('own count 0.8 s');
@@ -458,13 +468,13 @@ test('lists typed as plain text: combos, count words and moves, stored as before
   expect(reps.cues).toBe('Lift, swing, down');
   expect(seq.steps).toBe('Ready @tap\nArm circles\nHold @1:30\nOops @x');
 
-  // after a reload, a new boxing step's combos open as text again; List brings the chips back
+  // after a reload, a new boxing step's combos open as text again; List brings the rows back
   await page.reload();
   await openRoutine(page, 'Typed');
   await page.locator('#e2List .olcard .olrow').first().click();
   await expect(sheet(page).getByRole('textbox', { name: /^Combos/ })).toBeVisible();
   await sheet(page).getByRole('radio', { name: 'List' }).click();
-  await expect(sheet(page).locator('.chips .chip', { hasText: 'Jab_Cross hook-2' })).toBeVisible();
+  await expect(sheet(page).locator('.lrow input[value="Jab_Cross hook-2"]')).toBeVisible();
 });
 
 test('task 5: days, part of day, colour, sound, tracking and notes are in Routine settings, and saved', async ({
@@ -685,11 +695,11 @@ for (const [name, viewport] of [
       expect(panel.top).toBe(pv.top);
       expect(tl.top).toBeGreaterThanOrEqual(Math.max(pv.bottom, panel.bottom) - 0.5);
       expect(tl.width).toBeGreaterThan(panel.right - pv.left - 2);
-      // the order of the Focus board: the timed step's cue, its length; Duplicate and Delete at the bottom
+      // its name first, then the timed step's cue and its length; Duplicate and Delete at the bottom
       const fields = await sheet(page)
         .locator('.shbody > *')
         .evaluateAll((L) => L.map((e) => (e.querySelector('label, .lbl2') || e).textContent.trim().split(/\s/)[0]));
-      expect(fields.slice(0, 2)).toEqual(['Cue', 'Length']);
+      expect(fields.slice(0, 3)).toEqual(['Name', 'Cue', 'Length']);
       await expect(sheet(page).locator('.shfoot button').first()).toHaveText('Duplicate');
       await expect(plank).toHaveClass(/\bcur\b/);
       // another step just takes the panel's place

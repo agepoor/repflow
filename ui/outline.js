@@ -334,24 +334,22 @@ function openPart(p) {
 /* the sheet: one step's fields, the rest after a step, get ready, or rest between rounds */
 function sheetHtml(s) {
   const head = (title) =>
-    `<div class="shhead"><h2 id="edSheetT">${esc(title)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
+    `<div class="shhead"><h2 id="edSheetT" class="shtitle" tabindex="-1">${esc(title)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
   const b = s.id && cur.blocks.find((x) => x.id === s.id);
   if (s.kind === 'step' && b) return SH.stepSheet(b);
   if (s.kind === 'after' && b)
     return (
       head(`Rest after ${b.name}`) +
-      `<div class="grid">${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}</div><p class="muted fs-sm">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p><button class="danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button>`
+      `<div class="shbody"><div>${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}<p class="fhint">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p></div><div class="row"><button type="button" class="rm ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button></div></div>`
     );
   // the rounds (from the timeline's heading on a wide screen): how many, then the rest between them and what comes after
   if (s.kind === 'rounds') {
     const n = Math.max(1, cur.rounds | 0);
     return (
       head('Rounds') +
-      `<div class="shbody"><div><span class="lbl2" id="e2RndL">Rounds</span><div class="stepper" role="group" aria-labelledby="e2RndL"><button class="ghost" id="e2RndM" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><output aria-live="polite">${n}</output><button class="ghost" id="e2RndP" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div></div>${
-        n > 1
-          ? roundFields('Rest between rounds')
-          : '<p class="muted fs-sm m-0">One round: the steps run once. Add one to repeat them.</p>'
-      }</div>`
+      `<div class="shbody"><div><span class="lbl2" id="e2RndL">Rounds</span><div class="nstep" role="group" aria-labelledby="e2RndL"><button type="button" id="e2RndM" aria-label="One round fewer" ${n <= 1 ? 'disabled' : ''} ${does('click:e2Rounds', -1)}>−</button><span class="nval"><input id="e2RndN" type="number" inputmode="numeric" min="1" step="1" value="${n}" aria-label="Rounds" ${does('input:e2RoundsIn')}></span><button type="button" id="e2RndP" aria-label="One round more" ${does('click:e2Rounds', 1)}>+</button></div>${
+        n > 1 ? '' : '<p class="fhint">One round: the steps run once. Add one to repeat them.</p>'
+      }</div>${n > 1 ? roundFields('Rest between rounds') : ''}</div>`
     );
   }
   if (s.kind === 'prep' || s.kind === 'round') {
@@ -365,7 +363,7 @@ function sheetHtml(s) {
 }
 // a length in the sheet for one of the routine's own fields (#edFields): get ready, or the rest between rounds
 function lenField(src, label, note) {
-  return `<div><label for="e2Dur">${label} <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}>${ds(label)}</div><p class="muted fs-sm m-0 mt-1">${note}</p></div>`;
+  return `<div><label for="e2Dur">${label} <span class="dh"></span></label><div class="durw"><input id="e2Dur" class="dur" inputmode="decimal" autocomplete="off" placeholder="0:00" data-min="0" data-v="${src.dataset.v}" value="${esc(src.value)}" ${does('input:e2Dur blur:durOut', src.id)}>${ds(label)}</div><p class="fhint">${note}</p></div>`;
 }
 // the rest between rounds and what comes after it
 function roundFields(label) {
@@ -401,8 +399,9 @@ function openSheet(kind, x, opener) {
     layerOn();
   }
   markOpen();
-  const first = edSheet.querySelector('input, select, textarea');
-  (first || edSheet.querySelector('button')).focus();
+  /* focus on the title, as each view's heading: a screen reader says what opened, the next Tab reaches its first field
+     (the name), and a phone doesn't open its keyboard over the sheet before you've picked what to change */
+  document.getElementById('edSheetT').focus();
 }
 /* after a change that redraws the step (a move, a mode change): the same sheet again, or closed when its step is gone */
 function refreshSheet() {
@@ -431,8 +430,13 @@ function closeSheet() {
 }
 // the dialog's own close (Done, Esc, Back): the outline again, and focus back where the sheet was opened from
 edSheet.addEventListener('close', () => {
-  if (KEEP) KEEP = false;
-  else layerDrop();
+  /* closed only to open again in the other layout: it has already, and its content is the new one (the close event
+     comes after the reopening), so leave it be */
+  if (KEEP) {
+    KEEP = false;
+    return;
+  }
+  layerDrop();
   SHEET = null;
   edSheet.innerHTML = '';
   renderOutline();
@@ -531,6 +535,16 @@ function e2Rounds(d) {
     plus = document.getElementById('e2RndP');
   if (inSheet) (d < 0 && !minus.disabled ? minus : plus).focus();
 }
+// rounds typed in the Rounds sheet: stored once it's a number from 1; the rest between rounds shows from 2 on
+function e2RoundsIn(el) {
+  const n = Math.floor(+el.value);
+  if (!(n >= 1)) return;
+  const was = Math.max(1, +eRounds.value || 1);
+  copyTo('eRounds', n);
+  // the rest between rounds comes or goes; the field keeps focus (refreshSheet finds it by its id)
+  if (was > 1 !== n > 1) refreshSheet();
+  document.getElementById('e2RndM').disabled = n <= 1;
+}
 // what happens after each round, from the Rest between rounds sheet: the choice keeps focus as the sheet is drawn again
 function e2HoldSet(v) {
   copyTo('eHold', v);
@@ -596,20 +610,28 @@ function again(focusId) {
   if (f) f.focus();
 }
 const SHEET_ACTS = {
-  chipEdit: (el, e, id, field, i) => again(SH.chipEdit(blk(id), field, i)),
-  chipSet: (el, e, id, field, i) => setB(id, field, SH.chipSet(blk(id), field, i, el.value)),
-  chipDone: (el, e, id, field, i) => again(SH.chipDone(blk(id), field, i)),
-  // Enter in a chip's field: OK
-  chipKey: (el, e, id, field, i) => {
+  /* a row's words, as you type; an emptied row stays until focus leaves it (removing it while typing would move the
+     rows under the cursor), then it goes */
+  itemSet: (el, e, id, field, i) => {
+    if (el.value.trim()) setB(id, field, SH.itemSet(blk(id), field, i, el.value));
+  },
+  itemBlur: (el, e, id, field, i) => {
+    if (el.value.trim()) return;
+    if (i < SH.items(blk(id), field).length) setB(id, field, SH.itemDel(blk(id), field, i));
+    else SH.itemDrop();
+    refreshSheet();
+  },
+  // Enter: the next row, empty
+  itemKey: (el, e, id, field) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    again(SH.chipDone(blk(id), field, i));
+    if (el.value.trim()) again(SH.itemAdd(blk(id), field));
   },
-  chipDel: (el, e, id, field, i) => {
-    setB(id, field, SH.chipDel(blk(id), field, i));
+  itemDel: (el, e, id, field, i) => {
+    setB(id, field, SH.itemDel(blk(id), field, i));
     again(`${id}-${field}-add`);
   },
-  chipAdd: (el, e, id, field) => again(SH.chipAdd(blk(id), field)),
+  itemAdd: (el, e, id, field) => again(SH.itemAdd(blk(id), field)),
   // List or Type for this kind of list, from now on on this device
   listAs: (el, e, id, field, v) => {
     SH.setTyped(field, v === 'type');
@@ -617,6 +639,7 @@ const SHEET_ACTS = {
     again(`${id}-${field}-as-${v}`);
   },
   moreToggle: (el, e, id) => SH.moreToggle(el, id),
+  combosToggle: (el, e, id) => SH.combosToggle(el, id),
   hearOne: (el, e, id) => playCombo(id, Math.floor(Math.random() * SH.items(blk(id), 'combos').length)),
   seqOpen: (el, e, id, i) => {
     SH.seqOpen(i);
@@ -719,6 +742,7 @@ export {
   tlLeave,
   copyTo,
   e2Rounds,
+  e2RoundsIn,
   e2Add,
   e2More,
   e2HoldSet,

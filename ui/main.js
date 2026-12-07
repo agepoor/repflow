@@ -11,6 +11,7 @@ import {
   durSet,
   durOut,
   durStep,
+  numStep,
   editOn,
   leaveEditor,
   mv,
@@ -122,6 +123,7 @@ import {
   e2UndoIt,
   e2More,
   e2Rounds,
+  e2RoundsIn,
   nameCount,
   openSheet,
   tlHover,
@@ -229,6 +231,7 @@ acts({
     nameCount();
   },
   e2Add: (el, e, t) => e2Add(t, el),
+  e2RoundsIn: (el) => e2RoundsIn(el),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {
       const src = document.getElementById(id);
@@ -300,14 +303,15 @@ initHistoryNav();
     tm = null;
   };
   document.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('.durw .ds');
+    const b = e.target.closest('.durw .ds, .nstep .ds');
     if (!b) return;
     e.preventDefault();
     stop();
-    durStep(b);
+    const step = b.closest('.nstep') ? numStep : durStep; // a number or a length
+    step(b);
     const rep = (ms) => {
       tm = setTimeout(() => {
-        durStep(b);
+        step(b);
         rep(Math.max(60, ms * 0.85));
       }, ms);
     };
