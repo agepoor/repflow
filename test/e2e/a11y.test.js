@@ -1116,6 +1116,9 @@ test('reduce motion: nothing flashes or pops', async ({ page }) => {
 // Week and History with something in them (#190): the screens tour above sees them empty. Days and workouts open and
 // close by keyboard, tap areas and contrast pass, and the gaps follow the spacing rule.
 test('week and history with workouts: open by keyboard, tap areas, contrast and gaps', async ({ page }) => {
+  // A Thursday at noon, so the workouts below fall in the same weeks every run: weeks start on Monday, so today and
+  // 1–3 days ago are this week and 10 days ago is last week's Monday. On another weekday they'd spread differently.
+  await page.clock.setFixedTime(new Date(2026, 11, 10, 12));
   await page.addInitScript(() => {
     if (localStorage.getItem('rf2_routines') !== null) return;
     const now = Date.now(),
