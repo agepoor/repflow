@@ -610,20 +610,28 @@ function again(focusId) {
   if (f) f.focus();
 }
 const SHEET_ACTS = {
-  chipEdit: (el, e, id, field, i) => again(SH.chipEdit(blk(id), field, i)),
-  chipSet: (el, e, id, field, i) => setB(id, field, SH.chipSet(blk(id), field, i, el.value)),
-  chipDone: (el, e, id, field, i) => again(SH.chipDone(blk(id), field, i)),
-  // Enter in a chip's field: OK
-  chipKey: (el, e, id, field, i) => {
+  /* a row's words, as you type; an emptied row stays until focus leaves it (removing it while typing would move the
+     rows under the cursor), then it goes */
+  itemSet: (el, e, id, field, i) => {
+    if (el.value.trim()) setB(id, field, SH.itemSet(blk(id), field, i, el.value));
+  },
+  itemBlur: (el, e, id, field, i) => {
+    if (el.value.trim()) return;
+    if (i < SH.items(blk(id), field).length) setB(id, field, SH.itemDel(blk(id), field, i));
+    else SH.itemDrop();
+    refreshSheet();
+  },
+  // Enter: the next row, empty
+  itemKey: (el, e, id, field) => {
     if (e.key !== 'Enter') return;
     e.preventDefault();
-    again(SH.chipDone(blk(id), field, i));
+    if (el.value.trim()) again(SH.itemAdd(blk(id), field));
   },
-  chipDel: (el, e, id, field, i) => {
-    setB(id, field, SH.chipDel(blk(id), field, i));
+  itemDel: (el, e, id, field, i) => {
+    setB(id, field, SH.itemDel(blk(id), field, i));
     again(`${id}-${field}-add`);
   },
-  chipAdd: (el, e, id, field) => again(SH.chipAdd(blk(id), field)),
+  itemAdd: (el, e, id, field) => again(SH.itemAdd(blk(id), field)),
   // List or Type for this kind of list, from now on on this device
   listAs: (el, e, id, field, v) => {
     SH.setTyped(field, v === 'type');

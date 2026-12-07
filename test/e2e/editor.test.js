@@ -363,15 +363,15 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   await open('Reps');
   await sheet(page).getByLabel('Reps', { exact: true }).fill('8');
   await sheet(page).getByRole('radio', { name: 'Tap to count' }).click();
-  // a list opens to type in; List shows it as chips, and the device remembers that for its kind of list
+  // a list opens to type in; List shows it as rows, and the device remembers that for its kind of list. + adds a row,
+  // Enter the next one
   await expect(sheet(page).getByRole('radio', { name: 'Type' })).toBeChecked();
   await sheet(page).getByRole('radio', { name: 'List' }).click();
-  await sheet(page).getByRole('button', { name: '+ Word' }).click();
+  await sheet(page).getByRole('button', { name: 'Add word' }).click();
   await page.keyboard.type('down');
   await page.keyboard.press('Enter');
-  await sheet(page).getByRole('button', { name: '+ Word' }).click();
   await page.keyboard.type('up');
-  await sheet(page).getByRole('button', { name: 'OK' }).click();
+  await page.keyboard.press('Tab');
   await more(page);
   await sheet(page).getByLabel('Show').selectOption('cue');
   await sheet(page).getByLabel('Breather between reps', { exact: true }).fill('1.5');
@@ -391,18 +391,18 @@ test('each kind of step saves what its sheet changes, in the routine format as b
     .getByRole('button', { name: /Time for move 3/ })
     .click();
   await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
-  await sheet(page).getByRole('button', { name: '+ Move' }).click();
+  await sheet(page).getByRole('button', { name: 'Add move' }).click();
   await page.keyboard.type('Jumping jacks');
   await done();
 
   await open('Boxing');
   await sheet(page).getByRole('radio', { name: 'List' }).click();
-  await sheet(page).locator('.chips .chip').first().click();
-  await page.keyboard.press('ControlOrMeta+a');
-  await page.keyboard.type('1-6-3-2');
-  await page.keyboard.press('Enter');
-  await sheet(page).locator('.chips .chip', { hasText: '2-3-2' }).click();
-  await sheet(page).getByRole('button', { name: 'Remove this combo' }).click();
+  await sheet(page).getByLabel('Combo 1', { exact: true }).fill('1-6-3-2');
+  await sheet(page)
+    .locator('.lrow')
+    .filter({ has: page.locator('input[value="2-3-2"]') })
+    .getByRole('button')
+    .click();
   await sheet(page).getByLabel('Order').selectOption('sequence');
   await more(page);
   await sheet(page).getByLabel('Calls').selectOption('tones');
@@ -468,13 +468,13 @@ test('lists typed as plain text: combos, count words and moves, stored as before
   expect(reps.cues).toBe('Lift, swing, down');
   expect(seq.steps).toBe('Ready @tap\nArm circles\nHold @1:30\nOops @x');
 
-  // after a reload, a new boxing step's combos open as text again; List brings the chips back
+  // after a reload, a new boxing step's combos open as text again; List brings the rows back
   await page.reload();
   await openRoutine(page, 'Typed');
   await page.locator('#e2List .olcard .olrow').first().click();
   await expect(sheet(page).getByRole('textbox', { name: /^Combos/ })).toBeVisible();
   await sheet(page).getByRole('radio', { name: 'List' }).click();
-  await expect(sheet(page).locator('.chips .chip', { hasText: 'Jab_Cross hook-2' })).toBeVisible();
+  await expect(sheet(page).locator('.lrow input[value="Jab_Cross hook-2"]')).toBeVisible();
 });
 
 test('task 5: days, part of day, colour, sound, tracking and notes are in Routine settings, and saved', async ({

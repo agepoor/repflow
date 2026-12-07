@@ -95,12 +95,12 @@ async function everyScreen(page, check) {
   // the editor (#152): the outline under its timeline, a step's sheet, adding a step
   await page.locator('#e2Tl .tls').first().hover();
   await check(page, '#edit');
-  // a sheet of each kind of step, with its folded parts and a chip or a move's time choices open
+  // a sheet of each kind of step, with its folded parts and a move's time choices open
   for (const row of await page.locator('#e2List .olcard .olrow').all()) {
     await row.click();
     const sh = page.locator('#edSheet');
     for (const d of await sh.locator('details').all()) await d.locator('summary').click();
-    const chip = sh.locator('.chips .chip:not(.add), .seqrow .seqt').first();
+    const chip = sh.locator('.lrow .seqt').first();
     if (await chip.count()) await chip.click();
     await check(page, '#edSheet');
     // its list typed as plain text, then back to the chips

@@ -11,7 +11,7 @@ import { BT, cueInfo, cur, dur, num, poolPreview, seqInfo, vfNote } from './edit
 import { esc, svgi } from './html.js';
 import { S, store } from './storage.js';
 
-let EDIT = null; // the chip being changed: { field, i }
+let EDIT = null; // a row just added to this list, still empty: { field }
 let OPENSEQ = -1; // the sequence row whose time choices are open
 
 const LISTS = { combos: '\n', cues: ',' };
@@ -126,7 +126,7 @@ const listed = (field, html) =>
   `<div class="lst">${html}${HINT[field].list ? `<p class="fhint">${HINT[field].list}</p>` : ''}</div>`;
 /* a list with what belongs to it under it: how the count words fit the counts, Hear one for combos */
 function list(b, field, label, hint, addLabel, after = '') {
-  return `<div class="shgrp">${listHead(b, field, label, hint)}${typed(field) ? typeBox(b, field) : listed(field, chips(b, field, addLabel))}${after}</div>`;
+  return `<div class="shgrp">${listHead(b, field, label, hint)}${typed(field) ? typeBox(b, field) : listed(field, rows(b, field, addLabel))}${after}</div>`;
 }
 function seqGroup(b) {
   return `<div class="shgrp">${listHead(b, 'steps', 'Moves')}${typed('steps') ? typeBox(b, 'steps') : listed('steps', seqRows(b))}<p class="fhint cuecount" id="sq-${b.id}">${seqInfo(b)}</p></div>`;
@@ -156,23 +156,24 @@ function line(b, k, label, opts, on) {
     .join('')}</select></div>`;
 }
 
-// + Word, + Combo, + Move: one look for adding to a list, a quiet chip at its end
-const addChip = (id, label, act) => `<button type="button" class="chip add" id="${id}" ${act}>+ ${label}</button>`;
+// + Word, + Combo, + Move: the list's last row, as New routine ends the Routines page's list
+const addRow = (id, label, act) =>
+  `<button type="button" class="addrow ladd" id="${id}" aria-label="Add ${label.toLowerCase()}" ${act}>${svgi('plus', 18, 2.5)}${label}</button>`;
 
-/* chips: the combos of a boxing step, the words said instead of the count numbers in a reps step. Tap one to change or
-   remove it; + adds one. */
-function chips(b, field, addLabel) {
+/* the combos of a boxing step, the words said instead of the count numbers in a reps step: one row each, its words a
+   field of its own, a count word with its count in front of it, and a bin at the end. + adds an empty row (stored
+   once it has words), Enter in a row adds the next */
+function rows(b, field, addLabel) {
   const L = items(b, field),
-    ed = EDIT && EDIT.field === field ? EDIT.i : -1;
-  const list = L.map(
-    (x, i) =>
-      `<button type="button" class="chip${i === ed ? ' on' : ''}" id="${b.id}-${field}${i}" aria-expanded="${i === ed}" ${does('click:chipEdit', b.id, field, i)}>${field === 'cues' ? `<span class="muted">${i + 1}</span> ` : ''}${esc(x)}</button>`,
-  ).join('');
-  const editor =
-    ed >= 0
-      ? `<div class="chiped"><label for="${b.id}-${field}-ed">${field === 'cues' ? `Count ${ed + 1}` : `Combo ${ed + 1}`}</label><div class="row"><input id="${b.id}-${field}-ed" value="${esc(L[ed] || '')}" autocomplete="off" ${does('input:chipSet keydown:chipKey', b.id, field, ed)}><button type="button" class="ghost" ${does('click:chipDone', b.id, field, ed)}>OK</button><button type="button" class="rm" aria-label="Remove ${field === 'cues' ? 'this count' : 'this combo'}" ${does('click:chipDel', b.id, field, ed)}>${svgi('trash', 18)}</button></div></div>`
-      : '';
-  return `<div class="chips">${list}${addChip(`${b.id}-${field}-add`, addLabel, does('click:chipAdd', b.id, field))}</div>${editor}`;
+    what = field === 'cues' ? 'count' : 'combo',
+    all = EDIT && EDIT.field === field ? [...L, ''] : L;
+  const r = all
+    .map(
+      (x, i) =>
+        `<div class="lrow">${field === 'cues' ? `<span class="lnum" aria-hidden="true">${i + 1}</span>` : ''}<input id="${b.id}-${field}${i}" aria-label="${what === 'count' ? 'Count' : 'Combo'} ${i + 1}" value="${esc(x)}" autocomplete="off" ${does('input:itemSet blur:itemBlur keydown:itemKey', b.id, field, i)}><button type="button" class="lrm" aria-label="Remove ${what} ${i + 1}" title="Remove" ${does('click:itemDel', b.id, field, i)}>${svgi('trash', 18)}</button></div>`,
+    )
+    .join('');
+  return `<div class="lrows">${r}${addRow(`${b.id}-${field}-add`, addLabel, does('click:itemAdd', b.id, field))}</div>`;
 }
 
 /* a sequence's moves, one per row: the words, and a time chip (the step's Each move time, its own time, or wait for a
@@ -196,9 +197,9 @@ function seqRows(b) {
         x.kind,
         ['click:seqKind', b.id, i],
       )}${x.kind === 'own' ? `<div><label for="${b.id}-sqd${i}">Its time</label><div class="durw"><input id="${b.id}-sqd${i}" class="dur" inputmode="decimal" autocomplete="off" data-min="0.1" data-v="${x.dur}" value="${mmss(x.dur)}" ${does('input:seqDur blur:durOut', b.id, i)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>` : ''}<div class="seqacts">${i > 0 ? `<button type="button" class="shq ib" ${does('click:seqMove', b.id, i)}>${svgi('up', 18)}Move up</button>` : ''}${remove('Remove', does('click:seqDel', b.id, i), `aria-label="Remove move ${i + 1}"`)}</div></div>`;
-    return `<div class="seqrow${open ? ' open' : ''}"><input id="${b.id}-sq${i}t" aria-label="Move ${i + 1}" value="${esc(x.t)}" placeholder="${x.kind === 'own' && !x.t ? 'Silent pause' : ''}" ${does('input:seqText blur:seqBlur', b.id, i)}><button type="button" class="seqt${x.kind === 'same' ? '' : ' own'}" id="${b.id}-sq${i}c" aria-expanded="${open}" aria-label="Time for move ${i + 1}: ${x.kind === 'tap' ? 'waits for a tap' : t}" ${does('click:seqOpen', b.id, i)}>${t}</button></div>${opts}`;
+    return `<div class="lrow${open ? ' open' : ''}"><input id="${b.id}-sq${i}t" aria-label="Move ${i + 1}" value="${esc(x.t)}" placeholder="${x.kind === 'own' && !x.t ? 'Silent pause' : ''}" ${does('input:seqText blur:seqBlur', b.id, i)}><button type="button" class="seqt${x.kind === 'same' ? '' : ' own'}" id="${b.id}-sq${i}c" aria-expanded="${open}" aria-label="Time for move ${i + 1}: ${x.kind === 'tap' ? 'waits for a tap' : t}" ${does('click:seqOpen', b.id, i)}>${t}</button></div>${opts}`;
   }).join('');
-  return `<div class="seqrows">${rows}</div>${addChip(`${b.id}-sq-add`, 'Move', does('click:seqAdd', b.id))}`;
+  return `<div class="lrows">${rows}${addRow(`${b.id}-sq-add`, 'Move', does('click:seqAdd', b.id))}</div>`;
 }
 // a sequence's lines as the rows show them: kind same (the Each move time), own (dur s) or tap; words without the @ time
 function seqLines(b) {
@@ -358,34 +359,31 @@ function combosToggle(el, id) {
   else OPEN.delete(id + '-pv');
 }
 
-/* what the chips and rows do; each returns where focus should go after the sheet is drawn again */
-function chipEdit(b, field, i) {
-  EDIT = EDIT && EDIT.field === field && EDIT.i === i ? null : { field, i };
-  return EDIT ? `${b.id}-${field}-ed` : `${b.id}-${field}${i}`;
-}
-// a chip's new words; a chip just added (i past the end) is stored once it has words
-function chipSet(b, field, i, v) {
+/* what the rows do; each returns where focus should go after the sheet is drawn again */
+// a row's new words; the row just added (i past the end) is stored once it has words, and is then a row like the others
+function itemSet(b, field, i, v) {
   const L = items(b, field);
-  L[Math.min(i, L.length)] = v.replace(field === 'cues' ? /,/g : /\n/g, ' ');
-  return joinItems(field, L);
+  if (i >= L.length) EDIT = null;
+  L[Math.min(i, L.length)] = v.trim().replace(field === 'cues' ? /,/g : /\n/g, ' ');
+  return joinItems(
+    field,
+    L.filter((x) => x),
+  );
 }
-// Done: the chip again, or gone when it was left empty
-function chipDone(b, field, i) {
-  EDIT = null;
-  return items(b, field)[i] ? `${b.id}-${field}${i}` : `${b.id}-${field}-add`;
-}
-function chipDel(b, field, i) {
+function itemDel(b, field, i) {
   EDIT = null;
   return joinItems(
     field,
     items(b, field).filter((x, k) => k !== i),
   );
 }
-function chipAdd(b, field) {
-  const L = items(b, field);
-  EDIT = { field, i: L.length };
-  return `${b.id}-${field}-ed`;
+// + or Enter: an empty row at the end, focused
+function itemAdd(b, field) {
+  EDIT = { field };
+  return `${b.id}-${field}${items(b, field).length}`;
 }
+// the empty row added and left: gone
+const itemDrop = () => (EDIT = null);
 const seqOpen = (i) => (OPENSEQ = i === null ? -1 : OPENSEQ === i ? -1 : i);
 function seqEdit(b, fn) {
   const L = seqLines(b);
@@ -404,11 +402,10 @@ export {
   moreToggle,
   combosToggle,
   setTyped,
-  chipEdit,
-  chipSet,
-  chipDone,
-  chipDel,
-  chipAdd,
+  itemSet,
+  itemDel,
+  itemAdd,
+  itemDrop,
   seqOpen,
   seqEdit,
   seqLines,

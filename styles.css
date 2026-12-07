@@ -4209,11 +4209,6 @@ dialog.sheet > p {
   background: var(--bg);
   border-color: var(--border);
 }
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
 .chip {
   min-height: var(--size-target);
   padding: 0 var(--space-3);
@@ -4229,30 +4224,6 @@ dialog.sheet > p {
 }
 .chip.on {
   border-color: var(--accent);
-}
-.chip.add {
-  align-self: flex-start;
-}
-.chiped {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  padding: var(--space-2);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-.chiped label {
-  margin: 0;
-}
-.chiped .row {
-  flex-wrap: nowrap;
-}
-.chiped input {
-  flex: 1;
-  min-width: 0;
-}
-.chiped button {
-  flex: none;
 }
 .lsw {
   flex: none;
@@ -4315,20 +4286,63 @@ details.fold > .body {
   gap: var(--space-5); /* groups, as in the sheet around it */
   margin-top: var(--space-5);
 }
-.seqrows {
+/* a list in a step's sheet (combos, count words, a sequence's moves): rows on the sheet itself, as Moves per combo, a
+   line above and under the list and between its rows; + Word / Combo / Move its last row. Each row's words a field
+   without a box of its own (focus rings it) on the content's left edge; at its end, on the right edge, its one action:
+   a combo's or count word's bin, a move's time. An open move's choices follow it, without a line between them */
+.lrows {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  border-block: 1px solid var(--border);
 }
-.seqrow {
+.lrows > :is(.lrow, .ladd):not(:first-child) {
+  border-top: 1px solid var(--border);
+}
+.lrow {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
-.seqrow input {
+.lrow input {
   flex: 1;
   min-width: 0;
-  font-size: var(--fs-sm);
+  min-height: var(--size-target);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.lrow input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+/* a count word's count: a muted number in a column of its own, so the words line up */
+.lnum {
+  flex: none;
+  min-width: 2ch;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* a row's bin: quiet until you point at it, its 18px icon on the content edge, its tap area past it */
+.lrm {
+  flex: none;
+  width: var(--size-target);
+  min-height: var(--size-target);
+  margin-right: calc((18px - var(--size-target)) / 2);
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+}
+.lrm:hover {
+  background: none;
+  color: var(--danger-text);
+}
+/* + at the end of the list: a row like the others, not set apart as the Routines page's New routine is */
+.ladd.addrow {
+  min-height: var(--size-target);
+  margin: 0;
 }
 /* a move's time at the end of its row, its text on the row's inner edge: muted when it's the Each move time, in the
    text colour when it's its own or a tap; a 44px tap area */
@@ -4363,7 +4377,7 @@ details.fold > .body {
   gap: var(--space-3);
   padding: var(--space-1) 0 var(--space-3);
 }
-.seqrow.open .seqt {
+.lrow.open .seqt {
   color: var(--text);
 }
 .seqacts {
@@ -4610,11 +4624,6 @@ details.fold > .body {
 :is(#edSheet, #e2Set) .rm {
   color: var(--danger-text);
 }
-.chiped .rm {
-  width: var(--size-target);
-  padding: 0;
-  justify-content: center;
-}
 /* a number as − value + (ui/editor.js num; design/README.md: one way to set a number): the same buttons and box as a
    length's, so they line up; its unit after the value */
 .nstep {
@@ -4693,35 +4702,4 @@ details.fold > .body {
 }
 .nval input::placeholder {
   color: var(--text-muted);
-}
-/* a sequence's moves as a list like Moves per combo: rows on the sheet itself, a line between them and one above and
-   under the list; each move's words a field without a box of its own (focus rings it) on the content's left edge, its
-   time on the right one. Open, a move's choices follow it on the sheet, as every other control */
-#edSheet .seqrows {
-  gap: 0;
-  border-block: 1px solid var(--border);
-}
-#edSheet .seqrow:not(:first-child) {
-  border-top: 1px solid var(--border);
-}
-#edSheet .seqrow input {
-  min-height: var(--size-target);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-#edSheet .seqrow input:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-/* + Word, + Combo, + Move: a quiet chip at the end of the list, as round as the chips it adds to */
-#edSheet .chip.add {
-  border: 0;
-  background: var(--fill);
-  color: var(--text);
-  font-weight: 500;
-}
-#edSheet .chip.add:hover {
-  background: var(--fill-hover);
 }
