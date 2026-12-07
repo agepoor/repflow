@@ -146,7 +146,7 @@ label {
   color: var(--text-muted);
 }
 /* a label sits 8px above its field, wherever it is (design/README.md, spacing) */
-label:not(.chk):has(+ :is(input, select, textarea, .durw, .days, .swatches, .volrow, .seg, .fieldrow)) {
+label:not(.chk):has(+ :is(input, select, textarea, .durw, .nstep, .days, .swatches, .volrow, .seg, .fieldrow)) {
   margin-bottom: var(--space-2);
 }
 .view {
@@ -1497,10 +1497,8 @@ label .dh.bad {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.cuecount {
-  font-size: var(--fs-sm);
-  margin-top: var(--space-1);
-  min-height: 0;
+.cuecount:empty {
+  display: none;
 }
 /* an explainer under a field and its hint, or under a row of fields: part of the same fields */
 .cuecount ~ details.info,
@@ -2443,16 +2441,64 @@ header {
   padding: var(--space-half) var(--space-3);
   font-size: var(--fs-sm);
 }
+/* Moves per combo (ui/editor.js poolPreview): one row a combo, divided by lines centred between them; ▶ on the content
+   edge (its 44px tap area sticks out by its inset), the combo's moves as tags, under them what it takes */
+.pvrows {
+  display: flex;
+  flex-direction: column;
+}
+.pvrow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+}
+.pvrow:first-child {
+  padding-top: 0;
+}
+.pvrow:last-child {
+  padding-bottom: 0;
+}
+.pvrow + .pvrow {
+  border-top: 1px solid var(--border);
+}
 .pvp {
-  min-width: var(--size-target);
+  flex: none;
+  width: var(--size-target);
+  min-height: var(--size-target);
+  /* the 18px ▶ on the content edge and 12 from the tags: its tap area reaches past both */
+  margin: calc(-1 * var(--space-3)) calc((18px - var(--size-target)) / 2);
   padding: 0;
   display: inline-grid;
   place-items: center;
+  border: 0;
+  background: none;
   color: var(--text-muted);
 }
 .pvp:hover {
+  background: none;
   color: var(--text);
 } /* ▶: a combo as set under Calls */
+.pvwhat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.pvtags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.pvwhat .fhint {
+  margin: 0;
+}
+.warn {
+  color: var(--warning);
+}
+.ok {
+  color: var(--success);
+}
 #tapHint.rsv {
   min-height: 1.4em;
 }
@@ -3165,12 +3211,7 @@ pre.report {
 #edit:not(.more) #e2Set {
   display: none;
 }
-.e2set h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--fs-2xl);
-}
+
 /* a section of Routine settings: its heading, then its fields 12 apart */
 .e2sec {
   display: flex;
@@ -3290,6 +3331,7 @@ pre.report {
 }
 .e2abhead button {
   gap: var(--space-2);
+  margin-block: calc(-1 * var(--space-3)); /* the row as tall as its heading; Edit's tap area reaches past it */
   margin-right: calc(-1 * var(--space-2));
   padding: 0 var(--space-2);
   font-weight: 600;
@@ -3555,6 +3597,8 @@ pre.report {
   bottom: 0;
   width: 0;
   pointer-events: none;
+  font-weight: 400;
+  color: var(--text-muted);
 }
 .tlph::before {
   content: '';
@@ -3701,26 +3745,6 @@ pre.report {
 .olrow.open {
   background: var(--surface);
 }
-/* − number +: the same stepper wherever a count changes */
-.stepper {
-  display: flex;
-  align-items: center;
-  background: var(--surface);
-  border-radius: var(--radius-pill);
-}
-.stepper button {
-  width: var(--size-target);
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-pill);
-  background: none;
-}
-.stepper output {
-  min-width: 2ch;
-  text-align: center;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 /* the steps of a round: one row each, 8 apart */
 .olcard {
   display: flex;
@@ -3782,6 +3806,9 @@ dialog.sheet::backdrop {
 }
 .shhead .shclose {
   width: var(--size-target);
+  margin-right: calc(
+    -1 * var(--space-3)
+  ); /* the × on the content edge, its tap area past it (design/README.md, grid) */
   padding: 0;
   justify-content: center;
   color: var(--text-muted);
@@ -3859,7 +3886,7 @@ dialog.sheet > p {
     max-height: none;
     min-height: 0;
     margin: 0;
-    padding: var(--space-6);
+    padding: var(--space-5) var(--space-6) var(--space-6); /* its heading level with the preview's */
     overflow-y: auto;
     border: 0;
     border-left: 1px solid var(--border);
@@ -3891,10 +3918,17 @@ dialog.sheet > p {
     max-width: none;
     display: flex;
     flex-direction: column;
-    padding-top: var(--space-4);
+    padding-top: var(--space-5); /* its title level with the preview's heading */
     /* on the page's background, the quiet fills one step lighter than on a phone's sheet */
     --fill: var(--surface);
     --fill-hover: var(--surface-raised);
+  }
+  #edit > #edSheet .shhead {
+    padding-top: 0;
+  }
+  #edit > #edSheet .shclose,
+  #edit .e2close {
+    margin-block: calc(-1 * var(--space-2)); /* the head as tall as the title; the ×'s tap area reaches past it */
   }
   #edit > #edSheet .shfoot {
     margin-top: auto;
@@ -4027,10 +4061,6 @@ dialog.sheet > p {
   color: var(--accent-text);
   font-weight: 600;
 }
-/* a sheet's fields two to a row at most, also in the panel; one when larger text leaves no room */
-.shbody .grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
-}
 /* the row whose sheet is open in the panel beside it */
 .ol .olrow.open {
   background: var(--surface-raised);
@@ -4039,9 +4069,11 @@ dialog.sheet > p {
 }
 /* the step sheets (ui/sheets.js): the step's number with the slash in the routine's colour (the Focus board's panel),
    its name and the line that sums it up, then the step's parts, each group spaced by one rule */
-.shhead .shtitle {
+/* every sheet's title and Routine settings': the slash in the routine's colour, then the title */
+.shtitle {
   display: flex;
   align-items: center;
+  margin: 0;
   font: italic 700 var(--fs-xl) / 1.3 var(--font-display);
 }
 .shtitle::before {
@@ -4064,20 +4096,13 @@ dialog.sheet > p {
 .shcue {
   resize: vertical;
 }
-.shname {
-  font-size: var(--fs-lg);
-  font-weight: 600;
-}
 .shsum {
   margin: 0;
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
-/* a step's Position: ‹ and › at the end of its line, filled as the panel's other quiet buttons; muted when it can't move
+/* a step's Position: ‹ and › under its label, filled as the sheet's other quiet buttons; muted when it can't move
    that way */
-#edSheet .shorder .lbl2 {
-  flex: 1; /* the arrows at the end of the line, as Show's choice */
-}
 .shmvs {
   display: flex;
   gap: var(--space-2);
@@ -4108,8 +4133,20 @@ dialog.sheet > p {
 .shbody > :empty {
   display: none;
 }
-.shbody .grid {
-  margin: 0;
+/* fields of one group, one under the other (a − value + doesn't fit two to a row), 12 apart */
+.flds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* a hint under a field: part of it, 4px under it (design/README.md, spacing) */
+.fhint {
+  margin: var(--space-1) 0 0;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.flds > .fhint {
+  margin-top: calc(var(--space-1) - var(--space-3)); /* under the fields above it, not 12 apart */
 }
 .lbl2 {
   display: block;
@@ -4125,19 +4162,22 @@ dialog.sheet > p {
 .shgrp > .lbl2 {
   margin-bottom: 0; /* the group's gap is the label's */
 }
+/* a list's label row: its name (wrapping when long) and, at the end, List / Type: the same place for every list */
 .shrow {
   display: flex;
-  flex-wrap: wrap; /* larger text: Hear one goes under the label */
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 .shrow .lbl2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
 }
-.hear {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
+.shgrp > .fhint {
+  margin-top: calc(var(--space-1) - var(--space-2)); /* how the list adds up: 4px under it or its hint, not 8 */
+}
+.shgrp > .shq {
+  align-self: flex-start; /* Hear one, under the combos */
 }
 /* a choice of two or three: buttons side by side, the chosen one outlined */
 /* a choice of two or three (Focus): one track, the chosen one lifted out of it */
@@ -4192,9 +4232,6 @@ dialog.sheet > p {
 }
 .chip.add {
   align-self: flex-start;
-  background: none;
-  border: 1px dashed var(--border-control);
-  color: var(--accent-text);
 }
 .chiped {
   display: flex;
@@ -4217,81 +4254,66 @@ dialog.sheet > p {
 .chiped button {
   flex: none;
 }
-.shlines {
-  display: flex;
-  flex-direction: column;
-}
-.shline {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-2) 0; /* the control clear of the line above it */
-  border-top: 1px solid var(--border);
-}
-.shline label {
-  flex: 1;
-  margin: 0;
-  color: var(--text);
-}
-.shline select {
-  width: auto;
-  max-width: 60%;
-}
-.shlines details.info {
-  border-top: 1px solid var(--border);
-  margin: 0;
-}
-/* the list's switch and Hear one, on the right of its label; larger text moves them under it */
-.shacts {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
 .lsw {
+  flex: none;
   flex-wrap: nowrap;
 }
 .lsw button {
   padding: 0 var(--space-3);
 }
 /* a list typed as plain text, as in the editor before the redesign */
+/* a list typed as text: as tall as what's in it (at least two lines), so nothing hides behind a scroll */
 .typed {
-  font-size: var(--fs-sm);
+  field-sizing: content;
+  min-height: calc(2lh + 2 * var(--space-3));
   line-height: 1.5;
+  resize: none;
 }
-.thint {
-  margin: 0;
+/* a fold (More settings, Moves per combo): a quiet bar, its name and what's in it or changed, a chevron at the end;
+   open, what's in it follows as groups */
+details.fold > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--fill, var(--surface-raised));
   font-size: var(--fs-sm);
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+details.fold > summary:hover {
+  background: var(--fill-hover, var(--surface-raised));
+}
+details.fold > summary > span {
+  flex: 1;
+  min-width: 0;
+}
+details.fold > summary :is(.dh, .mch) {
+  font-weight: 400;
   color: var(--text-muted);
 }
-/* More settings: one fold for everything most steps leave as it is; its title names what's changed */
-details.more {
-  font-size: inherit;
-  color: inherit;
-}
-details.more > summary {
-  color: var(--text);
-}
-details.more > summary .dh,
-details.more > summary .mch {
-  font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-details.more > summary .mch {
+details.fold > summary .mch {
   color: var(--text); /* what's changed reads as a value, not as a hint */
 }
-details.more > .body {
+details.fold > summary svg {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--duration-fast);
+}
+details.fold[open] > summary svg {
+  transform: rotate(180deg);
+}
+details.fold > .body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5); /* groups, as in the sheet above it */
-  margin: var(--space-3) 0 0; /* on the sheet's edge, not indented under the marker */
-}
-details.more > .body > .grid {
-  margin: 0;
-}
-details.more > .body > .grid + p {
-  margin: calc(var(--space-2) - var(--space-5)) 0 0; /* a note on the fields above it: 8px under them */
+  gap: var(--space-5); /* groups, as in the sheet around it */
+  margin-top: var(--space-5);
 }
 .seqrows {
   display: flex;
@@ -4308,42 +4330,42 @@ details.more > .body > .grid + p {
   min-width: 0;
   font-size: var(--fs-sm);
 }
-.seqrow .chip {
+/* a move's time at the end of its row, its text on the row's inner edge: muted when it's the Each move time, in the
+   text colour when it's its own or a tap; a 44px tap area */
+.seqt {
   flex: none;
-  min-width: 64px;
+  min-width: var(--size-target);
+  padding: 0;
+  justify-content: flex-end;
+  border: 0;
   background: none;
   color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
-.seqrow .chip.own {
-  background: var(--surface-raised);
+.seqt:hover {
+  background: none;
+  color: var(--text);
+}
+.seqt.own {
   color: var(--text);
   font-weight: 600;
 }
+/* a move's time choices, open under its row: part of the list, on its inner edges, its fields 12 apart */
 .seqopt {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  margin-bottom: var(--space-1);
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-}
-.seqopt .seg button.on {
-  background: var(--surface);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-top: 1px solid var(--border);
 }
 .shfoot {
   display: flex;
-  flex-wrap: wrap; /* large text: Duplicate and Remove move to a line of their own */
+  flex-wrap: wrap; /* large text: Duplicate and Delete move to a line of their own */
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-5);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--border);
-}
-.shfoot > button:not(.ib) {
-  width: var(--size-target);
-  padding: 0;
-  justify-content: center;
+  margin-top: var(--space-6); /* a part of its own: 24 under the step's fields */
 }
 /* reduce motion: a row lights up at once */
 @media (prefers-reduced-motion: reduce) {
@@ -4498,14 +4520,20 @@ details.more > .body > .grid + p {
   --fill: var(--surface-raised);
   --fill-hover: var(--surface-raised);
 }
-#edSheet :is(label, .lbl2) {
+/* Routine settings on a phone is a screen on the page's background: its fills one step up from that */
+#e2Set {
+  --fill: var(--surface);
+  --fill-hover: var(--surface-raised);
+}
+/* the editor's field labels, in the step sheets and Routine settings alike: small capitals */
+:is(#edSheet, #e2Set) :is(label, .lbl2) {
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--text-muted);
 }
-#edSheet :is(label, .lbl2) .dh {
+:is(#edSheet, #e2Set) :is(label, .lbl2) .dh {
   font-weight: 400;
   letter-spacing: 0;
   text-transform: none;
@@ -4547,35 +4575,104 @@ details.more > .body > .grid + p {
 #edSheet .durw .ds[data-d='1'] {
   order: 3;
 }
-/* the rounds' − number + (#236): the same buttons and width as a length's − 0:45 + under it, so the two line up,
-   instead of a pill across the sheet */
-#edSheet .stepper {
-  gap: var(--space-2);
-  background: none;
-}
-#edSheet .stepper button {
-  height: var(--size-target);
-  background: var(--fill);
-  color: var(--text);
-  border-radius: var(--radius-md);
-  font-size: var(--fs-lg);
-}
-#edSheet .stepper output {
-  width: 6rem;
-  font-size: var(--fs-lg);
-}
-#edSheet .shfoot {
-  border-top: 0;
-}
-#edSheet .shfoot .shq {
+/* the editor's quiet buttons (Duplicate, Archive, Hear one, Move up) and the one look for taking something away
+   (Delete, Remove move, No rest): a fill one step up from what they sit on, a bin and red words for removing */
+:is(#edSheet, #e2Set) :is(.shq, .rm) {
   width: auto;
   padding: 0 var(--space-4);
   border-color: transparent;
   background: var(--fill);
   font-weight: 500;
 }
-#edSheet .shfoot .shq:hover {
+:is(#edSheet, #e2Set) :is(.shq, .rm):hover {
   background: var(--fill-hover);
+}
+:is(#edSheet, #e2Set) .rm {
+  color: var(--danger-text);
+}
+.chiped .rm {
+  width: var(--size-target);
+  padding: 0;
+  justify-content: center;
+}
+/* a number as − value + (ui/editor.js num; design/README.md: one way to set a number): the same buttons and box as a
+   length's, so they line up; its unit after the value */
+.nstep {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.nstep > button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-target);
+  height: var(--size-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill, var(--surface-raised));
+  color: var(--text);
+  font-size: var(--fs-lg);
+  touch-action: manipulation;
+  user-select: none;
+}
+.nstep > button:hover:not(:disabled) {
+  background: var(--fill-hover, var(--surface-raised));
+}
+.nstep > button:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+.nval {
+  position: relative;
+  display: flex;
+  width: 6rem;
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--border-control); /* drawn inside, so the field itself is the full 44px tall */
+  background: var(--bg);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.nval:focus-within {
+  box-shadow: inset 0 0 0 1px var(--focus);
+}
+/* the field fills the box, so all of it can be tapped; the number in the middle, or with a unit, ending just past the
+   middle with the unit after it, so the two sit in the middle together */
+.nval input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--size-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: center;
+  appearance: textfield; /* no browser arrows: − and + are beside it */
+}
+.nval:has(.nunit) input {
+  padding-right: calc(50% - 1ch);
+  text-align: right;
+}
+.nunit {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 1ch + var(--space-1));
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+.nval input::-webkit-inner-spin-button,
+.nval input::-webkit-outer-spin-button {
+  margin: 0;
+  appearance: none;
+}
+.nval input::placeholder {
+  color: var(--text-muted);
 }
 /* a sequence's moves as one quiet list: the moves on a surface, a hairline between them, each move's words a field
    without a box of its own (the surface is its edge; focus rings it) and its time at the end; + Move a quiet button */
@@ -4585,7 +4682,7 @@ details.more > .body > .grid + p {
   background: var(--fill);
 }
 #edSheet .seqrow {
-  padding: 0 var(--space-1) 0 var(--space-3);
+  padding: 0 var(--space-3); /* a move's words and its time on the same inner edges */
 }
 #edSheet .seqrow:not(:first-child) {
   border-top: 1px solid var(--border);
@@ -4601,12 +4698,16 @@ details.more > .body > .grid + p {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+/* the time choices under a move: on the list's own surface, the choice track one step down, the chosen one up */
 #edSheet .seqopt {
-  margin: var(--space-1);
+  --fill: var(--bg);
 }
+#edSheet .seqopt .seg button.on {
+  background: var(--surface-raised);
+}
+/* + Word, + Combo, + Move: a quiet chip at the end of the list, as round as the chips it adds to */
 #edSheet .chip.add {
   border: 0;
-  border-radius: var(--radius-md);
   background: var(--fill);
   color: var(--text);
   font-weight: 500;

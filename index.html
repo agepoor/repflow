@@ -366,12 +366,12 @@
         <div id="e2Set" class="e2 e2set">
           <div class="e2sethead">
             <div class="row">
-              <button class="ghost ib e2back" data-on="click:e2More" data-args="[false]">
+              <button class="ghost ib e2back edge-start" data-on="click:e2More" data-args="[false]">
                 <i data-ic="back"></i>Back
               </button>
               <button class="eb edone" data-on="click:e2More" data-args="[false]">Done</button>
             </div>
-            <h2 id="e2SetT" tabindex="-1">Routine settings</h2>
+            <h2 id="e2SetT" class="shtitle" tabindex="-1">Routine settings</h2>
             <!-- in the panel beside the outline (wide screens), one way to close it instead of a second Back and Done -->
             <button
               class="ghost e2close"
@@ -423,8 +423,20 @@
               </select>
             </div>
             <div>
-              <label for="eSec">Seconds per count <span class="dh">· a step can set its own</span></label
-              ><input id="eSec" type="number" min="0.05" max="10" step="0.05" />
+              <label for="eSec">Seconds per count <span class="dh">· a step can set its own</span></label>
+              <div class="nstep">
+                <button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Seconds per count, less">
+                  −</button
+                ><span class="nval"
+                  ><input id="eSec" type="number" inputmode="decimal" min="0.05" max="10" step="0.05" /><span
+                    class="nunit"
+                    aria-hidden="true"
+                    >s</span
+                  ></span
+                ><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="Seconds per count, more">
+                  +
+                </button>
+              </div>
             </div>
           </section>
           <section class="e2sec">
@@ -434,8 +446,8 @@
             </div>
           </section>
           <div class="row">
-            <button class="ib" id="e2Arch" data-on="click:toggleArchiveCur"></button>
-            <button class="danger ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
+            <button class="shq ib" id="e2Arch" data-on="click:toggleArchiveCur"></button>
+            <button class="rm ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
           </div>
         </div>
         <!-- the routine's fields with nothing of their own on screen: the editor writes through them (ui/outline.js copyTo),

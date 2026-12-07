@@ -239,8 +239,33 @@ function renderRO() {
     .map((b) => `<li>${esc((b && b.name) || 'Step')}</li>`)
     .join('')}</ul>`;
 }
-function num(id, k, v, lbl, step = 1, min = 0) {
-  return `<div><label for="${id}-${k}">${lbl}</label><input id="${id}-${k}" type="number" step="${step}" min="${min}" value="${v}" ${does('input:setBN', id, k)}></div>`;
+/* a number as − value +, the same control as a length's (one way to set a number, design/README.md): its unit after the
+   value instead of in the label. o.unit: 's' or '×'; o.hint: words after the label; o.ph: what an empty field means
+   (the routine's own seconds per count), and then empty is stored as 0 */
+function num(id, k, v, lbl, step = 1, min = 0, o = {}) {
+  const hint = o.hint ? ` <span class="dh">${o.hint}</span>` : '';
+  return `<div><label for="${id}-${k}">${lbl}${hint}</label>${numBox(`${id}-${k}`, v, lbl, step, min, o, does(o.ph ? 'input:setB0' : 'input:setBN', id, k))}</div>`;
+}
+// the control itself, also for fields outside a step (Routine settings, the rounds): − and + named after the field
+function numBox(fid, v, lbl, step, min, o, on) {
+  const ph = o.ph != null ? ` placeholder="${o.ph}"` : '',
+    unit = o.unit ? `<span class="nunit" aria-hidden="true">${o.unit}</span>` : '';
+  return `<div class="nstep"><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="${lbl}, less">−</button><span class="nval"><input id="${fid}" type="number" inputmode="decimal" step="${step}" min="${min}" value="${v ?? ''}"${ph} ${on}>${unit}</span><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="${lbl}, more">+</button></div>`;
+}
+/* − or + on a number: one step (held down: again and again, see ui/main.js), kept on the step's grid and above its
+   minimum; from an empty field, from what empty means (its placeholder) */
+function numStep(btn) {
+  const el = btn.closest('.nstep').querySelector('input'),
+    st = +el.step || 1,
+    min = el.min === '' ? -Infinity : +el.min,
+    max = el.max === '' ? Infinity : +el.max;
+  const from = el.value === '' ? parseFloat(el.placeholder) || 0 : +el.value || 0;
+  const v = Math.min(max, Math.max(min, Math.round((from + st * +btn.dataset.d) / st) * st));
+  el.value = String(+v.toFixed(3));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  try {
+    navigator.vibrate && navigator.vibrate(8);
+  } catch (e) {}
 }
 /* after a change to the steps: the outline and the open step's sheet again (via summary) */
 function renderBlocks() {
@@ -372,7 +397,7 @@ function seqInfo(b) {
   if (!L.length) return '';
   const tp = L.filter((x) => x.tap).length,
     bad = L.filter((x) => x.bad);
-  return `<span class="muted">${L.length} step${L.length !== 1 ? 's' : ''} · ${mmss(bDur(b))}${tp ? ` + ${tp} tap${tp > 1 ? 's' : ''}` : ''}</span>${bad.length ? `<br><span style="color:var(--warning)">${svgi('alert', 14, 2.5)} Not understood: ${bad.map((x) => `“@${esc(x.v)}”`).join(', ')} · use @6, @1.5, @1:30 or @tap</span>` : ''}`;
+  return `<span>${L.length} move${L.length !== 1 ? 's' : ''} · ${mmss(bDur(b))}${tp ? ` + ${tp} tap${tp > 1 ? 's' : ''}` : ''}</span>${bad.length ? `<br><span class="warn">${svgi('alert', 14, 2.5)} Not understood: ${bad.map((x) => `“@${esc(x.v)}”`).join(', ')} · use @6, @1.5, @1:30 or @tap</span>` : ''}`;
 }
 function cueInfo(b) {
   const n = (b.cues || '')
@@ -382,13 +407,13 @@ function cueInfo(b) {
     c = Math.max(1, b.counts | 0);
   if (!n) return '';
   const ok = n === c;
-  const col = ok ? 'var(--success)' : 'var(--warning)';
+  // how the words fit the counts, in a line: one each, or what happens to the counts without a word or the extra words
   const msg = ok
-    ? 'matches counts per rep'
+    ? `${n} word${n > 1 ? 's' : ''}, one per count`
     : n < c
-      ? `${c - n} short — counts ${n + 1}–${c} show numbers`
-      : `${n - c} extra — cue${n - c > 1 ? 's' : ''} after count ${c} ignored`;
-  return `<span style="color:${col}">${svgi(ok ? 'check' : 'alert', 14, 2.5)} ${n} cue${n > 1 ? 's' : ''} / ${c} counts per rep · ${msg}</span>`;
+      ? `${n} word${n > 1 ? 's' : ''} for ${c} counts: ${n + 1 === c ? `count ${c} shows its number` : `counts ${n + 1}–${c} show their numbers`}`
+      : `${n} words for ${c} counts: the last ${n - c > 1 ? `${n - c} aren't` : "one isn't"} said`;
+  return `<span class="${ok ? 'ok' : 'warn'}">${svgi(ok ? 'check' : 'alert', 14, 2.5)} ${msg}</span>`;
 }
 function setB(id, k, v) {
   const b = cur.blocks.find((b) => b.id === id);
@@ -582,14 +607,15 @@ function poolPreview0(id) {
     const m = movesOf(l),
       v = vo ? voiceSec(callTxt(l), SV().rate, SV().lang) : 0,
       sl = vo && vSlow(v, moves(l) * cl + g);
-    return `<div style="display:flex;flex-wrap:wrap;gap:var(--space-1);align-items:center;margin:var(--space-1) 0;font-size:var(--fs-sm)"><button class="ghost pvp" ${does('click:playCombo', id, n)} title="${vo ? 'Play as in the workout' : 'Play as tones'}" aria-label="${vo ? 'Play as in the workout' : 'Play as tones'}">${svgi('play', 14)}</button>${m
+    /* one row a combo, divided by lines: play on the content edge, its moves as tags, and under them what it takes */
+    return `<div class="pvrow"><button class="pvp" ${does('click:playCombo', id, n)} title="${vo ? 'Play as in the workout' : 'Play as tones'}" aria-label="${vo ? 'Play as in the workout' : 'Play as tones'}">${svgi('play', 18)}</button><div class="pvwhat"><div class="pvtags">${m
       .map((t) => {
         const i = tm.get(mkey(t));
         return `<span class="tag${i >= 0 ? ` t" style="--t:${toneColor(i)}` : ''}">${esc(spoken(t))}</span>`;
       })
       .join(
         '',
-      )}<span class="muted fs-sm">= ${m.length} move${m.length !== 1 ? 's' : ''} · ${+(m.length * cl).toFixed(2)} s + extra${vo ? ` · <span style="color:${sl ? 'var(--warning)' : 'inherit'}">voice ~${+v.toFixed(1)} s</span>` : ''}</span></div>`;
+      )}</div><p class="fhint">${m.length} move${m.length !== 1 ? 's' : ''} · ${+(m.length * cl).toFixed(2)} s + extra${vo ? ` · <span class="${sl ? 'warn' : ''}">voice ~${+v.toFixed(1)} s</span>` : ''}</p></div></div>`;
   }).join('');
 }
 function pvUpd(id) {
@@ -627,6 +653,8 @@ export {
   durIn,
   durOut,
   durStep,
+  numStep,
+  numBox,
   toggleArchiveCur,
   cur,
   newRoutine,
