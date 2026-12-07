@@ -406,7 +406,7 @@ function refreshSheet() {
   if (!SHEET || !edSheet.open) return;
   const html = sheetHtml(SHEET);
   if (!html) return edSheet.close();
-  // focus stays on the same field or button (Move up keeps focus while the step moves), found by its id or name. By id
+  // focus stays on the same field or button (Move earlier keeps focus while the step moves), found by its id or name. By id
   // with getElementById: a block's id can start with a digit, which a CSS selector (#9u…) can't
   const a = document.activeElement,
     inside = a && edSheet.contains(a),

@@ -255,15 +255,15 @@ test('task 6: move a step up, and delete one, with a moment to undo it', async (
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
   // the sheet's title is the step's number, and follows it as it moves (#151 review, point 3)
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Step 3');
-  await expect(sheet(page).getByRole('button', { name: 'Move down' })).toBeDisabled();
-  await sheet(page).getByRole('button', { name: 'Move up' }).click();
-  await expect(sheet(page).getByRole('button', { name: 'Move up' })).toBeFocused();
+  await expect(sheet(page).getByRole('button', { name: 'Move later' })).toBeDisabled();
+  await sheet(page).getByRole('button', { name: 'Move earlier' }).click();
+  await expect(sheet(page).getByRole('button', { name: 'Move earlier' })).toBeFocused();
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Step 2');
-  await sheet(page).getByRole('button', { name: 'Move up' }).click();
-  // at the top, Move up is off and focus goes to Move down
-  await expect(sheet(page).getByRole('button', { name: 'Move up' })).toBeDisabled();
-  await expect(sheet(page).getByRole('button', { name: 'Move down' })).toBeFocused();
-  await sheet(page).getByRole('button', { name: 'Move down' }).click();
+  await sheet(page).getByRole('button', { name: 'Move earlier' }).click();
+  // first, Move earlier is off and focus goes to Move later
+  await expect(sheet(page).getByRole('button', { name: 'Move earlier' })).toBeDisabled();
+  await expect(sheet(page).getByRole('button', { name: 'Move later' })).toBeFocused();
+  await sheet(page).getByRole('button', { name: 'Move later' }).click();
   await sheet(page).locator('.shhead .shclose').click();
   expect(await names()).toEqual(['Work', 'Shadow boxing', 'Sequence']);
   await page.locator('#e2List .olrow', { hasText: 'Work' }).click();

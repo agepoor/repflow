@@ -4073,13 +4073,30 @@ dialog.sheet > p {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
-/* Move up and Move down: the text colour while they can move the step, muted and without a fill when they can't */
-.shfoot .shmv {
+/* a step's Position: ‹ and › at the end of its line, filled as the panel's other quiet buttons; muted when it can't move
+   that way */
+#edSheet .shorder .lbl2 {
+  flex: 1; /* the arrows at the end of the line, as Show's choice */
+}
+.shmvs {
+  display: flex;
+  gap: var(--space-2);
+}
+.shmv {
+  display: inline-flex; /* the arrow centred: a plain button is a block, where justify-content does nothing */
+  align-items: center;
+  width: var(--size-target);
+  padding: 0;
+  justify-content: center;
+  border: 0;
+  background: var(--fill);
   color: var(--text);
 }
-.shfoot .shmv:disabled {
+.shmv:hover:not(:disabled) {
+  background: var(--fill-hover);
+}
+.shmv:disabled {
   color: var(--text-muted);
-  background: none;
   cursor: default;
 }
 .shbody {
