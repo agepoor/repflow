@@ -4547,6 +4547,23 @@ details.more > .body > .grid + p {
 #edSheet .durw .ds[data-d='1'] {
   order: 3;
 }
+/* the rounds' − number + (#236): the same buttons and width as a length's − 0:45 + under it, so the two line up,
+   instead of a pill across the sheet */
+#edSheet .stepper {
+  gap: var(--space-2);
+  background: none;
+}
+#edSheet .stepper button {
+  height: var(--size-target);
+  background: var(--fill);
+  color: var(--text);
+  border-radius: var(--radius-md);
+  font-size: var(--fs-lg);
+}
+#edSheet .stepper output {
+  width: 6rem;
+  font-size: var(--fs-lg);
+}
 #edSheet .shfoot {
   border-top: 0;
 }

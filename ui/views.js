@@ -23,6 +23,7 @@ import { build } from '../core/steps.js';
 import { dayWords, dk, fmt, hhmm } from '../core/time.js';
 import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, setCur, vfAll } from './editor.js';
 import { openHist, updHistBtn } from './history.js';
+import { layerOff, layerPop } from './outline.js';
 import { homeSide, openWeek, renderWeek } from './week.js';
 import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
 import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
@@ -31,6 +32,7 @@ import { buzz } from './sound.js';
 import { H, META, R, S, persist, saveRaw, setR, store } from './storage.js';
 import { banner, liveElsewhere, scheduleSync } from './sync.js';
 let ROUTING = false;
+let AFTER = null; // the view whose address is set once a history step has come off (show)
 /* Keyboard and screen reader (issue 131): a view that opens moves focus to its heading, so a screen reader starts reading
    there. Back on Home or the Routines page, focus returns to the button that left it, found again by its action as
    the list is redrawn. */
@@ -87,6 +89,15 @@ function show(v) {
   if (v !== 'edit') sessionStorage.removeItem('rf2_draft');
   else vfAll(); // back in the editor: voice notes with the latest settings and what the voice learned
   if (ROUTING) return;
+  // leaving the editor with a sheet's or Routine settings' step still in the history (issue 182): that comes off first
+  if (from === 'edit' && v !== 'edit' && layerOff()) {
+    ROUTING = true;
+    AFTER = v;
+    history.back();
+  } else setRoute(v);
+}
+// the address for view v: a step in the browser history, so Back goes where you were
+function setRoute(v) {
   const h = routeOf(v),
     st = history.state && history.state.rf;
   if (v === 'lib') {
@@ -144,8 +155,14 @@ function route() {
 }
 function initHistoryNav() {
   addEventListener('popstate', () => {
+    if (layerPop()) return; // Back closed a sheet or Routine settings and stays in the editor
     if (ROUTING) {
       ROUTING = false;
+      if (AFTER) {
+        const v = AFTER;
+        AFTER = null;
+        setRoute(v);
+      }
       return;
     }
     if (run.classList.contains('on')) {
