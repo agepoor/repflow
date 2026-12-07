@@ -194,6 +194,8 @@ test('rounds, rest between rounds and what comes after still save', async ({ pag
   await sheet(page).getByLabel('Rest between rounds', { exact: true }).fill('0:45');
   await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
   await sheet(page).locator('.shhead .shclose').click();
+  // closing takes the sheet's step off the history (issue 182), a moment later: a reload before then is cut off
+  await expect.poll(() => page.evaluate(() => !(history.state && history.state.sheet))).toBe(true);
   await page.reload();
   const r = await stored(page, 'Rounds');
   expect(r).toMatchObject({ rounds: 3, rest: 45, hold: 'rounds' });
