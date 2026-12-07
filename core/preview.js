@@ -66,15 +66,31 @@ function onDrawing(parts, sp, T) {
   return l ? l.at + l.len : 0;
 }
 
+// the ruler's labelled marks' step (s)
+const tickStep = (total) => [30, 60, 120, 300, 600].find((s) => total / s <= 10) || 600;
+
 /**
  * The ruler's marks under the tiles: every 30 s, 1, 2, 5 or 10 min, whichever keeps them about ten or fewer.
  * @param {number} total s of fixed time
  * @returns {number[]} s, from 0, each before the end
  */
 function ticks(total) {
-  const step = [30, 60, 120, 300, 600].find((s) => total / s <= 10) || 600;
+  const step = tickStep(total);
   const out = [];
   for (let t = 0; t < total; t += step) out.push(t);
+  return out;
+}
+/**
+ * The ruler's small marks between the labelled ones, as on a video editor's ruler: every 10 s between 30 s marks, 15 s
+ * between 1 min marks, 30 s between 2 min marks, then a fifth of 5 and 10 min.
+ * @param {number} total s of fixed time
+ * @returns {number[]} s, each before the end, none on a labelled mark
+ */
+function minorTicks(total) {
+  const step = tickStep(total),
+    d = step / (step === 30 ? 3 : step <= 120 ? 4 : 5);
+  const out = [];
+  for (let t = d; t < total; t += d) if (t % step) out.push(t);
   return out;
 }
 
@@ -147,4 +163,4 @@ function saying(r, b, off) {
   return '';
 }
 
-export { spans, partAt, clockAt, onDrawing, ticks, showAt };
+export { spans, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };

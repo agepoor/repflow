@@ -478,30 +478,9 @@ const NEW_BLOCK = {
 function newBlock(t, id) {
   return /** @type {Block} */ ({ id, type: t, lastOnly: false, restAfter: 0, ...NEW_BLOCK[t] });
 }
-/**
- * A step changed to another kind (the editor's Type: reps, timed or rest). It keeps its id, where it runs and its rest
- * after (a rest has none); its name unless that was the old kind's default; and its length when the new kind has one and
- * the old had a fixed one. Everything else is the new kind's defaults.
- * @param {Block} b
- * @param {BlockType} t
- * @param {Routine} r for the old length (count length)
- * @returns {Block}
- */
-function retype(b, t, r) {
-  if (b.type === t) return b;
-  const n = newBlock(t, b.id),
-    d = bDur(b, r);
-  if (b.name && b.name !== NEW_BLOCK[b.type].name) n.name = b.name;
-  if (b.firstOnly) n.firstOnly = true;
-  n.lastOnly = !!b.lastOnly;
-  if (t !== 'rest') n.restAfter = +b.restAfter || 0;
-  if ((t === 'timed' || t === 'rest') && d > 0) n.work = Math.round(d);
-  return n;
-}
 export {
   NEW_BLOCK,
   newBlock,
-  retype,
   ROUTINE_ICONS,
   CV,
   isNewer,

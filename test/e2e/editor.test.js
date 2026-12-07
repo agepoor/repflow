@@ -255,15 +255,15 @@ test('task 6: move a step up, and delete one, with a moment to undo it', async (
   await page.locator('#e2List .olrow', { hasText: 'Shadow boxing' }).click();
   // the sheet's title is the step's number, and follows it as it moves (#151 review, point 3)
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Step 3');
-  await expect(sheet(page).getByRole('button', { name: 'Move down' })).toBeDisabled();
-  await sheet(page).getByRole('button', { name: 'Move up' }).click();
-  await expect(sheet(page).getByRole('button', { name: 'Move up' })).toBeFocused();
+  await expect(sheet(page).getByRole('button', { name: 'Move later' })).toBeDisabled();
+  await sheet(page).getByRole('button', { name: 'Move earlier' }).click();
+  await expect(sheet(page).getByRole('button', { name: 'Move earlier' })).toBeFocused();
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Step 2');
-  await sheet(page).getByRole('button', { name: 'Move up' }).click();
-  // at the top, Move up is off and focus goes to Move down
-  await expect(sheet(page).getByRole('button', { name: 'Move up' })).toBeDisabled();
-  await expect(sheet(page).getByRole('button', { name: 'Move down' })).toBeFocused();
-  await sheet(page).getByRole('button', { name: 'Move down' }).click();
+  await sheet(page).getByRole('button', { name: 'Move earlier' }).click();
+  // first, Move earlier is off and focus goes to Move later
+  await expect(sheet(page).getByRole('button', { name: 'Move earlier' })).toBeDisabled();
+  await expect(sheet(page).getByRole('button', { name: 'Move later' })).toBeFocused();
+  await sheet(page).getByRole('button', { name: 'Move later' }).click();
   await sheet(page).locator('.shhead .shclose').click();
   expect(await names()).toEqual(['Work', 'Shadow boxing', 'Sequence']);
   await page.locator('#e2List .olrow', { hasText: 'Work' }).click();
@@ -607,11 +607,11 @@ for (const [name, viewport] of [
       expect(panel.top).toBe(pv.top);
       expect(tl.top).toBeGreaterThanOrEqual(Math.max(pv.bottom, panel.bottom) - 0.5);
       expect(tl.width).toBeGreaterThan(panel.right - pv.left - 2);
-      // the order of the Focus board: the timed step's cue, its Type, its length; Duplicate and Delete at the bottom
+      // the order of the Focus board: the timed step's cue, its length; Duplicate and Delete at the bottom
       const fields = await sheet(page)
         .locator('.shbody > *')
         .evaluateAll((L) => L.map((e) => (e.querySelector('label, .lbl2') || e).textContent.trim().split(/\s/)[0]));
-      expect(fields.slice(0, 3)).toEqual(['Cue', 'Type', 'Length']);
+      expect(fields.slice(0, 2)).toEqual(['Cue', 'Length']);
       await expect(sheet(page).locator('.shfoot button').first()).toHaveText('Duplicate');
       await expect(plank).toHaveClass(/\bcur\b/);
       // another step just takes the panel's place
@@ -724,14 +724,19 @@ test.describe('on a computer', () => {
     expect(await colour('#e2About .dot')).toBe(await colour('#e2List .olwork .olbar'));
     expect(await page.locator('#edit').evaluate((e) => e.style.getPropertyValue('--rc'))).toContain('blue');
   });
-  test('a click on the open part closes it again, and the panel shows the settings card', async ({ page }) => {
+  test('a click on the open part keeps it open; its × closes it and the panel shows the settings card', async ({
+    page,
+  }) => {
     await newRoutine(page);
     await addStep(page, 'Timed');
     const work = page.locator('#e2Tl .tls.work');
     await work.click();
     await expect(sheet(page)).toBeVisible();
     await expect(page.locator('#e2About')).not.toBeVisible();
+    // one tap, one thing: a second tap doesn't close what the first opened
     await work.click();
+    await expect(sheet(page)).toBeVisible();
+    await sheet(page).locator('.shhead .shclose').click();
     await expect(sheet(page)).not.toBeVisible();
     await expect(page.locator('#e2About')).toBeVisible();
   });
@@ -739,7 +744,9 @@ test.describe('on a computer', () => {
 
 // The Focus layout (#151): a silent preview showing the step at the playhead, the timeline's tiles to scale, a step's
 // Type, and a test run that comes back to the editor
-test('the preview shows the step at the playhead, silently; a tap on a tile moves it there', async ({ page }) => {
+test("the preview shows the step at the playhead, silently; a tap on a tile moves it to the tile's start", async ({
+  page,
+}) => {
   await wideRoutine(page);
   await page.reload();
   // nothing may speak while the preview plays: counted from Play on
@@ -763,13 +770,33 @@ test('the preview shows the step at the playhead, silently; a tap on a tile move
     ),
   );
   expect(plank / push).toBeCloseTo(2.25, 1);
-  // a tap in the middle of Plank: the playhead goes there, and Plank opens
+  // a tap in the middle of Plank: the playhead goes to its start, its head says when, and Plank opens
   await page.locator('#e2Tl .tls.work').first().click();
   await expect(sheet(page)).toBeVisible();
   await expect(page.locator('#pvName')).toHaveText('Plank');
   await expect(page.locator('#pvWhere')).toHaveText('Step 1 · Plank');
-  await expect(page.locator('#pvAt')).toHaveText(/^0:3[23]$/);
+  await expect(page.locator('#pvAt')).toHaveText('0:10');
+  await expect(page.locator('#e2HeadT')).toHaveText('0:10');
   await sheet(page).locator('.shhead .shclose').click();
+  // a drag along the ruler scrubs, as in a video editor: the playhead and its time follow, and nothing opens
+  const ruler = await page.locator('#e2Marks').boundingBox();
+  await page.mouse.move(ruler.x + 4, ruler.y + ruler.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ruler.x + ruler.width / 2, ruler.y + ruler.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect(sheet(page)).not.toBeVisible();
+  const mid = await page.locator('#pvAt').textContent();
+  expect(mid).not.toBe('0:00');
+  await expect(page.locator('#e2HeadT')).toHaveText(mid);
+  // and the keyboard does the same: Shift and an arrow move the preview 5 s, from the timeline
+  await page.locator('#e2Tl').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expect(page.locator('#pvAt')).not.toHaveText(mid);
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(page.locator('#pvAt')).toHaveText(mid);
+  await expect(sheet(page)).not.toBeVisible();
+  // the ruler is at least 24px tall, a target size WCAG 2.5.8 allows
+  expect(ruler.height).toBeGreaterThanOrEqual(24);
   // opening a step from its row shows it too
   await page.locator('#e2List .olcard .olrow', { hasText: 'Push-ups' }).click();
   await expect(page.locator('#pvName')).toHaveText('Push-ups');
@@ -785,23 +812,22 @@ test('the preview shows the step at the playhead, silently; a tap on a tile move
   expect(await page.evaluate(() => window.__said)).toBe(0);
 });
 
-test("a step's Type: reps, timed or rest, keeping its name and length", async ({ page }) => {
+test("a step's sheet has no Type; a duration field selects its time as you go in", async ({ page }) => {
   await newRoutine(page);
-  await page.locator('#e2Name').fill('Retyped');
-  await addStep(page, 'Reps');
+  await page.locator('#e2Name').fill('Timed one');
+  await addStep(page, 'Timed');
   await page.locator('#e2List .olcard .olrow').first().click();
-  await sheet(page).getByLabel('Name', { exact: true }).fill('Squats');
+  await sheet(page).getByLabel('Name', { exact: true }).fill('Plank');
   await expect(sheet(page).locator('#edSheetT')).toHaveText('Step 1');
-  await sheet(page).getByRole('radiogroup', { name: 'Type' }).getByRole('radio', { name: 'Timed' }).click();
-  await expect(sheet(page).getByRole('radio', { name: 'Timed' })).toBeFocused();
+  await expect(sheet(page).getByRole('radiogroup', { name: 'Type' })).toHaveCount(0);
   const len = sheet(page).getByLabel('Length', { exact: true });
-  await expect(len).toHaveValue('0:20');
+  await expect(len).toHaveValue('0:30');
   // a duration field selects its time as you go in, so typing replaces it (#151 review, point 12)
   await len.focus();
   expect(await len.evaluate((e) => [e.selectionStart, e.selectionEnd])).toEqual([0, 4]);
   await sheet(page).locator('.shhead .shclose').click();
   await edit(page).getByRole('button', { name: 'Done', exact: true }).click();
-  expect((await stored(page, 'Retyped')).blocks[0]).toMatchObject({ type: 'timed', name: 'Squats', work: 20 });
+  expect((await stored(page, 'Timed one')).blocks[0]).toMatchObject({ type: 'timed', name: 'Plank', work: 30 });
 });
 
 test('Test is labelled, and stopping a test run comes back to the editor', async ({ page }) => {

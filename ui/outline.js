@@ -6,22 +6,9 @@ import { does } from './actions.js';
 import { bDur } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
-import {
-  addBlock,
-  cur,
-  ds,
-  dur,
-  durIn,
-  playCombo,
-  renderBlocks,
-  retypeB,
-  rm,
-  setB,
-  setRun,
-  summary,
-} from './editor.js';
-import { drawing, playing, pvReset, pvSeek, pvSeekPart, pvSet, pvShare } from './preview.js';
+import { minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
+import { addBlock, cur, ds, dur, durIn, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
+import { drawing, playing, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
@@ -151,12 +138,11 @@ function renderTimeline() {
   const { spans, all } = drawing(),
     pc = (x) => (all ? (x / all) * 100 : 0);
   e2TlIn.style.setProperty('--tlw', `${Math.round(all * TL_PX)}px`);
-  e2Tl.innerHTML =
-    PARTS.map((p, i) => {
-      const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : mmss(p.dur);
-      // its name and time as a tooltip too: a tile too narrow shows neither (tiny)
-      return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" title="${esc(p.label)} · ${time}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
-    }).join('') + '<span class="tlph" id="e2Head"></span>';
+  e2Tl.innerHTML = PARTS.map((p, i) => {
+    const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : mmss(p.dur);
+    // its name and time as a tooltip too: a tile too narrow shows neither (tiny)
+    return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" title="${esc(p.label)} · ${time}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
+  }).join('');
   // the rounds over the tiles: each round's stretch, from its first part to its last (Get ready belongs to none)
   const n = Math.max(1, cur.rounds | 0);
   const bands = [];
@@ -172,9 +158,13 @@ function renderTimeline() {
   e2Bands.hidden = !bands.length;
   e2PrepT.textContent = mmss(cur.prep || 0);
   e2RndT.textContent = `${n} round${n > 1 ? 's' : ''}`;
-  e2Marks.innerHTML = ticks(t.time)
-    .map((x) => `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`)
-    .join('');
+  e2Marks.innerHTML =
+    ticks(t.time)
+      .map((x) => `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`)
+      .join('') +
+    minorTicks(t.time)
+      .map((x) => `<span class="mn" style="left:${pc(onDrawing(PARTS, spans, x))}%"></span>`)
+      .join('');
   e2Tl.setAttribute('aria-valuemin', '0');
   e2Tl.setAttribute('aria-valuemax', String(Math.max(0, PARTS.length - 1)));
   follow(pvShare(), playing());
@@ -185,11 +175,14 @@ function tiny() {
   e2Tl.querySelectorAll('.tls').forEach((e) => e.classList.toggle('tiny', e.offsetWidth < 48));
 }
 new ResizeObserver(() => tiny()).observe(e2TlIn);
-/* the playhead follows the preview; while it plays on a phone, the timeline scrolls to keep it in view */
-function follow(share, on) {
-  const h = document.getElementById('e2Head');
-  if (!h) return;
+/* the playhead follows the preview, its head showing the preview's clock; while it plays on a phone, the timeline
+   scrolls to keep it in view */
+function follow(share, on, at) {
+  const h = e2Head;
   h.style.left = `${share * 100}%`;
+  // the time stays inside the timeline: right of the line at the start, centred halfway, left of it at the end
+  e2HeadT.style.transform = `translateX(${-share * 100}%)`;
+  if (at != null) e2HeadT.textContent = at;
   if (!on) return;
   const x = h.offsetLeft,
     w = e2TlS.clientWidth;
@@ -261,28 +254,44 @@ function tlLeave(el, e) {
   SEL = -1;
   light();
 }
-/* a tap on the timeline: the preview's playhead goes where you tapped, and that part opens */
+/* a tap on the timeline opens that part, and the preview's playhead goes to its start. A tap never closes it (the
+   panel's × and Esc do): one tap, one thing, wherever on the tile it lands */
 function tlPick(el, e) {
   const i = partAt(e),
-    p = PARTS[i],
-    seg = e.target.closest('.tls'),
-    sp = drawing().spans[i];
-  if (sp && seg) {
-    const r = seg.getBoundingClientRect();
-    pvSeek(sp.at + Math.max(0, Math.min(1, (e.clientX - r.left) / (r.width || 1))) * sp.len);
-  } else if (sp) pvSeekPart(i);
-  // the part whose item is already open: closed again, and the panel shows its placeholder
-  if (p && edSheet.open && openKey() && [keyOf(p), p.kind === 'wait' ? 'round' : ''].includes(openKey())) {
-    closeSheet();
-    SEL = -1;
-    light();
-    return;
-  }
+    p = PARTS[i];
+  if (i >= 0) pvSeekPart(i);
   SEL = i;
   light();
   openPart(p);
 }
+/* the ruler (and the rounds over it) scrubs, as in a video editor: press and drag to move the preview's playhead. It
+   opens nothing: that's what a tap on a tile does */
+function tlScrub(el, e) {
+  if (e.button > 0 || e.target.closest('#e2Tl')) return;
+  e.preventDefault();
+  pvStop();
+  const to = (ev) => {
+    const r = el.getBoundingClientRect();
+    pvSeek(Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1))) * drawing().all);
+  };
+  const end = () => {
+    el.removeEventListener('pointermove', to);
+    el.removeEventListener('pointerup', end);
+    el.removeEventListener('pointercancel', end);
+  };
+  to(e);
+  el.setPointerCapture(e.pointerId);
+  el.addEventListener('pointermove', to);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
 function tlKey(el, e) {
+  // Shift and an arrow: the preview 5 s on or back, what a drag along the ruler does with a pointer (WCAG 2.1.1)
+  if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault();
+    pvStop();
+    return pvSeek(pvShare() * drawing().all + (e.key === 'ArrowRight' ? 5 : -5));
+  }
   const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (k) SEL = Math.min(PARTS.length - 1, Math.max(0, SEL + k));
   else if (e.key === 'Home') SEL = 0;
@@ -397,7 +406,7 @@ function refreshSheet() {
   if (!SHEET || !edSheet.open) return;
   const html = sheetHtml(SHEET);
   if (!html) return edSheet.close();
-  // focus stays on the same field or button (Move up keeps focus while the step moves), found by its id or name. By id
+  // focus stays on the same field or button (Move earlier keeps focus while the step moves), found by its id or name. By id
   // with getElementById: a block's id can start with a digit, which a CSS selector (#9u…) can't
   const a = document.activeElement,
     inside = a && edSheet.contains(a),
@@ -521,13 +530,6 @@ function undoHide() {
   clearTimeout(UNDO_T);
   UNDO = null;
   e2Undo.hidden = true;
-}
-/* a step's Type (reps, timed or rest): the same step as the other kind, its sheet drawn again (core/routine.js retype) */
-function e2Type(id, t) {
-  retypeB(id, t);
-  refreshSheet();
-  const f = document.getElementById(`${id}-type-${t}`);
-  if (f) f.focus();
 }
 
 /* the step sheets' own controls (ui/sheets.js): change the step, draw the sheet again, put focus where it belongs */
@@ -654,6 +656,7 @@ export {
   closeSheet,
   tlPick,
   tlKey,
+  tlScrub,
   tlHover,
   tlLeave,
   copyTo,
@@ -663,5 +666,4 @@ export {
   e2HoldSet,
   e2Del,
   e2UndoIt,
-  e2Type,
 };

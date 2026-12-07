@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clockAt, onDrawing, partAt, showAt, spans, ticks } from '../core/preview.js';
-import { newBlock, retype } from '../core/routine.js';
+import { clockAt, minorTicks, onDrawing, partAt, showAt, spans, ticks } from '../core/preview.js';
+import { newBlock } from '../core/routine.js';
 import { timeline } from '../core/timeline.js';
 
 const routine = (blocks, extra = {}) => ({ id: 'r', name: 'R', rounds: 1, rest: 0, prep: 0, sec: 1, blocks, ...extra });
@@ -57,6 +57,11 @@ describe('ticks: the ruler', () => {
     expect(ticks(390)).toEqual([0, 60, 120, 180, 240, 300, 360]);
     expect(ticks(1500)).toEqual([0, 300, 600, 900, 1200]);
   });
+  it('small marks between the labelled ones, never on one', () => {
+    expect(minorTicks(70)).toEqual([10, 20, 40, 50]);
+    expect(minorTicks(390).slice(0, 6)).toEqual([15, 30, 45, 75, 90, 105]);
+    expect(minorTicks(1500).slice(0, 5)).toEqual([60, 120, 180, 240, 360]);
+  });
 });
 
 describe('showAt: what the preview shows', () => {
@@ -109,37 +114,8 @@ describe('showAt: what the preview shows', () => {
   });
 });
 
-describe('newBlock and retype: the editor’s steps', () => {
+describe('newBlock: the editor’s steps', () => {
   it('a new Reps step is short and plain', () => {
     expect(newBlock('reps', 'a')).toMatchObject({ id: 'a', type: 'reps', name: 'Reps', reps: 10, counts: 2 });
-  });
-  it('a step changed to another kind keeps its id, name, rounds, rest after and length', () => {
-    const r = routine([]);
-    const b = { ...newBlock('reps', 'a'), name: 'Squats', firstOnly: true, restAfter: 15, cues: 'Down, Up' };
-    const t = retype(b, 'timed', r);
-    expect(t).toEqual({
-      id: 'a',
-      type: 'timed',
-      name: 'Squats',
-      work: 20,
-      cue: '',
-      firstOnly: true,
-      lastOnly: false,
-      restAfter: 15,
-    });
-    expect(retype(t, 'rest', r)).toEqual({
-      id: 'a',
-      type: 'rest',
-      name: 'Squats',
-      work: 20,
-      firstOnly: true,
-      lastOnly: false,
-      restAfter: 0,
-    });
-  });
-  it("a default name becomes the new kind's; a tap reps step's length is the new kind's default", () => {
-    const r = routine([]);
-    expect(retype(newBlock('timed', 'a'), 'reps', r)).toMatchObject({ name: 'Reps', reps: 10 });
-    expect(retype({ ...newBlock('reps', 'a'), mode: 'tap' }, 'timed', r)).toMatchObject({ name: 'Work', work: 30 });
   });
 });

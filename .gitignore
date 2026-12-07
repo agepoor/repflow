@@ -5,3 +5,5 @@ test-results/
 playwright-report/
 firebase-debug.log
 .firebase/
+# personal Claude Code settings, such as permission rules: never committed
+.claude/settings.local.json

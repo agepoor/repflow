@@ -1,19 +1,6 @@
 /* The routine editor. */
 import { does } from './actions.js';
-import {
-  bDur,
-  holdMode,
-  iconKey,
-  logMode,
-  CV,
-  isNewer,
-  mig,
-  newBlock,
-  norm,
-  retype,
-  seqSteps,
-  uid,
-} from '../core/routine.js';
+import { bDur, holdMode, iconKey, logMode, CV, isNewer, mig, newBlock, norm, seqSteps, uid } from '../core/routine.js';
 import { DN, DOW, PARTS, WHEN, partOf, rDays } from '../core/schedule.js';
 import { callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/steps.js';
 import { durStepSize, durWords, fmtDur, mmss, parseDur } from '../core/time.js';
@@ -436,13 +423,6 @@ function addBlock(t, at) {
   renderBlocks();
   return b.id;
 }
-/* a step changed to another kind, in its place (the sheet's Type) */
-function retypeB(id, t) {
-  const i = cur.blocks.findIndex((b) => b.id === id);
-  if (i < 0) return;
-  cur.blocks[i] = retype(cur.blocks[i], t, cur);
-  renderBlocks();
-}
 function mv(i, d) {
   const j = i + d;
   if (j < 0 || j >= cur.blocks.length) return;
@@ -640,7 +620,6 @@ export {
   autoT,
   afterTest,
   ds,
-  retypeB,
   renderBlocks,
   editOn,
   queueAutosave,
