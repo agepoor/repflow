@@ -2,7 +2,7 @@
    on top; then what most steps change: the step's length, what it says (combos, count words and a sequence's moves as
    chips and rows, or typed as plain text) and its main choices; everything else under one More settings fold, whose
    title names what's changed; Move, Duplicate and Delete at the bottom. The title is the step's number among the steps
-   (issue 151), and a reps, timed or rest step can change kind (Type). Every field writes through ui/editor.js's setB,
+   (issue 151). Every field writes through ui/editor.js's setB,
    so the routine format is the one it always was. */
 import { does } from './actions.js';
 import { bDur, seqSteps } from '../core/routine.js';
@@ -62,9 +62,10 @@ const INSIDE = {
 function moreTitle(b) {
   const c = changes(b);
   if (runsOf(b) !== 'all') c.push(WHERE[runsOf(b)]);
+  // one span: the summary is a flex row, and the title and what's changed wrap as one line of text, not two columns
   return c.length
-    ? `More settings <span class="mch">· ${esc(c.join(' · '))}</span>`
-    : `More settings <span class="dh">· ${INSIDE[b.type]}</span>`;
+    ? `<span>More settings <span class="mch">· ${esc(c.join(' · '))}</span></span>`
+    : `<span>More settings <span class="dh">· ${INSIDE[b.type]}</span></span>`;
 }
 
 /* the line under the name: kind, where it runs, how long, and what's changed under More settings */
@@ -203,22 +204,12 @@ function stepTitle(b) {
   if (b.type === 'rest') return 'Rest';
   return `Step ${cur.blocks.filter((x) => x.type !== 'rest').indexOf(b) + 1}`;
 }
-// the kinds a step can change between from its sheet: the ones with only a length or a count to carry over
-const TYPES = [
-  ['reps', 'Reps'],
-  ['timed', 'Timed'],
-  ['rest', 'Rest'],
-];
 
-/* one step's sheet, in the Focus board's order: its number, then for a timed step its cue, its Type and its length; then
+/* one step's sheet, in the Focus board's order: its number, then for a timed step its cue and its length; then
    what else most steps change and its name, always in view; the rest under More settings. Duplicate and Delete at the
    bottom, with Move up and Move down (the steps' order on a wide screen, where the timeline is the list) */
 function stepSheet(b) {
-  const i = cur.blocks.indexOf(b),
-    kind = BT[b.type][1];
-  const type = TYPES.some(([t]) => t === b.type)
-    ? choice('Type', `${b.id}-type`, TYPES, b.type, ['click:e2Type', b.id])
-    : `<p class="shkind"><span class="lbl2">Type</span>${esc(kind)}</p>`;
+  const i = cur.blocks.indexOf(b);
   const head = `<div class="shhead"><h2 id="edSheetT" class="shtitle">${stepTitle(b)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;
   const named = `<div class="shtop"><div><label for="${b.id}-name">Name</label><input id="${b.id}-name" class="shname" value="${esc(b.name)}" ${does('input:setBV', b.id, 'name')}></div><p class="shsum" id="shSum">${sumLine(b)}</p></div>`;
   const rest = b.type !== 'rest' ? dur(b.id, 'restAfter', b.restAfter, 'Rest after') : '';
@@ -305,7 +296,7 @@ function stepSheet(b) {
   // Move up and Move down in words, so where the step goes is said; at the top or bottom the button looks switched off
   // (issue 151 review, point 3); the title's number follows the move
   const foot = `<div class="shfoot"><button type="button" class="shq" id="shDup" ${does('click:dup', i)}>Duplicate</button><button type="button" class="shq" ${does('click:e2Del', i)}>Delete</button><span class="grow"></span><button type="button" class="ghost ib shmv" id="shUp" ${i <= 0 ? 'disabled' : ''} ${does('click:mv', i, -1)}>${svgi('up', 18)}Move up</button><button type="button" class="ghost ib shmv" id="shDown" ${i >= cur.blocks.length - 1 ? 'disabled' : ''} ${does('click:mv', i, 1)}>${svgi('down', 18)}Move down</button></div>`;
-  return head + `<div class="shbody">${cue}${type}${body}${named}${fold}</div>` + foot;
+  return head + `<div class="shbody">${cue}${body}${named}${fold}</div>` + foot;
 }
 // the fold stays open while you change what's in it (the sheet is drawn again after some changes)
 const OPEN = new Set();

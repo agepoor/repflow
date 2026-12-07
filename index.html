@@ -319,7 +319,7 @@
               </div>
             </div>
             <div id="e2TlS" class="tlscroll">
-              <div id="e2TlIn" class="tlin">
+              <div id="e2TlIn" class="tlin" data-on="pointerdown:tlScrub">
                 <div id="e2Marks" class="tlmarks" aria-hidden="true"></div>
                 <!-- with more than one round: which round each stretch of tiles is -->
                 <div id="e2Bands" class="tlbands" aria-hidden="true"></div>
@@ -328,9 +328,12 @@
                   class="tlbar"
                   role="slider"
                   tabindex="0"
-                  aria-label="Timeline: choose a part, Enter opens it"
+                  aria-label="Timeline: choose a part, Enter opens it, Shift and arrows move the preview"
+                  aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"
                   data-on="click:tlPick keydown:tlKey pointerover:tlHover pointerleave:tlLeave"
                 ></div>
+                <!-- the preview's playhead: a head on the ruler with the time, a line down through the tiles -->
+                <div id="e2Head" class="tlph" aria-hidden="true"><span id="e2HeadT" class="tlpht tnum"></span></div>
               </div>
             </div>
             <div class="tlfoot">

@@ -3437,16 +3437,32 @@ pre.report {
 }
 .tlmarks {
   position: relative;
-  height: 1.4em;
+  /* the labels, then a strip for the small marks under them; at least 24px tall, as a target to scrub (WCAG 2.5.8) */
+  height: max(calc(1.4em + var(--space-1)), var(--space-6));
   font-size: var(--fs-xs);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 .tlmarks span {
   position: absolute;
+  top: 0;
+  bottom: 0;
   padding-left: var(--space-1);
   border-left: 1px solid var(--border-control);
   white-space: nowrap;
+}
+/* the small marks between the labelled ones */
+.tlmarks span.mn {
+  top: auto;
+  height: var(--space-1);
+  padding: 0;
+}
+/* the ruler and the rounds over it scrub the preview (ui/outline.js tlScrub): a drag there moves the playhead rather
+   than scrolling the timeline, which the tiles still do */
+.tlmarks,
+.tlbands {
+  touch-action: none; /* the plain arrow, as over a video editor's ruler: not a resize cursor, nothing is resized */
+  user-select: none;
 }
 /* the tiles are one control: a tap picks the part under it and moves the preview there, arrow keys step through them */
 .tlbar {
@@ -3530,16 +3546,40 @@ pre.report {
     inset 3px 0 0 var(--kc),
     inset 0 0 0 2px var(--text);
 }
-/* the preview's playhead */
+/* the preview's playhead, as in a video editor: a head on the ruler with the preview's time, and a line from it down
+   through the tiles. In the text colour with an edge of the background, so it shows on a tile of any colour (the
+   routine's colour can be the accent's) */
 .tlph {
   position: absolute;
-  top: calc(-1 * var(--space-1));
-  bottom: calc(-1 * var(--space-1));
-  width: 2px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--accent);
+  top: 0;
+  bottom: 0;
+  width: 0;
   pointer-events: none;
+}
+.tlph::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--bg);
+}
+/* the head: the ruler's height, over its marks; ui/outline.js keeps it inside the timeline at both ends */
+.tlpht {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--text);
+  color: var(--bg);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 /* what the colours are */
 .tlkey {
@@ -4033,9 +4073,6 @@ dialog.sheet > p {
   font-size: var(--fs-sm);
   color: var(--text-muted);
 }
-.shkind {
-  margin: 0;
-}
 /* Move up and Move down: the text colour while they can move the step, muted and without a fill when they can't */
 .shfoot .shmv {
   color: var(--text);
@@ -4172,6 +4209,7 @@ dialog.sheet > p {
   align-items: center;
   gap: var(--space-3);
   min-height: 48px;
+  padding: var(--space-2) 0; /* the control clear of the line above it */
   border-top: 1px solid var(--border);
 }
 .shline label {
@@ -4479,7 +4517,8 @@ details.more > .body > .grid + p {
   font-variant-numeric: tabular-nums;
 }
 #edSheet .durw .ds {
-  position: static;
+  position: relative; /* its tap area (::after) around itself, not over the whole row: + covered − */
+  inset: auto; /* in the row, not where the field-inside layout puts it */
   order: 1;
   flex: none;
   width: var(--size-target);

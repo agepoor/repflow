@@ -119,7 +119,6 @@ import {
   e2Add,
   e2Del,
   e2HoldSet,
-  e2Type,
   e2UndoIt,
   e2More,
   e2Rounds,
@@ -127,6 +126,7 @@ import {
   openSheet,
   tlHover,
   tlKey,
+  tlScrub,
   tlLeave,
   tlPick,
 } from './outline.js';
@@ -240,10 +240,10 @@ acts({
     closeSheet();
   },
   edSheet: (el, e, kind, x) => openSheet(kind, x, el),
-  e2Type: (el, e, id, t) => e2Type(id, t),
   ...SHEET_ACTS,
   tlPick: (el, e) => tlPick(el, e),
   tlKey: (el, e) => tlKey(el, e),
+  tlScrub: (el, e) => tlScrub(el, e),
   tlHover: (el, e) => tlHover(el, e),
   tlLeave: (el, e) => tlLeave(el, e),
   // a report link: filled in as it's tapped, so it has the errors up to now (the link then opens as usual)

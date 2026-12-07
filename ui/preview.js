@@ -104,7 +104,7 @@ function draw() {
     pvPlay.setAttribute('aria-label', on ? 'Pause preview' : 'Play preview');
   }
   pvPlay.disabled = !ALL;
-  if (MOVED) MOVED(pvShare(), on);
+  if (MOVED) MOVED(pvShare(), on, pvAt.textContent);
 }
 
 export { pvSet, pvSeek, pvSeekPart, pvToggle, pvStop, pvReset, pvShare, playing, drawing };
