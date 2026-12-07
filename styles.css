@@ -4335,7 +4335,10 @@ details.fold > .body {
 .seqt {
   flex: none;
   min-width: var(--size-target);
-  padding: 0;
+  margin-right: calc(
+    -1 * var(--space-2)
+  ); /* its text on the row's inner edge; the padding keeps a focus ring around it */
+  padding: 0 var(--space-2);
   justify-content: flex-end;
   border: 0;
   background: none;
@@ -4352,13 +4355,30 @@ details.fold > .body {
   color: var(--text);
   font-weight: 600;
 }
-/* a move's time choices, open under its row: part of the list, on its inner edges, its fields 12 apart */
+/* a move's time choices, open under its row: one part with it (no line between them, the row's time in the text
+   colour), on the list's inner edges, its fields 12 apart; Move up and Remove on one line at the end */
 .seqopt {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-3);
-  border-top: 1px solid var(--border);
+  padding: var(--space-1) 0 var(--space-3);
+}
+.seqrow.open .seqt {
+  color: var(--text);
+}
+.seqacts {
+  display: flex;
+  flex-wrap: wrap; /* larger text: Remove goes under Move up */
+  gap: var(--space-2);
+}
+/* the list, its + and what it's for, as one field: + 8 under the list, the hint 4 under that */
+.lst {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lst > .fhint {
+  margin-top: calc(var(--space-1) - var(--space-2));
 }
 .shfoot {
   display: flex;
@@ -4674,15 +4694,12 @@ details.fold > .body {
 .nval input::placeholder {
   color: var(--text-muted);
 }
-/* a sequence's moves as one quiet list: the moves on a surface, a hairline between them, each move's words a field
-   without a box of its own (the surface is its edge; focus rings it) and its time at the end; + Move a quiet button */
+/* a sequence's moves as a list like Moves per combo: rows on the sheet itself, a line between them and one above and
+   under the list; each move's words a field without a box of its own (focus rings it) on the content's left edge, its
+   time on the right one. Open, a move's choices follow it on the sheet, as every other control */
 #edSheet .seqrows {
   gap: 0;
-  border-radius: var(--radius-md);
-  background: var(--fill);
-}
-#edSheet .seqrow {
-  padding: 0 var(--space-3); /* a move's words and its time on the same inner edges */
+  border-block: 1px solid var(--border);
 }
 #edSheet .seqrow:not(:first-child) {
   border-top: 1px solid var(--border);
@@ -4697,13 +4714,6 @@ details.fold > .body {
 #edSheet .seqrow input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-/* the time choices under a move: on the list's own surface, the choice track one step down, the chosen one up */
-#edSheet .seqopt {
-  --fill: var(--bg);
-}
-#edSheet .seqopt .seg button.on {
-  background: var(--surface-raised);
 }
 /* + Word, + Combo, + Move: a quiet chip at the end of the list, as round as the chips it adds to */
 #edSheet .chip.add {

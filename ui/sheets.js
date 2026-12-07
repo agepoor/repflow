@@ -123,7 +123,7 @@ function typeBox(b, field) {
 }
 // the list as chips or rows, what it's for under it (as a field's hint)
 const listed = (field, html) =>
-  `<div>${html}${HINT[field].list ? `<p class="fhint">${HINT[field].list}</p>` : ''}</div>`;
+  `<div class="lst">${html}${HINT[field].list ? `<p class="fhint">${HINT[field].list}</p>` : ''}</div>`;
 /* a list with what belongs to it under it: how the count words fit the counts, Hear one for combos */
 function list(b, field, label, hint, addLabel, after = '') {
   return `<div class="shgrp">${listHead(b, field, label, hint)}${typed(field) ? typeBox(b, field) : listed(field, chips(b, field, addLabel))}${after}</div>`;
@@ -195,8 +195,8 @@ function seqRows(b) {
         ],
         x.kind,
         ['click:seqKind', b.id, i],
-      )}${x.kind === 'own' ? `<div><label for="${b.id}-sqd${i}">This move <span class="dh"></span></label><div class="durw"><input id="${b.id}-sqd${i}" class="dur" inputmode="decimal" autocomplete="off" data-min="0.1" data-v="${x.dur}" value="${mmss(x.dur)}" ${does('input:seqDur blur:durOut', b.id, i)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>` : ''}<div class="row">${i > 0 ? `<button type="button" class="shq ib" ${does('click:seqMove', b.id, i)}>${svgi('up', 18)}Move up</button>` : ''}${remove('Remove move', does('click:seqDel', b.id, i))}</div></div>`;
-    return `<div class="seqrow"><input id="${b.id}-sq${i}t" aria-label="Move ${i + 1}" value="${esc(x.t)}" placeholder="${x.kind === 'own' && !x.t ? 'Silent pause' : ''}" ${does('input:seqText blur:seqBlur', b.id, i)}><button type="button" class="seqt${x.kind === 'same' ? '' : ' own'}" id="${b.id}-sq${i}c" aria-expanded="${open}" aria-label="Time for move ${i + 1}: ${x.kind === 'tap' ? 'waits for a tap' : t}" ${does('click:seqOpen', b.id, i)}>${t}</button></div>${opts}`;
+      )}${x.kind === 'own' ? `<div><label for="${b.id}-sqd${i}">Its time</label><div class="durw"><input id="${b.id}-sqd${i}" class="dur" inputmode="decimal" autocomplete="off" data-min="0.1" data-v="${x.dur}" value="${mmss(x.dur)}" ${does('input:seqDur blur:durOut', b.id, i)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>` : ''}<div class="seqacts">${i > 0 ? `<button type="button" class="shq ib" ${does('click:seqMove', b.id, i)}>${svgi('up', 18)}Move up</button>` : ''}${remove('Remove', does('click:seqDel', b.id, i), `aria-label="Remove move ${i + 1}"`)}</div></div>`;
+    return `<div class="seqrow${open ? ' open' : ''}"><input id="${b.id}-sq${i}t" aria-label="Move ${i + 1}" value="${esc(x.t)}" placeholder="${x.kind === 'own' && !x.t ? 'Silent pause' : ''}" ${does('input:seqText blur:seqBlur', b.id, i)}><button type="button" class="seqt${x.kind === 'same' ? '' : ' own'}" id="${b.id}-sq${i}c" aria-expanded="${open}" aria-label="Time for move ${i + 1}: ${x.kind === 'tap' ? 'waits for a tap' : t}" ${does('click:seqOpen', b.id, i)}>${t}</button></div>${opts}`;
   }).join('');
   return `<div class="seqrows">${rows}</div>${addChip(`${b.id}-sq-add`, 'Move', does('click:seqAdd', b.id))}`;
 }

@@ -49,7 +49,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   - A number is − value + (`.nstep`; a length the same, `.durw`): the buttons a quiet fill, the value in a field-edged box, its unit (s, ×) muted after it. One field to a row; fields of one group 12px apart (`.flds`).
   - A hint or a check under a field is `.fhint`, 4px under it.
   - A list (combos, count words, moves) is typed as text by default (Type), as chips or rows with List; its label row ends in that switch, its hint under it. Adding to a list is a quiet chip at its end (`.chip.add`, + Word).
-  - A line divides only rows inside a list (a sequence's moves, Moves per combo), centred between them; groups are set apart by space, not lines.
+  - A list of rows (a sequence's moves, Moves per combo) sits on the sheet itself, no fill, with lines between its rows; an open row's choices follow it on the sheet like any other control. Groups are set apart by space, not lines.
   - A fold (More settings, Moves per combo) is a quiet bar: its name, what's changed or in it, a chevron at the end.
   - Taking something away (Delete, Remove move, No rest) has one look: `.rm`, a quiet fill with a bin and `--danger-text`. Other quiet actions (Duplicate, Archive, Hear one, Move up) are `.shq` with an icon.
   - A sheet's × and its title sit on the grid: the × on the content edge, its tap area past it. On a wide screen the panel's title lines up with the preview's heading.
