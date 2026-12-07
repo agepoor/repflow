@@ -396,7 +396,10 @@ function openSheet(kind, x, opener) {
     // the panel: Routine settings makes way for it, and another step just takes its place
     edit.classList.remove('more');
     if (!edSheet.open) edSheet.show();
-  } else if (!edSheet.open) edSheet.showModal();
+  } else if (!edSheet.open) {
+    edSheet.showModal();
+    layerOn();
+  }
   markOpen();
   const first = edSheet.querySelector('input, select, textarea');
   (first || edSheet.querySelector('button')).focus();
@@ -428,6 +431,8 @@ function closeSheet() {
 }
 // the dialog's own close (Done, Esc, Back): the outline again, and focus back where the sheet was opened from
 edSheet.addEventListener('close', () => {
+  if (KEEP) KEEP = false;
+  else layerDrop();
   SHEET = null;
   edSheet.innerHTML = '';
   renderOutline();
@@ -452,14 +457,59 @@ edSheet.addEventListener('keydown', (e) => {
 });
 // turned or resized across the two layouts with something open: it opens again as a sheet or in the panel
 WIDE.addEventListener('change', () => {
-  if (!edSheet.open || !SHEET) return;
-  const s = SHEET,
-    o = OPENER;
-  edSheet.close();
-  openSheet(s.kind, s.id, o);
+  if (edSheet.open && SHEET) {
+    const s = SHEET,
+      o = OPENER;
+    KEEP = true; // its step in the history stays or goes below, once it has opened again
+    edSheet.close();
+    openSheet(s.kind, s.id, o);
+  }
+  // a panel or Routine settings beside the preview has no step in the history; a sheet or Routine settings over the
+  // whole phone screen does
+  if (wide()) layerDrop();
+  else if (edSheet.open || edit.classList.contains('more')) layerOn();
 });
-// Back on the phone leaves the editor: the sheet (in the top layer, over every view) goes with it
-addEventListener('popstate', closeSheet);
+
+/* Back on a phone closes what covers the editor (#182): a step's sheet or Routine settings adds a step to the browser
+   history at the same address, so Back takes that off and the editor stays. Closing it any other way (Done, ×, Esc,
+   Delete) takes the step back off too, so the next Back leaves the editor as before; views.js lets that one pass (SKIP).
+   A panel on a wide screen adds none: there Back leaves the editor, and what's open in the panel goes with it. */
+let LAYER = false, // the step is there
+  SKIP = false, // the popstate of taking it off is on its way
+  KEEP = false; // the sheet closes only to open again in the other layout
+function layerOn() {
+  if (LAYER || wide()) return;
+  LAYER = true;
+  history.pushState({ ...history.state, sheet: 1 }, '', location.href);
+}
+function layerDrop() {
+  if (!LAYER) return;
+  LAYER = false;
+  SKIP = true;
+  history.back();
+}
+// leaving the editor while the step is there (Archive or Delete in Routine settings): views.js takes it off with its own
+function layerOff() {
+  const on = LAYER;
+  LAYER = false;
+  return on;
+}
+/* a popstate (views.js asks first): true when it was this step, handled here. Otherwise Back leaves the editor, and a
+   sheet or panel (in the top layer, over every view) goes with it */
+function layerPop() {
+  if (SKIP) {
+    SKIP = false;
+    return true;
+  }
+  if (!LAYER) {
+    closeSheet();
+    return false;
+  }
+  LAYER = false;
+  if (edSheet.open) edSheet.close();
+  else if (edit.classList.contains('more')) e2More(false);
+  return true;
+}
 
 /* changes the outline makes to the routine's fields (#edFields, Routine settings), which readHead reads (and trigger the summary,
    the autosave and everything else that listens to them) */
@@ -492,12 +542,14 @@ function e2More(on = true) {
   if (on !== false && wide()) closeSheet(); // one thing in the panel at a time
   edit.classList.toggle('more', on !== false);
   if (on === false) {
+    layerDrop();
     summary();
     e2Edit.focus();
   } else {
     e2Arch.innerHTML = svgi(cur.archived ? 'unarchive' : 'archive', 18) + (cur.archived ? 'Unarchive' : 'Archive');
     e2Arch.hidden = !!cur._new;
     if (!wide()) scrollTo(0, 0);
+    layerOn();
     e2SetT.focus();
   }
 }
@@ -654,6 +706,8 @@ export {
   refreshSheet,
   openSheet,
   closeSheet,
+  layerPop,
+  layerOff,
   tlPick,
   tlKey,
   tlScrub,

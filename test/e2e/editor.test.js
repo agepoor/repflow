@@ -516,6 +516,70 @@ test('routine settings: no icon, every setting, Done goes back to the editor', a
   expect(await stored(page, 'Settings')).toMatchObject({ prep: 10, streak: false, notes: 'Breathe' });
 });
 
+// The phone's Back closes what covers the editor, a step's sheet or Routine settings, and stays in the editor; the next
+// Back leaves it. Closed another way first (Done, ×), one Back still leaves the editor (#182)
+test("phone Back closes a step's sheet or Routine settings, then leaves the editor", async ({ page }) => {
+  await newRoutine(page);
+  await page.locator('#e2Name').fill('Back test');
+  await addStep(page, 'Timed');
+  await page.locator('#edit').getByRole('button', { name: 'Done', exact: true }).click(); // stored, on the Routines page
+  const routines = page.locator('#routines');
+  await expect(routines).toHaveClass(/\bon\b/);
+  const open = async () => {
+    await openRoutine(page, 'Back test');
+    await expect(edit(page)).toHaveClass(/\bon\b/);
+  };
+  const inEditor = () => expect(edit(page)).toHaveClass(/\bon\b/);
+  const left = () => expect(routines).toHaveClass(/\bon\b/);
+  const set = page.locator('#e2Set');
+
+  // a step's sheet: Back closes it, Back again leaves
+  await open();
+  await page.locator('#e2List [data-k^="b:"]').first().click();
+  await expect(sheet(page)).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page)).not.toBeVisible();
+  await inEditor();
+  await page.goBack();
+  await left();
+
+  // closed with ×: one Back leaves
+  await open();
+  await page.locator('#e2List [data-k^="b:"]').first().click();
+  await sheet(page).locator('.shhead .shclose').click();
+  await expect(sheet(page)).not.toBeVisible();
+  await page.goBack();
+  await left();
+
+  // Routine settings: Back closes it, Back again leaves
+  await open();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await expect(set).toBeVisible();
+  await page.goBack();
+  await expect(set).not.toBeVisible();
+  await expect(page.locator('#e2List')).toBeVisible();
+  await inEditor();
+  await page.goBack();
+  await left();
+
+  // closed with its Done: one Back leaves
+  await open();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await set.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(set).not.toBeVisible();
+  await page.goBack();
+  await left();
+
+  // Archive in Routine settings leaves the editor; Back from there doesn't return to it
+  await open();
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await set.locator('#e2Arch').click();
+  await left();
+  await expect(page).not.toHaveURL(/#\/edit\//);
+  await page.goBack();
+  await expect(edit(page)).not.toHaveClass(/\bon\b/);
+});
+
 // What the reviews of #191 found (#151)
 test('multi-line notes keep their lines on the card', async ({ page }) => {
   await newRoutine(page);
