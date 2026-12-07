@@ -105,7 +105,7 @@ function toast(msg, info) {
   }
   t.className = info ? 'info' : '';
   t.textContent = msg;
-  /* on the run screen the bottom of the screen holds Stop, Pause and Next (#229): the toast floats just above them, in
+  /* on the run screen the bottom of the screen holds Stop, Pause and Next (issue 229): the toast floats just above them, in
      whichever layout they are (under the step, or beside it on its side), so they can still be tapped */
   const ctrl = document.querySelector('#run.on .ctrl'),
     top = ctrl && ctrl.getBoundingClientRect().top;

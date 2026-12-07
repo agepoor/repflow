@@ -89,7 +89,7 @@ function show(v) {
   if (v !== 'edit') sessionStorage.removeItem('rf2_draft');
   else vfAll(); // back in the editor: voice notes with the latest settings and what the voice learned
   if (ROUTING) return;
-  // leaving the editor with a sheet's or Routine settings' step still in the history (#182): that comes off first
+  // leaving the editor with a sheet's or Routine settings' step still in the history (issue 182): that comes off first
   if (from === 'edit' && v !== 'edit' && layerOff()) {
     ROUTING = true;
     AFTER = v;

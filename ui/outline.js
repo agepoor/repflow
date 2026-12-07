@@ -445,7 +445,7 @@ edSheet.addEventListener('close', () => {
 // timeline is the list)
 const shown = (el) => (el && el.getClientRects().length ? el : e2Tl);
 /* a tap on the dimmed backdrop closes the sheet, like Done. The backdrop is the dialog itself to the click, and so is
-   the sheet's own empty space (its padding, #236): only a tap outside the sheet counts, and only over a phone's
+   the sheet's own empty space (its padding, issue 236): only a tap outside the sheet counts, and only over a phone's
    backdrop: the panel beside the preview has none */
 edSheet.addEventListener('click', (e) => {
   if (e.target !== edSheet || !edSheet.matches(':modal')) return;
@@ -474,7 +474,7 @@ WIDE.addEventListener('change', () => {
   else if (edSheet.open || edit.classList.contains('more')) layerOn();
 });
 
-/* Back on a phone closes what covers the editor (#182): a step's sheet or Routine settings adds a step to the browser
+/* Back on a phone closes what covers the editor (issue 182): a step's sheet or Routine settings adds a step to the browser
    history at the same address, so Back takes that off and the editor stays. Closing it any other way (Done, ×, Esc,
    Delete) takes the step back off too, so the next Back leaves the editor as before; views.js lets that one pass (SKIP).
    A panel on a wide screen adds none: there Back leaves the editor, and what's open in the panel goes with it. */
