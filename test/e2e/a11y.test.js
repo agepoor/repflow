@@ -401,6 +401,42 @@ test.describe('run screen on its side', () => {
       });
 });
 
+// A toast on the run screen (a device without voices says so as the workout starts) floats above Stop, Pause and Next
+// instead of over them (#229), upright on a phone and with the controls beside the step on a computer
+test.describe('a toast on the run screen', () => {
+  for (const [w, h] of [
+    [390, 844],
+    [1280, 800],
+  ])
+    test(`${w}×${h}: the controls can still be tapped`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('./');
+      await newRoutine(page);
+      await page.locator('#e2Name').fill('Toast run');
+      await addStep(page, 'Timed');
+      await startFromHome(page, 'Toast run');
+      await page.evaluate(async () =>
+        (await import('./ui/html.js')).toast(
+          'Voice coach is not working on this device. Details: Settings → Test sound & voice.',
+        ),
+      );
+      const toast = await page.locator('#toast').boundingBox();
+      for (const b of await page.locator('#run .ctrl button').all()) {
+        const r = await b.boundingBox();
+        if (!r) continue; // not shown in this layout
+        const apart =
+          r.x >= toast.x + toast.width ||
+          toast.x >= r.x + r.width ||
+          r.y >= toast.y + toast.height ||
+          toast.y >= r.y + r.height;
+        expect.soft(apart, `the toast covers ${await b.getAttribute('aria-label')}`).toBe(true);
+      }
+      await page.locator('#pp').click(); // a real click: fails if something covers it
+      await expect(page.locator('#pp')).toHaveAttribute('aria-label', 'Resume');
+      await page.getByRole('button', { name: 'Stop' }).click();
+    });
+});
+
 // Home's routine cards whose name or details reach under the buttons beside them (#144). The text itself is measured,
 // not its box: text that doesn't wrap spills out of a box that stays in place. A part that cuts its text off with …
 // on purpose (a row's name since #200) is measured by its box, which is where the … ends. Compact rows are left out.

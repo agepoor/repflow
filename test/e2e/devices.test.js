@@ -215,18 +215,15 @@ test('a routine deleted while it runs finishes with only Close', async ({ browse
   const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
   await expect(pc.locator('#syncDot')).toBeHidden(); // synced: a sync that ends later would bring the routine back
   /* paused while the other window deletes it: on a slow machine opening that window can take longer than the 8 s
-     workout, which would then end before the routine is gone and rightly offer Again. Paused and played by keyboard:
-     on a machine without voices the "Voice coach is not working" toast covers the button */
+     workout, which would then end before the routine is gone and rightly offer Again */
   await pc.locator('#list button.go').first().click();
   await expect(pc.locator('#run')).toHaveClass(/\bon\b/);
-  await pc.locator('#pp').focus();
-  await pc.keyboard.press('Enter');
+  await pc.locator('#pp').click();
   await expect.poll(() => shared && shared.p).toBeTruthy();
   await deleteElsewhere(pc);
   // played only once this window has taken in the change (fromOtherWindow waits a moment)
   await expect.poll(() => pc.evaluate(async () => (await import('./ui/storage.js')).R.length)).toBe(0);
-  await pc.locator('#pp').focus(); // the other window took the focus
-  await pc.keyboard.press('Enter');
+  await pc.locator('#pp').click();
 
   await expect(pc.locator('#run')).toHaveClass(/\bfin\b/, { timeout: 15000 });
   await expect(pc.locator('#doneView')).toContainText('Done');
