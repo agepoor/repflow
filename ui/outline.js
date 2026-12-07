@@ -444,9 +444,13 @@ edSheet.addEventListener('close', () => {
 // where focus goes: the element, or the timeline when it isn't on screen (a step's row, on a wide screen, where the
 // timeline is the list)
 const shown = (el) => (el && el.getClientRects().length ? el : e2Tl);
-// a tap on the dimmed backdrop closes the sheet, like Done
+/* a tap on the dimmed backdrop closes the sheet, like Done. The backdrop is the dialog itself to the click, and so is
+   the sheet's own empty space (its padding, #236): only a tap outside the sheet counts, and only over a phone's
+   backdrop: the panel beside the preview has none */
 edSheet.addEventListener('click', (e) => {
-  if (e.target === edSheet) closeSheet();
+  if (e.target !== edSheet || !edSheet.matches(':modal')) return;
+  const r = edSheet.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSheet();
 });
 // Esc closes the panel too (a modal sheet does that by itself)
 edSheet.addEventListener('keydown', (e) => {

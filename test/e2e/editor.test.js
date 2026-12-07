@@ -580,6 +580,18 @@ test("phone Back closes a step's sheet or Routine settings, then leaves the edit
   await expect(edit(page)).not.toHaveClass(/\bon\b/);
 });
 
+// On a phone a tap on the dimmed backdrop closes a sheet, but a tap in the sheet's own empty space doesn't (#236)
+test('a tap in a sheet’s empty space leaves it open; the backdrop closes it', async ({ page }) => {
+  await newRoutine(page);
+  await page.locator('.tlhl .tlq').first().click(); // Get ready
+  await expect(sheet(page).getByRole('heading', { name: 'Get ready' })).toBeVisible();
+  const s = await sheet(page).boundingBox();
+  await page.mouse.click(s.x + s.width - 6, s.y + s.height - 6); // the sheet's corner, its padding
+  await expect(sheet(page)).toBeVisible();
+  await page.mouse.click(s.x + s.width / 2, Math.max(4, s.y - 40)); // the backdrop above it
+  await expect(sheet(page)).not.toBeVisible();
+});
+
 // What the reviews of #191 found (#151)
 test('multi-line notes keep their lines on the card', async ({ page }) => {
   await newRoutine(page);
@@ -735,6 +747,27 @@ test.describe('on a computer', () => {
     await set.getByRole('button', { name: 'Close routine settings' }).click();
     await expect(set).not.toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit routine settings' })).toBeFocused();
+  });
+
+  test("a tap in the panel's empty space leaves it open; the rounds' − + line up with the rest's (#236)", async ({
+    page,
+  }) => {
+    await newRoutine(page);
+    await moreRounds(page, 1, true);
+    const s = await sheet(page).boundingBox();
+    await page.mouse.click(s.x + s.width / 2, s.y + s.height - 8); // the empty space under Then
+    await expect(sheet(page)).toBeVisible();
+    // − and + in the same places as the length's − and + under them
+    const [m, p] = [await page.locator('#e2RndM').boundingBox(), await page.locator('#e2RndP').boundingBox()];
+    const [dm, dp] = [
+      await sheet(page).locator('.ds[data-d="-1"]').boundingBox(),
+      await sheet(page).locator('.ds[data-d="1"]').boundingBox(),
+    ];
+    expect([Math.round(m.x), Math.round(m.width), Math.round(p.x)]).toEqual([
+      Math.round(dm.x),
+      Math.round(dm.width),
+      Math.round(dp.x),
+    ]);
   });
 
   test("the open step's tile is ringed, its stripe in the routine's colour", async ({ page }) => {
