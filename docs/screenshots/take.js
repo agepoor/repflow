@@ -1,7 +1,7 @@
 /* Takes the README screenshots: `npm run screenshots` builds the site, opens it with the demo routines (demo.json, an
    export like Settings → Backup → Export JSON makes) and a made-up history, and saves each screen next to this file.
    The date, the time and the random combo order are fixed, so running it again only changes a picture when its screen
-   changed. Run it when a pull request changes a screen the README shows. */
+   changed. Each screen is taken in light and in dark mode. Run it when a pull request changes a screen the README shows. */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
@@ -112,23 +112,32 @@ const editor = async (page, name) => {
   await shot(page, name);
 };
 
-test.describe('phone', () => {
-  // the size most people use PunchPace at (Android); 1.5× keeps the files small and sharp at the README's width
-  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-  test('home', ({ page }) => home(page, 'home'));
-  test('run', ({ page }) => run(page, 'run'));
-  test('editor', ({ page }) => editor(page, 'editor'));
-  test('week', ({ page }) => week(page, 'week'));
-});
+/* Every screen in both modes, as the phone is set (the demo leaves Settings → Mode on the phone's choice): name.png in
+   light, name-dark.png in dark. The README shows the one that matches its reader's mode (a <picture> per screenshot) */
+for (const mode of ['light', 'dark']) {
+  const as = (name) => (mode === 'dark' ? name + '-dark' : name);
+  test.describe(mode, () => {
+    test.use({ colorScheme: mode });
 
-// a tablet propped up on its side while you train: the timer beside the step, the next steps under it
-test.describe('tablet', () => {
-  test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  test('run', ({ page }) => run(page, 'tablet-run'));
-});
+    test.describe('phone', () => {
+      // the size most people use PunchPace at (Android); 1.5× keeps the files small and sharp at the README's width
+      test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+      test('home', ({ page }) => home(page, as('home')));
+      test('run', ({ page }) => run(page, as('run')));
+      test('editor', ({ page }) => editor(page, as('editor')));
+      test('week', ({ page }) => week(page, as('week')));
+    });
 
-// at a desk: Home with the side bar, and this week and the last 12 weeks beside today
-test.describe('computer', () => {
-  test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  test('home', ({ page }) => home(page, 'computer-home'));
-});
+    // a tablet propped up on its side while you train: the timer beside the step, the next steps under it
+    test.describe('tablet', () => {
+      test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      test('run', ({ page }) => run(page, as('tablet-run')));
+    });
+
+    // at a desk: Home with the side bar, and this week and the last 12 weeks beside today
+    test.describe('computer', () => {
+      test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+      test('home', ({ page }) => home(page, as('computer-home')));
+    });
+  });
+}

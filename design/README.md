@@ -25,7 +25,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 - ✓ The focus ring (`--focus`) is at least **3:1** against every background.
 - Meaning isn't carried by colour alone: done, skipped and errors also have an icon or text.
 - A routine's **dot** says which routine it is (its colour), never its state: it is always a filled dot in the routine's colour, wherever a routine is listed. Up next's heading has the slash like every section heading, not a dot: its big name says which routine it is. State has a mark of its own: done is a ✓ (and a muted name) on Home, in This week and on the Routines page; skipped is a muted name with _Skipped_ in words on Home and the Routines page, and the name struck through in This week; This week also shows added once as a dashed outline. On the Routines page, whether a routine is on today is its toggle at the end of the row (+ or ✓), never its dot. Up next's progress bars count today's routines; they are bars, not dots.
-- Tints of a colour (a routine's icon circle, a move tag) are made with `color-mix()`, not by adding hex alpha to a colour.
+- Tints of a colour (a timeline tile, a move tag) are made with `color-mix()`, not by adding hex alpha to a colour.
 - ✓ Each token is used somewhere; remove tokens that aren't.
 
 **Spacing, type, shape, motion**
