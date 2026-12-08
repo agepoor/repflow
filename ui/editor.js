@@ -548,10 +548,8 @@ function renderSnd() {
   const o = cur.snd;
   eSnd.value = o ? 'own' : '';
   eSndBox.hidden = !o;
-  eSndBox.innerHTML = o
-    ? `<div class="muted fs-sm">Instead of Settings → Sound &amp; voice. Volume, vibrate and keep screen on stay the same for every routine.</div>` +
-      sndForm(o, 'R')
-    : '';
+  eSndNote.hidden = !o;
+  eSndBox.innerHTML = o ? sndForm(o, 'R') : '';
 }
 function playCombo(id, n) {
   const b = cur && cur.blocks.find((x) => x.id === id),

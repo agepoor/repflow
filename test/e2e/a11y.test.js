@@ -868,8 +868,8 @@ test.describe('the editor on a computer', () => {
     await page.getByRole('button', { name: 'Edit routine settings' }).click();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with Routine settings open').toEqual([]);
-    // the routine's own sound and voice in the 24rem panel (issue 253): one column, Voice beside Test with its name
-    // readable, and no label on a second line
+    // the routine's own sound and voice in the panel (issue 253): one column, its groups 20px apart, Voice beside Test
+    // with its name readable, and no label or the voice timing line on a second line
     await page.locator('#eSnd').selectOption('own');
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with its own sound').toEqual([]);
@@ -877,13 +877,27 @@ test.describe('the editor on a computer', () => {
       voice: b.querySelector('.fieldrow select').getBoundingClientRect().width,
       test: b.querySelector('.fieldrow button').getBoundingClientRect().top,
       voiceTop: b.querySelector('.fieldrow select').getBoundingClientRect().top,
-      wrapped: [...b.querySelectorAll('label:not(.srow)')]
-        .filter((l) => l.getBoundingClientRect().height > parseFloat(getComputedStyle(l).fontSize) * 2.2)
+      wrapped: [...b.querySelectorAll('label:not(.srow), details.info > summary')]
+        .filter((l) => {
+          const r = document.createRange();
+          r.selectNodeContents(l);
+          return (
+            r.getClientRects().length > 1 && new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1
+          );
+        })
         .map((l) => l.textContent.trim()),
+      groups: [...b.children].slice(1).map((g, i) => {
+        const a = b.children[i].getBoundingClientRect(),
+          r = g.getBoundingClientRect();
+        return Math.round(r.top - a.bottom);
+      }),
+      columns: [...b.querySelectorAll('.sndg')].map((g) => getComputedStyle(g).gridTemplateColumns.split(' ').length),
     }));
     expect.soft(box.voice, 'the Voice menu keeps room for a name').toBeGreaterThanOrEqual(180);
     expect.soft(box.test, 'Test beside the Voice menu').toBe(box.voiceTop);
     expect.soft(box.wrapped, 'labels on two lines').toEqual([]);
+    expect.soft(box.groups, 'its groups 20px apart').toEqual([20, 20, 20]);
+    expect.soft(box.columns, 'one column in the panel').toEqual([1, 1, 1]);
   });
 });
 

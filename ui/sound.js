@@ -444,21 +444,19 @@ function voiceLangs() {
     .sort();
   return v.length ? v : ['en-US', 'en-GB', 'nl-NL', 'es-ES', 'de-DE', 'fr-FR'];
 }
-/* sound & voice for routines: the defaults in Settings (k 'S': S) or a routine's own (k 'R': cur.snd), the same fields */
+/* sound & voice for routines: the defaults in Settings (k 'S': S) or a routine's own (k 'R': cur.snd), the same fields
+   and the same layout in both (issue 253): the switches as rows, like Settings → Run, then the fields in three groups
+   (the voice, counting, how it sounds), 20px apart; a group's two fields sit side by side where there's room */
 function sndForm(o, k) {
   const ls = voiceLangs();
   if (!ls.includes(o.lang)) ls.unshift(o.lang);
-  // a routine's own (Routine settings) has its switches as rows, like Settings → Run; Settings keeps them side by side
-  const own = k === 'R',
-    chk = (c, l) =>
-      own
-        ? `<label class="chk srow"><span class="srt">${l}</span><input type="checkbox" ${o[c] ? 'checked' : ''} ${does('change:sndSetChk', k, c)}></label>`
-        : `<label class="chk"><input type="checkbox" ${o[c] ? 'checked' : ''} ${does('change:sndSetChk', k, c)}> ${l}</label>`,
+  const chk = (c, l) =>
+      `<label class="chk srow"><span class="srt">${l}</span><input type="checkbox" ${o[c] ? 'checked' : ''} ${does('change:sndSetChk', k, c)}></label>`,
     rng = (c, l, a, b, tst) =>
       `<div><label for="snd${k}-${c}">${l} <span class="dh">${sndVal(c, o[c])}</span></label><input id="snd${k}-${c}" type="range" min="${a}" max="${b}" step="0.05" value="${o[c]}" ${does(tst ? 'input:sndRange change:sndTest' : 'input:sndRange', k, c)}></div>`;
   return (
-    `<div class="${own ? 'srows' : 'tg'}">${chk('beeps', 'Beeps') + chk('voice', 'Voice coach')}</div>` +
-    `
+    `<div class="srows">${chk('beeps', 'Beeps') + chk('voice', 'Voice coach')}</div>` +
+    `<div class="sndg">
   <div><label for="snd${k}-lang">Voice language</label><select id="snd${k}-lang" ${does('change:sndSetV', k, 'lang')}>${ls.map((l) => `<option ${l === o.lang ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
   <div><label for="snd${k}-voice">Voice</label><div class="fieldrow"><select id="snd${k}-voice" class="grow" ${does('change:sndVoice', k)}><option value="">Default for ${esc(o.lang)}</option>${langVoices(
     o.lang,
@@ -469,9 +467,8 @@ function sndForm(o, k) {
     )
     .join(
       '',
-    )}</select><button type="button" class="ib" style="padding:var(--space-1) var(--space-3)" ${does('click:testVoice', k)} title="Test voice">${svgi('play', 14)}Test</button></div></div>
-  <div style="grid-column:1/-1;margin-top:-8px">${vTimeInfo(o, k)}</div>
-  <div><label for="snd${k}-counts">Speak counts</label><select id="snd${k}-counts" ${does('change:sndSetV', k, 'speakCounts')}>
+    )}</select><button type="button" class="ib" style="padding:var(--space-1) var(--space-3)" ${does('click:testVoice', k)} title="Test voice">${svgi('play', 14)}Test</button></div>${vTimeInfo(o, k)}</div></div>
+  <div class="sndg"><div><label for="snd${k}-counts">Speak counts</label><select id="snd${k}-counts" ${does('change:sndSetV', k, 'speakCounts')}>
     ${[
       ['every', 'Every count'],
       ['reps', 'Rep numbers only'],
@@ -479,8 +476,8 @@ function sndForm(o, k) {
     ]
       .map(([v, l]) => `<option value="${v}" ${o.speakCounts === v ? 'selected' : ''}>${l}</option>`)
       .join('')}</select></div>
-  <div><label for="snd${k}-countdown">Countdown beeps (last s)</label><input id="snd${k}-countdown" type="number" min="0" max="10" value="${o.countdown}" ${does('input:sndSetN', k, 'countdown')}></div>
-  ${rng('rate', 'Voice speed', '0.7', '1.8', 1)}${rng('pitch', 'Voice pitch', '0.5', '1.5', 1)}`
+  <div><label for="snd${k}-countdown">Countdown beeps (last s)</label><input id="snd${k}-countdown" type="number" min="0" max="10" value="${o.countdown}" ${does('input:sndSetN', k, 'countdown')}></div></div>
+  <div class="sndg">${rng('rate', 'Voice speed', '0.7', '1.8', 1)}${rng('pitch', 'Voice pitch', '0.5', '1.5', 1)}</div>`
   );
 }
 /* how well this device knows the chosen voice's timing, in plain words */
@@ -496,7 +493,7 @@ function vTimeInfo(o, k) {
       : 'A few more workouts or test runs, with phrases of different lengths, make it precise.';
   return info(
     'vtime' + k,
-    `Voice timing on this device: ${st}`,
+    `Voice timing: ${st}`,
     `<p style="margin:0 0 var(--space-2)">While the voice speaks in a workout or test, the app times it. That's how the editor knows when a step, count or combo is too short to say. Phrases it has said are measured; new ones are estimated from how fast this voice speaks, more precisely the more it has heard. Measured is per voice speed: after a change, phrases are estimated again until the voice has said them at the new speed.</p><p class="m-0">${tip} Kept on this device, per voice.</p>`,
   );
 }

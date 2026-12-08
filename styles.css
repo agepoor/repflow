@@ -1486,12 +1486,6 @@ label .dh.bad {
 .settings > div > label {
   line-height: 1.25;
 }
-.settings .tg {
-  grid-column: 1/-1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-}
 #eSndBox[hidden] {
   display: none;
 }
@@ -1505,7 +1499,8 @@ label .dh.bad {
 }
 /* an explainer under a field and its hint, or under a row of fields: part of the same fields */
 .cuecount ~ details.info,
-.grid + details.info {
+.grid + details.info,
+.fieldrow + details.info {
   margin-top: var(--space-1);
 }
 /* a slider has a browser margin of its own: the label's 8px is the gap */
@@ -3224,19 +3219,26 @@ pre.report {
 .e2sec .sech {
   margin: 0;
 }
-/* a routine's own sound and voice (issue 253): one column in the section's own rhythm, no box, its switches as rows.
-   The 24rem panel on a computer is as narrow as a phone, so it never gets Settings' two columns */
+/* sound and voice for routines (ui/sound.js sndForm; issue 253), in Settings and as a routine's own alike: the switches
+   as rows, then its groups of fields (the voice, counting, how it sounds) 20px apart, as groups in a section are. A
+   group's two fields sit side by side where each gets 16rem (Settings on a tablet or computer; never the editor's 30rem panel), else one under the other, 12px apart */
 .sndbox {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-5);
+}
+.sndg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
 }
 /* Voice and its Test share a row only while the menu keeps room for a voice's name; else Test goes under it */
 .sndbox .fieldrow {
   flex-wrap: wrap;
 }
 .sndbox .fieldrow select {
-  flex: 1 1 14rem;
+  flex: 1 1 10rem;
   min-width: 0;
 }
 .e2 {
