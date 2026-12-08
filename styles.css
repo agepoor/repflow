@@ -97,7 +97,10 @@ a.btn {
   text-decoration: none;
   cursor: pointer;
 }
-:is(button, a.btn):hover {
+/* hover: a fill one step lighter. A plain selector on purpose: a kind or a component's own rule (a ghost's none, a
+   list row's) comes later with the same weight and keeps its background */
+button:hover,
+a.btn:hover {
   background: var(--fill-hover);
 }
 button.primary {
@@ -126,16 +129,10 @@ button.strong {
   border-color: var(--text);
   color: var(--bg);
 }
-button.strong:hover {
-  background: var(--text);
-}
 button.ghost {
   background: none;
   border-color: transparent;
   color: var(--text-muted);
-}
-button.ghost:hover {
-  background: var(--tint-2);
 }
 button.danger {
   color: var(--danger-text);

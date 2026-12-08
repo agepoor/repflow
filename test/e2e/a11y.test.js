@@ -804,6 +804,26 @@ const buttonProblems = (page, scope) =>
     return out;
   }, scope);
 
+// Only a filled button lights up under the pointer: a ghost button (Back, ×, Not now) and something you tap that reads
+// as text or a picture (a routine's name, the week, the heatmap) keep their background on hover. Each one is hovered
+// in turn; the names of those whose background changes.
+async function hoverFills(page, scope) {
+  const out = [];
+  for (const b of await page.locator(`${scope} :is(button.ghost, button.tap)`).all()) {
+    if (!(await b.isVisible())) continue;
+    await page.mouse.move(0, 0);
+    const before = await b.evaluate((e) => getComputedStyle(e).backgroundColor);
+    await b.hover();
+    await page.waitForTimeout(150); // past any transition
+    const [after, name] = await b.evaluate((e) => [
+      getComputedStyle(e).backgroundColor,
+      (e.getAttribute('aria-label') || e.textContent).trim().replace(/\s+/g, ' ').slice(0, 30),
+    ]);
+    if (after !== before) out.push(`${name}: ${before} → ${after}`);
+  }
+  return out;
+}
+
 test('every screen: each text button is one of the kinds, buttons in a row one gap apart', ({ page }) =>
   everyScreen(page, async (page, scope) => {
     expect.soft(await buttonProblems(page, scope), `buttons in ${scope}`).toEqual([]);
@@ -817,7 +837,9 @@ test.describe('buttons on a computer', () => {
     await page.goto('./');
     await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
     expect.soft(await buttonProblems(page, 'body'), 'Home and the side bar').toEqual([]);
+    expect.soft(await hoverFills(page, 'body'), 'Home: ghost buttons and tap areas with a hover fill').toEqual([]);
     await page.getByRole('button', { name: 'All routines' }).click();
+    expect.soft(await hoverFills(page, '#routines'), 'Routines: hover fills').toEqual([]);
     await page.locator('#rlist button.info').first().click();
     await page.locator('#e2Tl .tls.work').first().click();
     await expect(page.locator('#edSheet')).toBeVisible();
