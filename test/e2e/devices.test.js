@@ -28,15 +28,28 @@ const SHORT = [
     blocks: [{ id: 'b1', type: 'timed', name: 'Work', work: 8 }],
   },
 ];
+/* two routines that run a while, for the tests that don't need one to finish */
+const TWO = ['One', 'Two'].map((name, i) => ({
+  id: name.toLowerCase(),
+  name,
+  color: i ? 'green' : 'blue',
+  rounds: 1,
+  prep: 5,
+  cv: 3,
+  blocks: [{ id: 'b1', type: 'timed', name: 'Work', work: 60 }],
+}));
 /* a device signed in to the test account; 'Desktop Chrome' says Windows, so the app calls it "Windows PC".
-   routines: what's on it the first time it opens (the presets when left out) */
+   routines: what's on it the first time it opens (TWO when left out), planned for every day so Home lists them with
+   their play buttons (#207: Home shows only today), and Up next off, so the first play button is the first row's */
 async function device(browser, baseURL, kind, routines) {
   const ctx = await browser.newContext({ ...devices[kind], baseURL, serviceWorkers: 'block' });
   await ctx.route('**/cloud.js', (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
   await ctx.addInitScript((rs) => {
     localStorage.setItem('rf2_acct', '1'); // signed in before: sync starts on opening
-    if (rs && localStorage.getItem('rf2_routines') === null) localStorage.setItem('rf2_routines', JSON.stringify(rs));
-  }, routines || null);
+    if (localStorage.getItem('rf2_routines') !== null) return;
+    localStorage.setItem('rf2_routines', JSON.stringify(rs.map((r) => ({ ...r, days: [0, 1, 2, 3, 4, 5, 6] }))));
+    localStorage.setItem('rf2_meta', JSON.stringify({ deleted: {}, orderTs: 0, parts: { off: true, ts: 1 } }));
+  }, routines || TWO);
   await ctx.exposeFunction('ppGetRun', () => shared);
   await ctx.exposeFunction('ppSetRun', (v) => {
     shared = stored(v);
@@ -58,6 +71,36 @@ async function startAndPause(page) {
   await expect.poll(() => shared && shared.p).toBeTruthy();
 }
 const banner = (page) => page.locator('#liveBar');
+
+// issue 215: a routine running on another device has its own row above Up next, so Up next suggests another one and
+// the list doesn't show it twice; once it's stopped there, it's back
+test('a routine running on another device is left out of Up next and the list, until it stops', async ({
+  browser,
+  baseURL,
+}) => {
+  const pc = await device(browser, baseURL, 'Desktop Chrome');
+  const phone = await device(browser, baseURL, 'Pixel 7');
+  // Up next on, on the phone (the test devices start with it off)
+  await phone.evaluate(() =>
+    localStorage.setItem('rf2_meta', JSON.stringify({ deleted: {}, orderTs: 0, parts: { ts: 2 } })),
+  );
+  await phone.reload();
+  await expect(phone.locator('#list .nxname')).toHaveText('One');
+  await startAndPause(pc);
+  await expect(banner(phone)).toContainText('One');
+  await expect(banner(phone)).toContainText('Paused on Windows PC');
+  await expect(phone.locator('#list .nxname')).toHaveText('Two');
+  await expect(phone.locator('#list .rcard', { hasText: 'One' })).toHaveCount(0);
+  // the banner says where it is: the device on top, the routine's step under its name
+  await expect(banner(phone).locator('.lbw')).toHaveText('Paused on Windows PC');
+  await expect(banner(phone).locator('.muted')).toContainText('Round 1/1');
+  // opened on the phone and stopped everywhere: One is Up next again
+  await banner(phone).getByRole('button', { name: 'Open' }).click();
+  await phone.getByRole('button', { name: 'Stop', exact: true }).click();
+  await phone.getByRole('button', { name: 'Stop everywhere' }).click();
+  await expect(banner(phone)).toBeEmpty();
+  await expect(phone.locator('#list .nxname')).toHaveText('One');
+});
 
 test('a following device asks: stop the workout everywhere, or only close it here', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome');
@@ -86,7 +129,7 @@ test('a following device asks: stop the workout everywhere, or only close it her
   expect(shared.end).toBe('stop');
 });
 
-test('a paused workout whose device is gone can be stopped from the banner', async ({ browser, baseURL }) => {
+test('a paused workout whose device is gone can be opened and stopped', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome');
   await startAndPause(pc);
   // the PC is gone, as after Reset all gave it a new device code: no device plays the workout any more
@@ -95,8 +138,8 @@ test('a paused workout whose device is gone can be stopped from the banner', asy
 
   const phone = await device(browser, baseURL, 'Pixel 7');
   await expect(banner(phone)).toContainText('Paused on Windows PC');
-  await banner(phone).getByRole('button', { name: 'Stop this workout' }).click();
-  await expect(phone.locator('#ask')).toContainText('Stopping it ends it on every device');
+  await banner(phone).getByRole('button', { name: 'Open' }).click();
+  await phone.getByRole('button', { name: 'Stop', exact: true }).click();
   await phone.getByRole('button', { name: 'Stop everywhere' }).click();
   await expect(banner(phone)).toBeEmpty();
   expect(shared.end).toBe('stop');
@@ -171,12 +214,19 @@ const close = (page) => page.locator('#doneView').getByRole('button', { name: 'C
 test('a routine deleted while it runs finishes with only Close', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
   await expect(pc.locator('#syncDot')).toBeHidden(); // synced: a sync that ends later would bring the routine back
+  /* paused while the other window deletes it: on a slow machine opening that window can take longer than the 8 s
+     workout, which would then end before the routine is gone and rightly offer Again */
   await pc.locator('#list button.go').first().click();
-  await expect.poll(() => shared && shared.sid).toBeTruthy();
+  await expect(pc.locator('#run')).toHaveClass(/\bon\b/);
+  await pc.locator('#pp').click();
+  await expect.poll(() => shared && shared.p).toBeTruthy();
   await deleteElsewhere(pc);
+  // played only once this window has taken in the change (fromOtherWindow waits a moment)
+  await expect.poll(() => pc.evaluate(async () => (await import('./ui/storage.js')).R.length)).toBe(0);
+  await pc.locator('#pp').click();
 
   await expect(pc.locator('#run')).toHaveClass(/\bfin\b/, { timeout: 15000 });
-  await expect(pc.locator('#doneView')).toContainText('Workout complete');
+  await expect(pc.locator('#doneView')).toContainText('Done');
   await expect(close(pc)).toBeVisible();
   await expect(again(pc)).toHaveCount(0);
   expect(await logged(pc)).toEqual([shared.sid]);
@@ -216,7 +266,11 @@ test('a workout that ended long before the app was opened again asks before logg
 /* signing out on the controller (#118): the other devices close the workout instead of finishing and logging it */
 async function signOutMidWorkout(page, how) {
   await page.locator('#minBtn').click();
-  await page.locator('#setBtn').click();
+  // Home's gear on a phone, the side bar's Settings on a computer (issue 193)
+  await page
+    .getByRole('button', { name: /^Settings\b/ })
+    .first()
+    .click();
   if (how === 'reset') {
     await page.getByRole('button', { name: 'Reset all' }).click();
     await page.getByRole('button', { name: 'Reset this device' }).click();
@@ -274,30 +328,36 @@ test('starting a routine while another device runs one asks first; Cancel keeps 
   const first = await pc.locator('#list .info b').first().textContent();
   const asked = [];
 
-  // Cancel: nothing changes on either device
+  // Cancel: nothing changes on either device. The phone's Home lists only the other routine: the one running on the
+  // PC has its own row above (issue 215)
   phone.once('dialog', (d) => {
     asked.push(d.message());
     d.dismiss();
   });
-  await phone.locator('#list button.go').nth(1).click();
+  await expect(phone.locator('#list .rcard', { hasText: first })).toHaveCount(0);
+  await phone.locator('#list button.go').first().click();
   expect(asked[0]).toMatch(new RegExp(`^Stop “${first}” on Windows PC and start “.+”\\?$`));
   await expect(phone.locator('#run')).not.toHaveClass(/\bon\b/);
   await expect(banner(phone)).toContainText('Live on Windows PC');
   expect(shared.sid).toBe(sid);
   await expect(pc.locator('#run')).toHaveClass(/\bon\b/);
 
-  // the same routine: start it again here
+  // the same routine, as a test run from its editor (Home doesn't offer it here): start it again here
   phone.once('dialog', (d) => {
     asked.push(d.message());
     d.dismiss();
   });
-  await phone.locator('#list button.go').first().click();
+  await phone.getByRole('button', { name: 'All routines' }).click();
+  await phone.locator('#rlist button.info', { hasText: first }).click();
+  await phone.locator('#edit .tst').click();
   expect(asked[1]).toBe(`Stop “${first}” on Windows PC and start it again here?`);
   expect(shared.sid).toBe(sid);
+  await phone.locator('#edit').getByTitle('Back').click();
+  await phone.locator('#routines').getByRole('button', { name: 'Back' }).click();
 
   // OK: the phone runs the new one, the PC switches to it
   phone.once('dialog', (d) => d.accept());
-  await phone.locator('#list button.go').nth(1).click();
+  await phone.locator('#list button.go').first().click();
   await expect(phone.locator('#run')).toHaveClass(/\bon\b/);
   await expect.poll(() => shared.sid).not.toBe(sid);
   expect(shared.dn).toBe('Android phone');

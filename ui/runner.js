@@ -12,11 +12,11 @@ import {
   unbox,
 } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
-import { build, callTxt, moves, rTot, spoken, stepLen } from '../core/steps.js';
-import { fmt } from '../core/time.js';
-import { cur, editOn, saveRoutine, vfAll } from './editor.js';
+import { build, callTxt, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
+import { fmt, fmtDur } from '../core/time.js';
+import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
-import { COLORS, NEWER, esc, svgi, tint, toast } from './html.js';
+import { COLORS, NEWER, esc, svgi, toast } from './html.js';
 import {
   BGT,
   SAYB,
@@ -136,14 +136,27 @@ function wake() {
    round, progress, pause); tap the card to expand it again. One workout at a time. An archived one shows on top; the Order view shows only the order. */
 let MINI = false,
   MORPH = null;
-const liveIn = () => R.some((r) => r.id === X.r.id && !r.archived);
 function liveCard() {
   const r = X.r,
     c = COLORS[r.color] || COLORS.blue,
     p = X.p != null;
-  // the whole card opens the workout; its name is a button (no action of its own: the click reaches the card's), so a
-  // keyboard and a screen reader reach it (issue 131)
-  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><div class="dot" style="background:${tint(c, 13)};color:${c}">${svgi(iconKey(r), 22)}</div><button type="button" class="info" title="Open workout"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></button><span class="mexp" aria-hidden="true">${svgi('up', 18)}</span><button class="go primary" id="mbPP" style="background:${c};border-color:${c}" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 22)}</button><i id="mbP"></i></div>`;
+  /* the banner on Home above Up next (issue 215): "In progress" on top, the routine's dot, its name and where it is under
+     it, then pause or play in its colour, and a thin bar for how far along it is. The whole banner opens the workout;
+     its name is a button (no action of its own: the click reaches the banner's), so a keyboard and a screen reader
+     reach it (issue 131) */
+  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><span class="lbw">In progress</span><span class="lbn"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
+}
+// where a workout shared by another device is, for its row on Home (issue 215): its step and round, as the minimized
+// card says them; '' when it can't be read
+function stepOf(v) {
+  try {
+    const r = norm(mig(typeof v.r === 'string' ? JSON.parse(v.r) : v.r)),
+      st = build(r),
+      s = st[Math.max(0, Math.min(st.length - 1, v.i | 0))];
+    return s ? `${s.seq && !s.label ? s.blk : s.label} · Round ${s.round}/${r.rounds}` : '';
+  } catch (e) {
+    return '';
+  }
 }
 const shown = (el) => (el && el.offsetParent ? el.getBoundingClientRect() : null);
 function minRun(back) {
@@ -239,11 +252,7 @@ function openRun() {
   MINI = false;
   miniUI();
   rName.innerHTML =
-    svgi(iconKey(X.r), 16) +
-    '<span>' +
-    esc(X.r.name) +
-    '</span>' +
-    (X.r.test ? '<span class="muted" title="Not logged">· Test</span>' : '');
+    '<span>' + esc(X.r.name) + '</span>' + (X.r.test ? '<span class="muted" title="Not logged">· Test</span>' : '');
   run.classList.remove('fin');
   run.classList.add('on');
   wake();
@@ -403,20 +412,16 @@ function askStop() {
 }
 function endRun() {
   const stay = run.classList.contains('fin') && LAST && LAST.min; // finished while minimized: Close returns to where you were
+  // a test run from the editor goes back to it (issue 151), also from its Done screen
+  const r0 = X && X.r ? X.r : run.classList.contains('fin') && LAST ? LAST.r : null,
+    test = r0 && r0.test && r0.id;
   if (X && X.steps && mine()) pushRun('stop');
   closeRun();
+  if (test && !stay && afterTest(test)) return banner();
   if (!stay) show('lib');
-  else if (document.getElementById('lib').classList.contains('on')) renderList();
+  else if (document.querySelector('#lib.on, #routines.on')) renderList();
   banner();
   refocus();
-}
-/* ends a workout this device isn't showing (× on the home-screen banner), as stopped by this device, so every device
-   closes it. v is the run as the account stores it: the same fields as runDoc */
-function stopShared(v) {
-  if (!v || !v.sid || !(CU && CLOUD && CR1 && !SWITCH)) return;
-  const d = { ...v, by: DEV.id, dn: DEV.name, u: Math.max(NOW(), (+v.u || 0) + 1), end: 'stop' };
-  LASTDOC = d;
-  CLOUD.setRun(d, SEEN).catch(() => {});
 }
 /* before signing out on the controller (issue 118): the account learns the workout stopped, so the other devices close it
    instead of finishing and logging it on the clock. It keeps running here: the local copy gets the same time and device
@@ -437,11 +442,12 @@ function claim() {
 }
 function ppIcon() {
   const p = !!(X && X.p != null);
-  pp.innerHTML = svgi(p ? 'play' : 'pause', 30);
+  // the label shows only beside the bar (styles.css), where Pause is a wide button as in the Focus design
+  pp.innerHTML = `${svgi(p ? 'play' : 'pause', 30)}<span class="ppl">${p ? 'Resume' : 'Pause'}</span>`;
   pp.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   const b = document.getElementById('mbPP');
   if (b) {
-    b.innerHTML = svgi(p ? 'play' : 'pause', 22);
+    b.innerHTML = svgi(p ? 'play' : 'pause', 20);
     b.setAttribute('aria-label', p ? 'Resume' : 'Pause');
   }
 }
@@ -488,19 +494,33 @@ function setStep(i, at) {
 function stepUI() {
   const i = X.i,
     s = X.steps[i],
-    c = color(s);
-  run.style.background = `radial-gradient(circle at 50% 45%, ${tint(c, 33)}, var(--bg) 75%), var(--bg)`;
+    c = color(s),
+    n = X.steps[i + 1],
+    bar = S.timer !== 'circle'; // the timer as a bar (the default) or the circle: Settings → Timer, a device setting
+  // Focus: a plain screen; the step's colour (grey get ready, the routine's colour for work, green rest) marks the
+  // slash before the step name and the ring, and the number turns grey outside work (styles.css, #run[data-kind])
+  run.style.setProperty('--sc', c);
+  run.dataset.kind = s.kind;
+  run.dataset.timer = bar ? 'bar' : 'circle';
+  kindL.textContent =
+    s.type === 'wait' ? 'Ready?' : s.kind === 'prep' ? 'Get ready' : s.kind === 'rest' ? 'Rest' : 'Work';
   ring.style.stroke = c;
-  phase.textContent = s.seq ? s.blk : s.label;
-  phase.style.color = c;
+  // beside the bar the kind of step (Get ready, Rest) is over the number already, so the line under it says what comes
+  // after it instead, as in the Focus design
+  const ahead = bar && s.kind !== 'work' && s.type === 'time' && n && n.type !== 'wait';
+  phase.textContent = ahead ? `${i === 0 ? 'Up first' : 'Next'}: ${n.seq ? n.blk : n.label}` : s.seq ? s.blk : s.label;
   // a screen reader hears each new step; the voice coach already says it when it's on (issue 131)
   if (X.said !== i) {
     X.said = i;
     if (!vOn()) runSay.textContent = s.label;
   }
+  // a combo or a sequence's move keeps two lines' room for the whole step, so a longer or shorter one moves nothing
+  run.classList.toggle('calls', !!(s.boxing || s.seq));
   showCall(s.seq ? s.label : X.ct, false);
-  rRound.textContent = `Round ${s.round}/${X.r.rounds}`;
-  const n = X.steps[i + 1];
+  // beside the bar: the step of the workout, and the round only when there's more than one
+  rRound.textContent = bar
+    ? `${i + 1} / ${X.steps.length}${X.r.rounds > 1 ? ` · Round ${s.round}/${X.r.rounds}` : ''}`
+    : `Round ${s.round}/${X.r.rounds}`;
   next.textContent = n
     ? n.type === 'wait'
       ? n.seq
@@ -508,11 +528,29 @@ function stepUI() {
         : `Next: ${n.label === 'Next round' ? `Round ${n.round} · ` : ''}${X.steps[i + 2] ? X.steps[i + 2].label + ' · ' : ''}tap to start`
       : `Next: ${n.label}${n.type === 'reps' ? ` · ${n.reps}×` : ` · ${fmt(n.dur)}`}`
     : 'Last one — finish strong';
+  // with the step after this one already under the number: the one after that
+  const n2 = X.steps[i + 2];
+  pNext.textContent = !ahead
+    ? next.textContent
+    : n2
+      ? `Then: ${n2.label}${n2.type === 'reps' ? ` · ${n2.reps}×` : n2.type === 'wait' ? '' : ` · ${fmt(n2.dur)}`}`
+      : 'Then the end';
+  // Coming up (issue 193): the next four steps, each with its colour and how long, on a wide screen on its side
+  const more = X.steps.slice(i + 1, i + 5);
+  comingL.innerHTML = more.length
+    ? more
+        .map(
+          (m) =>
+            `<li style="--sc:${color(m)}"><span class="ell">${esc(m.label)}</span><span>${m.type === 'wait' ? 'Tap' : m.type === 'reps' ? m.reps + '×' : fmt(m.dur)}</span></li>`,
+        )
+        .join('')
+    : '<li class="last"><span>Last one — finish strong</span></li>';
+  const tgt = bar ? 'the number' : 'the circle';
   tapHint.textContent =
     s.type === 'wait'
-      ? 'Tap the circle when ready · space works too'
+      ? `Tap ${tgt} when ready · space works too`
       : s.type === 'reps' && s.mode === 'tap'
-        ? 'Tap the circle for each ' + (s.counts > 1 ? 'count' : 'rep') + ' · space works too'
+        ? `Tap ${tgt} for each ` + (s.counts > 1 ? 'count' : 'rep') + ' · space works too'
         : vnTxt(s);
   tapHint.classList.toggle('rsv', !!s.boxing && vOn()); // room for the voice line, so nothing moves when it shows up
   // text under the number: room is kept for the whole step (nothing jumps within a step), and only when the step has text,
@@ -626,16 +664,15 @@ function showDone() {
     e = entry.dur,
     nx = r.test || !partsOn() ? null : upNext(), // nx: what's left for today, one tap away
     again = R.some((x) => x.id === r.id); // the routine may have been deleted while it ran: then only Close (issue 120)
-  const st = [
-    [`${Math.floor(e / 60)}:${String(e % 60).padStart(2, '0')}`, 'Time'],
-    [r.rounds, r.rounds === 1 ? 'Round' : 'Rounds'],
-  ];
+  const time = `${Math.floor(e / 60)}:${String(e % 60).padStart(2, '0')}`,
+    st = [[r.rounds, r.rounds === 1 ? 'Round' : 'Rounds']];
   if (entry.reps) st.push([entry.reps, 'Reps']);
   if (entry.calls) st.push([entry.calls, 'Combos']);
-  doneView.innerHTML = `<div class="badge">${svgi('check', 48, 3)}</div><h2>Workout complete</h2><div class="dname">${svgi(iconKey(r), 16)}<span>${esc(r.name)}</span></div>${ask ? `<div class="streak text-muted">Ended while the app was closed · <button class="ghost" style="padding:var(--space-half) var(--space-1);color:var(--accent-text);font-weight:700" ${does('click:logLate')}>Log it</button></div>` : !L ? `<div class="streak text-muted">${svgi('nolog', 16)}${r.test ? 'Test run · not logged' : 'Not logged'}</div>` : (H.find((h) => h.id === entry.id) || entry).streak === false ? `<div class="streak text-muted">${svgi('nolog', 16)}Logged · not counted for streak</div>` : L.cur ? `<div class="streak">${svgi('flame', 16)}${L.cur}-day streak${L.newBest ? ' · new best!' : ''}</div>` : ''}
-    <div class="stats" style="grid-template-columns:repeat(${st.length},1fr)">${st.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
-    ${nx ? `<button class="primary nextb" style="background:${COLORS[nx.color] || ''};border-color:${COLORS[nx.color] || ''}" ${does('click:startRun', nx.id)}>${svgi('play', 20)}<span>Next: ${esc(nx.name)} · ~${fmt(rTot(nx))}</span></button>` : ''}
-    <div class="acts"><button ${does('click:stopRun')}>${svgi('x', 18)}Close</button>${again ? `<button class="${nx ? '' : 'primary'}" style="${nx ? '' : `background:${COLORS[r.color] || ''};border-color:${COLORS[r.color] || ''}`}" ${does('click:startRun', r.id, !!r.test)}>${svgi('play', 18)}Again</button>` : ''}</div>`;
+  // Focus: Done with the slash in the routine's colour, its name, the time as the big number, the rest in a row
+  doneView.innerHTML = `<div class="dhead" style="--c:${COLORS[r.color] || ''}"><span class="dlab">Done</span><h2>${esc(r.name)}</h2></div><div class="dtime" aria-label="Time ${time}">${time}</div>${ask ? `<div class="streak text-muted">Ended while the app was closed · <button class="ghost" style="padding:var(--space-half) var(--space-1);color:var(--accent-text);font-weight:700" ${does('click:logLate')}>Log it</button></div>` : !L ? `<div class="streak text-muted">${svgi('nolog', 16)}${r.test ? 'Test run · not logged' : 'Not logged'}</div>` : (H.find((h) => h.id === entry.id) || entry).streak === false ? `<div class="streak text-muted">${svgi('nolog', 16)}Logged · not counted for streak</div>` : L.cur ? `<div class="streak">${svgi('flame', 16)}${L.cur}-day streak${L.newBest ? ' · new best!' : ''}</div>` : ''}
+    <div class="stats">${st.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
+    ${nx ? `<button class="primary nextb" ${does('click:startRun', nx.id)}>${svgi('play', 20)}<span>Next: ${esc(nx.name)} · ~${fmt(rTot(nx))}</span></button>` : ''}
+    <div class="acts"><button ${does('click:stopRun')}>${svgi('x', 18)}Close</button>${again ? `<button class="${nx ? '' : 'primary'}" ${does('click:startRun', r.id, !!r.test)}>${svgi('play', 18)}Again</button>` : ''}</div>`;
 }
 function logLate() {
   if (!LAST || !LAST.ask) return;
@@ -727,7 +764,8 @@ function showCall(c, flash = true) {
   if (!c) return;
   const L = c.length,
     w = Math.max(...c.split(/\s+/).map((x) => x.length), Math.ceil(L / 3));
-  call.style.fontSize = L <= 10 ? '' : `min(56px, ${Math.round(480 / w)}px, ${(140 / w).toFixed(1)}vw)`;
+  // never bigger than a short combo (var(--call-fs)), only smaller where it's long
+  fitText(call, L <= 10 ? '' : `min(var(--call-fs), ${Math.round(480 / w)}px, ${(140 / w).toFixed(1)}vw)`);
   if (flash) {
     call.classList.remove('flash');
     void call.offsetWidth;
@@ -904,7 +942,21 @@ function fitBig() {
 }
 function fitCue() {
   const L = cueLine.textContent.length;
-  cueLine.style.fontSize = L <= 10 ? '' : `min(${Math.round(420 / L) + 10}px, ${((4.6 * 10) / L + 1.2).toFixed(1)}vh)`;
+  fitText(cueLine, L <= 10 ? '' : `min(${Math.round(420 / L) + 10}px, ${((4.6 * 10) / L + 1.2).toFixed(1)}vh)`);
+}
+/* the combo and the cue line keep a fixed room while a step runs (styles.css, nothing moves): a text that doesn't fit
+   at its size gets smaller until it does, instead of making the room bigger. Only when the text changes: it reads the
+   layout */
+function fitText(el, size) {
+  const key = el.textContent + '|' + size + '|' + innerWidth + 'x' + innerHeight;
+  if (el.dataset.fit === key) return;
+  el.dataset.fit = key;
+  el.style.fontSize = size;
+  for (let k = 0; k < 14 && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1); k++) {
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs <= 12) break;
+    el.style.fontSize = Math.max(12, fs * 0.9) + 'px';
+  }
 }
 function render() {
   if (!X || !X.steps) return;
@@ -994,9 +1046,17 @@ function render() {
     });
   }
   ring.style.strokeDashoffset = s.type === 'wait' ? 0 : 289.03 * (1 - Math.min(1, frac));
-  // overall progress
-  const tot = X.steps.length;
-  rBar.style.width = ((X.i + Math.min(1, frac)) / tot) * 100 + '%';
+  // overall progress: by steps in the top bar; by time beside the bar, with what's left (steps without a length, a tap
+  // to start or reps you tap, count by steps there too)
+  const tot = X.steps.length,
+    byStep = ((X.i + Math.min(1, frac)) / tot) * 100;
+  rBar.style.width = byStep + '%';
+  if (run.dataset.timer === 'bar') {
+    const all = timeLeft(X.steps, 0, 0),
+      left = timeLeft(X.steps, X.i, s.type === 'time' || s.mode === 'guided' ? t : 0);
+    pBar.style.width = (all ? (1 - left / all) * 100 : byStep) + '%';
+    pLeft.textContent = `${fmtDur(left)} left`;
+  }
   if (MINI) miniTx();
 }
 // for the modules that replace these
@@ -1015,8 +1075,8 @@ export {
   LAST,
   pushRun,
   MINI,
-  liveIn,
   liveCard,
+  stepOf,
   minRun,
   maxRun,
   miniTx,
@@ -1025,7 +1085,6 @@ export {
   restoreRun,
   closeRun,
   stopRun,
-  stopShared,
   leaveRun,
   ppIcon,
   togglePause,

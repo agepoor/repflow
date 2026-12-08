@@ -1,11 +1,12 @@
 /* Takes the README screenshots: `npm run screenshots` builds the site, opens it with the demo routines (demo.json, an
    export like Settings → Backup → Export JSON makes) and a made-up history, and saves each screen next to this file.
    The date, the time and the random combo order are fixed, so running it again only changes a picture when its screen
-   changed. Run it when a pull request changes a screen the README shows. */
+   changed. Each screen is taken in light and in dark mode. Run it when a pull request changes a screen the README shows. */
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 
-const DIR = new URL('./', import.meta.url).pathname;
+const DIR = fileURLToPath(new URL('./', import.meta.url)); // a path that works on Windows too (not URL.pathname)
 const DEMO = JSON.parse(readFileSync(new URL('./demo.json', import.meta.url), 'utf8'));
 const rid = (name) => DEMO.routines.find((r) => r.name === name).id;
 
@@ -89,8 +90,10 @@ const home = async (page, name) => {
   await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
   await shot(page, name);
 };
+// on a tablet or computer the side bar opens the week; on a phone, the button on Home
 const week = async (page, name) => {
-  await page.locator('#weekBtn').click();
+  const side = page.locator('#side [data-v="week"]');
+  await ((await side.isVisible()) ? side : page.locator('#weekBtn')).click();
   await expect(page.locator('#week')).toHaveClass(/\bon\b/);
   await shot(page, name);
 };
@@ -102,38 +105,39 @@ const run = async (page, name) => {
   await expect(page.locator('#big')).toHaveText('2:54');
   await shot(page, name, 'jpeg'); // the run screen's gradient is smaller as a JPEG
 };
-// the boxing block, with each combo's moves in their tone colours
+// the editor: the routine's outline under its timeline
 const editor = async (page, name) => {
-  await page.locator(`[data-id="${rid('Shadow boxing 3 × 3')}"] .info`).click();
-  await expect(page.locator('#edit')).toHaveClass(/\bon\b/);
-  await page.locator('summary', { hasText: 'Show moves per combo' }).click();
-  await page
-    .locator('#blocks .block')
-    .first()
-    .evaluate((e) => {
-      e.scrollIntoView({ block: 'start' });
-      scrollBy(0, -16);
-    });
+  await page.locator(`#lib [data-id="${rid('Shadow boxing 3 × 3')}"] .info`).click();
+  await expect(page.locator('#e2List')).toBeVisible();
   await shot(page, name);
 };
 
-test.describe('phone', () => {
-  // the size most people use PunchPace at (Android); 1.5× keeps the files small and sharp at the README's width
-  test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
-  test('home', ({ page }) => home(page, 'home'));
-  test('run', ({ page }) => run(page, 'run'));
-  test('editor', ({ page }) => editor(page, 'editor'));
-  test('week', ({ page }) => week(page, 'week'));
-});
+/* Every screen in both modes, as the phone is set (the demo leaves Settings → Mode on the phone's choice): name.png in
+   light, name-dark.png in dark. The README shows the one that matches its reader's mode (a <picture> per screenshot) */
+for (const mode of ['light', 'dark']) {
+  const as = (name) => (mode === 'dark' ? name + '-dark' : name);
+  test.describe(mode, () => {
+    test.use({ colorScheme: mode });
 
-// a tablet propped up while you train
-test.describe('tablet', () => {
-  test.use({ viewport: { width: 800, height: 1280 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  test('run', ({ page }) => run(page, 'tablet-run'));
-});
+    test.describe('phone', () => {
+      // the size most people use PunchPace at (Android); 1.5× keeps the files small and sharp at the README's width
+      test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+      test('home', ({ page }) => home(page, as('home')));
+      test('run', ({ page }) => run(page, as('run')));
+      test('editor', ({ page }) => editor(page, as('editor')));
+      test('week', ({ page }) => week(page, as('week')));
+    });
 
-// planning the week at a desk
-test.describe('computer', () => {
-  test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
-  test('week', ({ page }) => week(page, 'computer-week'));
-});
+    // a tablet propped up on its side while you train: the timer beside the step, the next steps under it
+    test.describe('tablet', () => {
+      test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+      test('run', ({ page }) => run(page, as('tablet-run')));
+    });
+
+    // at a desk: Home with the side bar, and this week and the last 12 weeks beside today
+    test.describe('computer', () => {
+      test.use({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+      test('home', ({ page }) => home(page, as('computer-home')));
+    });
+  });
+}

@@ -7,6 +7,7 @@ import { recentErrors } from './errors.js';
 import { sndForm, vdShow, volCtl, volShow } from './sound.js';
 import { R, S, persist, setR } from './storage.js';
 import { cloud, resetDevice, setSync, syncCard, syncState } from './sync.js';
+import { MODES, applyMode, modeOf } from './theme.js';
 import { renderList, renderParts, show } from './views.js';
 // Reset all: the whole device starts over, signed out first if signed in (ui/sync.js resetDevice)
 const resetAll = () => resetDevice();
@@ -26,12 +27,54 @@ function setOpt(k, v) {
   S[k] = v;
   persist();
 } // a device setting from its checkbox
+// a row of radio buttons like the editor's choices: Mode (light, dark or as the phone is, ui/theme.js) and the run
+// screen's Timer
+const choice = (key, label, opts, cur, act) =>
+  `<span class="lbl2" id="${key}L">${label}</span><div class="seg" role="radiogroup" aria-labelledby="${key}L">${opts
+    .map(
+      ([v, l]) =>
+        `<button type="button" role="radio" id="${key}-${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}" ${does(act, v)}>${l}</button>`,
+    )
+    .join('')}</div>`;
+const markChoice = (key, opts, v) =>
+  opts.forEach(([k]) => {
+    const b = document.getElementById(`${key}-${k}`);
+    if (!b) return;
+    b.setAttribute('aria-checked', String(k === v));
+    b.classList.toggle('on', k === v);
+  });
+const modeChoice = () => choice('mode', 'Mode', MODES, modeOf(), 'click:setMode');
+// the run screen's timer: a bar under the number (Focus, the default) or the circle around it. A device setting, like the
+// volume: a phone held at arm's length and a computer across the room can differ
+const TIMERS = [
+  ['bar', 'Bar'],
+  ['circle', 'Circle'],
+];
+const timerOf = () => (S.timer === 'circle' ? 'circle' : 'bar');
+// a row of Settings with a switch at its end: the name, a hint under it, and the checkbox the label taps
+const switchRow = (name, hint, on, act) =>
+  `<label class="chk srow"><span class="srt">${name}${hint ? `<span class="muted">${hint}</span>` : ''}</span><input type="checkbox" ${on ? 'checked' : ''} ${act}></label>`;
+function setMode(v) {
+  S.mode = v;
+  persist();
+  applyMode();
+  markChoice('mode', MODES, v);
+}
+function setTimer(v) {
+  S.timer = v;
+  persist();
+  markChoice('timer', TIMERS, v);
+}
 function openSettings() {
   setTimeout(vdShow);
-  devForm.innerHTML = `<div class="span-all"><label>Volume</label>${volCtl('inline')}</div>
-  <div class="tg"><label class="chk"><input type="checkbox" ${S.vibrate ? 'checked' : ''} ${does('change:setOptChk', 'vibrate')}> Vibrate (Android)</label>
-  <label class="chk"><input type="checkbox" ${S.wake ? 'checked' : ''} ${does('change:setOptChk', 'wake')}> Keep screen on</label>
-  <label class="chk"><input type="checkbox" ${S.newEd ? 'checked' : ''} ${does('change:setOptChk', 'newEd')}> Try the new editor</label></div>`;
+  modeForm.innerHTML = modeChoice();
+  timerForm.innerHTML = choice('timer', 'Timer', TIMERS, timerOf(), 'click:setTimer');
+  devForm.innerHTML = `<div class="srow"><span class="srt">Volume</span>${volCtl('inline')}</div>${switchRow(
+    'Vibrate',
+    'Android only',
+    S.vibrate,
+    does('change:setOptChk', 'vibrate'),
+  )}${switchRow('Keep screen on', '', S.wake, does('change:setOptChk', 'wake'))}`;
   setForm.innerHTML = sndForm(S, 'S');
   volShow();
   renderParts();
@@ -72,4 +115,4 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export { resetAll, addPresets, setOpt, openSettings, fillReport, copyReport };
+export { switchRow, resetAll, addPresets, setOpt, setMode, setTimer, timerOf, openSettings, fillReport, copyReport };

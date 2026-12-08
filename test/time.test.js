@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayAdd, dk, durStepSize, durWords, fmt, fmtDur, parseDur, weekStart } from '../core/time.js';
+import { dayAdd, dayWords, dk, durStepSize, durWords, fmt, fmtDur, parseDur, weekStart } from '../core/time.js';
 
 describe('parseDur: durations as people type them', () => {
   it.each([
@@ -89,5 +89,19 @@ describe('day keys', () => {
     expect(weekStart('2026-11-19')).toBe('2026-11-16'); // Thursday
     expect(weekStart('2026-11-16')).toBe('2026-11-16'); // Monday
     expect(weekStart('2026-11-22')).toBe('2026-11-16'); // Sunday
+  });
+});
+
+describe('dayWords: a past day for "Last done"', () => {
+  const today = '2026-11-19'; // a Thursday
+  it('Today, Yesterday, then the weekday within the last week', () => {
+    expect(dayWords('2026-11-19', today)).toBe('Today');
+    expect(dayWords('2026-11-18', today)).toBe('Yesterday');
+    expect(dayWords('2026-11-17', today)).toBe('Tuesday');
+    expect(dayWords('2026-11-13', today)).toBe('Friday');
+  });
+  it('a week or more ago: the date, with the year only when it is another year', () => {
+    expect(dayWords('2026-11-12', today)).toBe('12 Nov');
+    expect(dayWords('2025-12-31', today)).toBe('31 Dec 2025');
   });
 });

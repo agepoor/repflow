@@ -1,205 +1,169 @@
-/* Week view: this week (Mon–Sun) at a glance, or the usual week from the days set in each routine (Schedule). */
+/* Week view (Focus, issue 190): a week as one list of days, Monday to Sunday. This week marks today (open) and greys
+   the days ahead; ‹ › step back to earlier weeks, which show only what was done (weekDays says why). A day shows a dot
+   per routine in its colour (filled: done, empty: not done) and its counts in words; open, it lists the routines. A
+   legend at the bottom names the colours. What each day holds comes from weekDays in core/schedule.js. */
 import { does } from './actions.js';
-import { iconKey, logMode } from '../core/routine.js';
-import { DN, onDay, rDays } from '../core/schedule.js';
-import { build } from '../core/steps.js';
+import { WHEN, dayLine, partOf, streakOf, weekDays } from '../core/schedule.js';
 import { dayAdd, dk, kd, weekStart } from '../core/time.js';
-import { COLORS, esc, plural, svgi } from './html.js';
+import { heatmap } from './history.js';
+import { COLORS, esc, svgi } from './html.js';
 // The shared data keeps its short names for now (H: history, R: routines): they are renamed in storage.js and every
 // module that uses them at once, in a later step of #71.
 import { H, R } from './storage.js';
 import { show } from './views.js';
 
-/* This week: what is planned each day, one-time additions (dashed), done (✓) and skipped (struck through), with the
-   planned time per day. Tap a routine to edit it; its Back returns here. */
-let weekMode = localStorage.getItem('rf2_wkm') || 'week'; // on this device: 'week' (this week) or 'plan' (Schedule)
-function wkMode(mode) {
-  weekMode = mode;
-  try {
-    localStorage.setItem('rf2_wkm', mode);
-  } catch (e) {}
-  renderWeek();
+const WEEKDAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/* the days opened or closed by hand, so a redraw (a sync, coming back from the editor) keeps them as they were; today
+   is open unless it was closed. The keys are dates, so a new day starts fresh. */
+const opened = {};
+function wkDay(el, key) {
+  opened[key] = el.open;
 }
+// which week is shown: 0 this week, -1 last week, …; opening the view starts at this week
+let shift = 0;
 function openWeek() {
+  shift = 0;
   renderWeek();
   show('week');
 }
+// ‹ and ›: a week back or forward, never past this week or before the first workout
+function wkWeek(step) {
+  shift = Math.min(0, shift + step);
+  renderWeek();
+}
 function renderWeek() {
   const today = dk(Date.now()),
+    start = dayAdd(weekStart(today), shift * 7),
+    first = H.length ? weekStart(dk(Math.min(...H.map((h) => h.ts)))) : weekStart(today),
     active = R.filter((r) => !r.archived),
-    planMode = weekMode === 'plan',
-    anytime = anytimeSection(
-      active.filter((r) => !rDays(r).length),
-      planMode,
-    );
+    byId = Object.fromEntries(active.map((r) => [r.id, r])),
+    days = weekDays(active, H, today, start);
+  weekTitle.textContent = shift === 0 ? 'This week' : shift === -1 ? 'Last week' : `${-shift} weeks ago`;
+  // the dates and streak from the content's left edge, ‹ and › together at its right edge
+  weekSub.innerHTML =
+    `<span>${weekLine(start, today)}</span>` +
+    `<button class="ghost wstep prev" ${does('click:wkWeek', -1)} aria-label="Earlier week"${start <= first ? ' disabled' : ''}>${svgi('right', 20)}</button>` +
+    `<button class="ghost wstep" ${does('click:wkWeek', 1)} aria-label="Later week"${shift === 0 ? ' disabled' : ''}>${svgi('right', 20)}</button>`;
   weekBody.innerHTML =
-    modeSwitch(planMode) + (planMode ? usualWeek(active, today, anytime) : thisWeek(active, today, anytime));
+    `<div class="wdays">${days.map((d) => dayRow(d, byId)).join('')}</div>` + legend(active, days, shift === 0);
 }
 
-// estimated length of a routine, in s
-const routineSec = (r) => build(r).reduce((sum, step) => sum + (step.dur || 0), 0);
-// a length in s as "25 min" or "1 h 5 min", at least 1 min
-function hoursMinutes(sec) {
-  const min = Math.max(1, Math.round(sec / 60));
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h${min % 60 ? ' ' + (min % 60) + ' min' : ''}`;
-}
-// a routine in the week. classes: its state (done, add, sk, nl); after: what follows the name (✓, ×2, No logging icon)
-function weekChip(r, classes, after) {
-  return (
-    `<button class="wchip ${classes}" style="--c:${COLORS[r.color]}" ${does('click:openEditor', r.id, 'week')}>` +
-    svgi(iconKey(r), 14) +
-    `<span>${esc(r.name)}</span>` +
-    after +
-    '</button>'
-  );
-}
-const REST_DAY = '<span class="muted wrest">Rest day</span>';
-const doneTime = (sec) => `<span class="wdn">${svgi('check', 12, 3)}${hoursMinutes(sec)} done</span>`;
-
-// This week | Schedule
-function modeSwitch(planMode) {
-  const button = (mode, label) =>
-    `<button class="${(mode === 'plan') === planMode ? 'on' : ''}" ${does('click:wkMode', mode)}>${label}</button>`;
-  return `<div class="wseg">${button('week', 'This week')}${button('plan', 'Schedule')}</div>`;
-}
-// routines without days, under both views; This week marks the ones with No logging
-function anytimeSection(anytime, planMode) {
-  if (!anytime.length) return '';
-  const chips = anytime.map((r) => weekChip(r, '', !planMode && logMode(r) === 'off' ? svgi('nolog', 14) : ''));
-  return (
-    '<div class="sech" style="margin-top:var(--space-5)">Anytime</div>' + `<div class="wl">${chips.join('')}</div>`
-  );
+// "16 – 22 Nov", both months when the week spans two; this week adds the streak. Short month names, so it fits on one
+// line beside ‹ › on a phone
+function weekLine(start, today) {
+  const from = kd(start),
+    to = kd(dayAdd(start, 6)),
+    month = (d) => d.toLocaleDateString('en', { month: 'short' }),
+    range =
+      from.getMonth() === to.getMonth()
+        ? `${from.getDate()} – ${to.getDate()} ${month(to)}`
+        : `${from.getDate()} ${month(from)} – ${to.getDate()} ${month(to)}`,
+    streak = start === weekStart(today) ? streakOf(H).cur : 0;
+  return range + (streak ? ` · streak ${streak} day${streak > 1 ? 's' : ''}` : '');
 }
 
-/* Schedule: the usual week, only from the days set in each routine (no skips, additions or done workouts) */
-function usualWeek(active, today, anytime) {
-  const todayWeekday = kd(today).getDay();
-  let count = 0,
-    totalSec = 0,
-    rows = '';
-  for (let i = 0; i < 7; i++) {
-    const weekday = (i + 1) % 7, // Monday first
-      planned = active.filter((r) => rDays(r).includes(weekday)),
-      sec = planned.reduce((sum, r) => sum + routineSec(r), 0);
-    count += planned.length;
-    totalSec += sec;
-    rows +=
-      `<div class="wday plan${weekday === todayWeekday ? ' today' : ''}">` +
-      `<div class="wd"><b>${DN[weekday]}</b></div>` +
-      '<div class="wl">' +
-      (planned.map((r) => weekChip(r, '', '')).join('') || REST_DAY) +
-      (sec ? `<span class="wt muted">~${hoursMinutes(sec)}</span>` : '') +
-      '</div>' +
-      '</div>';
-  }
-  const total = `${plural(count, 'workout')}${totalSec ? `, ~${hoursMinutes(totalSec)}` : ''}`;
+// a routine as the week shows it: the routine itself, or for one that is gone, its name and colour from the workout
+const look = (item, byId) => byId[item.rid] || { id: null, name: item.name || 'Removed routine', color: item.color };
+// a dot in the routine's colour: filled when done, a ring when not (the day's line says the same in words)
+const dot = (r, done) => `<i class="wdot${done ? ' on' : ''}" style="--c:${COLORS[r.color] || COLORS.blue}"></i>`;
+
+function dayRow(day, byId) {
+  const d = kd(day.key),
+    isOpen = opened[day.key] ?? day.when === 'today',
+    // the date first, in a column of its own, so the dates line up and the names start on one line whatever their
+    // length; today says so instead of its weekday: in Monday-to-Sunday order the place shows which day it is
+    name = `<b><span class="wdate">${d.getDate()}</span>${day.when === 'today' ? 'Today' : WEEKDAY[d.getDay()]}</b>`,
+    // skipped and No logging ones have no dot: they aren't to do, so they would only ever be an empty ring
+    dots = day.items
+      .filter((x) => x.state !== 'skipped' && x.state !== 'nolog')
+      .map((x) => dot(look(x, byId), x.state === 'done'))
+      .join(''),
+    classes = `wday ${day.when}`;
+  // a rest day has nothing to open: a plain row, without the chevron
+  if (!day.items.length)
+    return `<div class="${classes} rest"><div class="wsum">${name}<span class="wline">${dayLine(day)}</span></div></div>`;
   return (
-    `<p class="muted wsum"><span>Usual week</span> · <span>${total}</span></p>` +
-    `<div class="card wcard">${rows}</div>` +
-    anytime +
-    '<p class="muted wleg">Only the days set in each routine, without skips, additions or done workouts. ' +
-    'Tap a routine to change its days.</p>'
+    `<details class="${classes}"${isOpen ? ' open' : ''} ${does('toggle:wkDay', day.key)}>` +
+    `<summary class="wsum">${name}${dots ? `<span class="wdots" aria-hidden="true">${dots}</span>` : ''}` +
+    `<span class="wline">${dayLine(day)}</span>${svgi('down', 18)}</summary>` +
+    `<ul class="witems">${day.items.map((x) => itemRow(x, look(x, byId))).join('')}</ul>` +
+    '</details>'
   );
 }
 
-/* This week, per day: planned = scheduled on that weekday or added once, minus skipped (estimated length, done or not);
-   done = workouts logged that day (actual time); a workout done on a day it wasn't planned shows as an extra (dashed)
-   and counts only as done */
-function thisWeek(active, today, anytime) {
-  const start = weekStart(today),
-    week = { planned: 0, plannedSec: 0, done: 0, doneSec: 0, skipped: 0, noLog: 0 };
-  let rows = '';
-  for (let i = 0; i < 7; i++) {
-    const key = dayAdd(start, i),
-      day = weekDay(
-        active,
-        key,
-        H.filter((h) => dk(h.ts) === key),
-      );
-    for (const total in week) week[total] += day[total];
-    rows += weekDayRow(key, today, day);
-  }
-  const date = (key) => kd(key).toLocaleDateString('en', { month: 'short', day: 'numeric' });
-  const summary = [
-    `${date(start)} – ${date(dayAdd(start, 6))}`,
-    `${week.planned} planned${week.plannedSec ? `, ~${hoursMinutes(week.plannedSec)}` : ''}`,
-    week.done && `<span class="wdn">${svgi('check', 12, 3)}${week.done} done, ${hoursMinutes(week.doneSec)}</span>`,
-    week.skipped && `${week.skipped} skipped`,
-  ].filter(Boolean);
+// a routine on that day: its dot and name (tap to open it in the editor), then what it is that day. A routine that is
+// gone can't be opened: the same row, as text
+function itemRow(item, r) {
+  const time = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    part = WHEN[partOf(r)] || 'Anytime',
+    what = {
+      done: `Done ${item.at ? time(item.at) : ''}${item.count > 1 ? ` · ×${item.count}` : ''}`,
+      open: item.added ? `Added · ${part}` : part,
+      missed: 'Missed',
+      skipped: 'Skipped',
+      nolog: 'No logging',
+    }[item.state],
+    inner =
+      (item.state === 'skipped' || item.state === 'nolog'
+        ? '<i class="wdot none"></i>'
+        : dot(r, item.state === 'done')) +
+      `<span class="wname ell" title="${esc(r.name)}">${esc(r.name)}</span><span class="wwhat">${what}</span>`;
   return (
-    `<p class="muted wsum">${summary.map((part) => `<span>${part}</span>`).join(' · ')}</p>` +
-    `<div class="card wcard">${rows}</div>` +
-    anytime +
-    weekKey(week.noLog > 0) +
-    '<p class="muted wleg">' +
-    '<b>Planned</b>: estimated length of the scheduled and added routines, done or not. ' +
-    "Skipped ones don't count.<br>" +
-    '<b>Done</b>: actual time of the workouts logged that day, extras included.' +
-    (week.noLog ? ' Routines with No logging are never marked done.' : '') +
-    '<br>Dashed = not on its usual days: added once, or done as an extra. Tap a routine to change its days.' +
-    '</p>'
+    `<li class="witem ${item.state}">` +
+    (r.id
+      ? `<button type="button" class="wrow tap" ${does('click:openEditor', r.id, 'week')}>${inner}</button>`
+      : `<span class="wrow">${inner}</span>`) +
+    '</li>'
   );
 }
-// one day of this week: a chip for each routine planned, done or skipped that day (planned first, then extras, then
-// skipped), and the counts and times the week adds up
-function weekDay(active, key, workouts) {
-  const weekday = kd(key).getDay(),
-    day = { planned: 0, plannedSec: 0, done: 0, doneSec: 0, skipped: 0, noLog: 0 },
-    chips = { planned: [], extra: [], skipped: [] };
-  active.forEach((r) => {
-    const onItsDays = rDays(r).includes(weekday),
-      done = workouts.filter((h) => h.rid === r.id),
-      skipped = onItsDays && onDay(r, 'skip', key) && !done.length,
-      planned = (onItsDays || onDay(r, 'add', key)) && !skipped;
-    if (!planned && !skipped && !done.length) return;
-    const noLog = logMode(r) === 'off';
-    if (noLog) day.noLog++;
-    if (planned) {
-      day.planned++;
-      day.plannedSec += routineSec(r);
-    }
-    if (skipped) day.skipped++;
-    day.done += done.length;
-    day.doneSec += done.reduce((sum, h) => sum + (h.dur || 0), 0);
-    const classes = [done.length && 'done', !onItsDays && 'add', skipped && 'sk', noLog && !done.length && 'nl'];
-    const chip = weekChip(r, classes.filter(Boolean).join(' '), chipMark(done.length, noLog));
-    (skipped ? chips.skipped : planned ? chips.planned : chips.extra).push(chip);
-  });
-  day.chips = [...chips.planned, ...chips.extra, ...chips.skipped].join('');
-  return day;
-}
-// after a routine's name: ✓ when done (×2 when done twice), else the No logging icon if it has that
-function chipMark(doneCount, noLog) {
-  if (doneCount) return svgi('check', 14, 3) + (doneCount > 1 ? `<small>×${doneCount}</small>` : '');
-  return noLog ? svgi('nolog', 14) : '';
-}
-function weekDayRow(key, today, day) {
-  const date = kd(key),
-    when = key === today ? ' today' : key < today ? ' past' : '',
-    times = [day.plannedSec && `~${hoursMinutes(day.plannedSec)} planned`, day.doneSec && doneTime(day.doneSec)];
-  const time = times.filter(Boolean).join(' · ');
+
+// the routines of the week, one per line in their colours, then what a filled and an empty dot mean (an earlier week
+// shows only done ones, so only Done)
+function legend(active, days, thisWeek) {
+  const seen = new Map();
+  days.forEach((d) => d.items.forEach((x) => seen.set(x.rid, x)));
+  const byId = Object.fromEntries(active.map((r) => [r.id, r])),
+    routines = [
+      ...active.filter((r) => seen.has(r.id)),
+      ...[...seen.values()].filter((x) => !byId[x.rid]).map((x) => look(x, byId)),
+    ];
+  if (!routines.length)
+    return thisWeek
+      ? '<p class="muted wempty">No routines planned this week. Set a routine’s days in its settings.</p>'
+      : '<p class="muted wempty">No workouts this week.</p>';
   return (
-    `<div class="wday${when}">` +
-    `<div class="wd"><b>${DN[date.getDay()]}</b><span>${date.getDate()}</span></div>` +
-    '<div class="wl">' +
-    (day.chips || REST_DAY) +
-    (time ? `<span class="wt muted">${time}</span>` : '') +
-    '</div>' +
-    '</div>'
+    '<div class="wlegend">' +
+    `<ul class="wlnames">${routines.map((r) => `<li>${dot(r, true)}<span class="ell" title="${esc(r.name)}">${esc(r.name)}</span></li>`).join('')}</ul>` +
+    '<ul class="wlkey"><li><i class="wdot on key"></i>Done</li>' +
+    (thisWeek ? '<li><i class="wdot key"></i>Not done</li>' : '') +
+    '</ul></div>'
   );
 }
-// what each kind of chip means; No logging only when this week has such a routine
-function weekKey(withNoLog) {
-  const kinds = [
-    ['', 'Scheduled'],
-    ['add', 'Added once'],
-    ['done', 'Done', svgi('check', 13, 3)],
-    ['miss', 'Not done (past)'],
-    ['sk', 'Skipped'],
-  ];
-  if (withNoLog) kinds.push(['nl', 'No logging', svgi('nolog', 13)]);
-  const chip = ([classes, label, icon = '']) => `<span class="wchip ${classes}"><span>${label}</span>${icon}</span>`;
-  return `<div class="wkey">${kinds.map(chip).join('')}</div>`;
+/* Home's right-hand column on a wide screen (issue 193): this week as a strip of days, Monday to Sunday, each filled
+   when something was done that day (today marked, the days ahead greyed, as in the week), and the last 12 weeks as
+   History's heatmap. Each opens its own view. Only shown from 72em wide (styles.css) */
+const SIDE_WEEKS = 12;
+function homeSide() {
+  const today = dk(Date.now()),
+    start = weekStart(today),
+    perDay = {};
+  H.forEach((h) => (perDay[dk(h.ts)] = (perDay[dk(h.ts)] || 0) + 1));
+  const days = [...Array(7)].map((_, i) => dayAdd(start, i)),
+    done = days.filter((k) => perDay[k]).length,
+    streak = streakOf(H).cur,
+    from = dayAdd(start, -(SIDE_WEEKS - 1) * 7),
+    sessions = H.filter((h) => dk(h.ts) >= from).length,
+    head = (title, aside) => `<h3 class="sech hsh"><span>${title}</span><span class="hsx">${aside}</span></h3>`;
+  const day = (k) =>
+    `<span aria-hidden="true" class="hsd${perDay[k] ? ' on' : ''}${k === today ? ' today' : k > today ? ' ahead' : ''}"><i></i>${WEEKDAY[kd(k).getDay()][0]}</span>`;
+  return (
+    '<section class="hsec">' +
+    head('This week', streak ? `streak ${streak} day${streak > 1 ? 's' : ''}` : '') +
+    `<button type="button" class="hsweek tap" ${does('click:openWeek')}><span class="sr">This week: workouts on ${done} of 7 days</span>${days.map(day).join('')}</button>` +
+    '</section><section class="hsec">' +
+    head(`Last ${SIDE_WEEKS} weeks`, `${sessions} session${sessions === 1 ? '' : 's'}`) +
+    `<button type="button" class="hsheat tap" ${does('click:openHist')}><span class="sr">History: ${sessions} session${sessions === 1 ? '' : 's'} in the last ${SIDE_WEEKS} weeks</span><span aria-hidden="true">${heatmap(today, SIDE_WEEKS)}</span></button>` +
+    '</section>'
+  );
 }
-export { wkMode, openWeek, renderWeek };
+export { homeSide, wkDay, wkWeek, openWeek, renderWeek };

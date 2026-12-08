@@ -3,7 +3,6 @@ import './errors.js'; // first, so it catches errors from the modules below too
 import { sndCopy } from '../core/routine.js';
 import { acts, initActions, plainActs } from './actions.js';
 import {
-  addBlock,
   closeEditor,
   cur,
   deleteRoutine,
@@ -12,12 +11,13 @@ import {
   durSet,
   durOut,
   durStep,
+  numStep,
   editOn,
+  leaveEditor,
   mv,
   newRoutine,
   openEditor,
   pickColor,
-  pickIcon,
   playCombo,
   pvUpd,
   queueAutosave,
@@ -26,7 +26,6 @@ import {
   rm,
   saveRoutine,
   setB,
-  setRun,
   setWhen,
   summary,
   toggleArchiveCur,
@@ -53,7 +52,7 @@ import {
   tap,
   togglePause,
 } from './runner.js';
-import { addPresets, copyReport, fillReport, openSettings, resetAll, setOpt } from './settings.js';
+import { addPresets, copyReport, fillReport, openSettings, resetAll, setMode, setOpt, setTimer } from './settings.js';
 import {
   BG,
   bgOff,
@@ -76,6 +75,7 @@ import {
   vdShow,
 } from './sound.js';
 import { S } from './storage.js';
+import { applyMode } from './theme.js';
 import {
   CR,
   askSwitch,
@@ -83,7 +83,6 @@ import {
   cloud,
   cloudP,
   deleteAcct,
-  endLive,
   fromOtherWindow,
   keepNewAcct,
   linkProv,
@@ -105,38 +104,56 @@ import {
   saveDraft,
   setArchived,
   setGuide,
+  openRoutines,
   setPart,
-  setSort,
+  setRSort,
   show,
   skipToday,
+  todayTog,
   toggleArch,
 } from './views.js';
-import { openWeek, wkMode } from './week.js';
+import { openWeek, wkDay, wkWeek } from './week.js';
+import { pvToggle } from './preview.js';
 import {
   SHEET_ACTS,
   closeSheet,
-  copyTo,
   e2Add,
+  e2Del,
   e2HoldSet,
+  e2UndoIt,
   e2More,
   e2Rounds,
+  e2RoundsIn,
+  nameCount,
   openSheet,
   tlHover,
   tlKey,
+  tlScrub,
   tlLeave,
   tlPick,
 } from './outline.js';
 
+// light or dark as set on this device, before anything is drawn (ui/theme.js)
+applyMode();
 // On an old address the app forwards itself to punchpace.app (ui/move.js). Start-up waits for that, and stops if the
 // page is leaving, so nothing is shown or synced in between.
 if (await forwardFromOldAddress()) await new Promise(() => {});
+// the side bar on wide screens (issue 193): a view by its id. Leaving the editor saves the routine first, as its Back does
+function goTo(v) {
+  if (editOn() && cur) leaveEditor();
+  ({ lib: () => show('lib'), week: openWeek, hist: openHist, routines: openRoutines, set: openSettings })[v]();
+}
 // what the page's buttons and fields do (data-on="click:name", see actions.js)
 plainActs({
-  addBlock,
-  e2Add,
+  goTo,
+  setMode,
+  setTimer,
   e2HoldSet,
   e2More,
   e2Rounds,
+  e2Del,
+  e2UndoIt,
+  pvToggle,
   edSheetClose: closeSheet,
   addToday,
   copyReport,
@@ -147,7 +164,6 @@ plainActs({
   deleteRoutine,
   delHist,
   dup,
-  endLive,
   exportAll,
   jump,
   keepNewAcct,
@@ -164,7 +180,6 @@ plainActs({
   openSettings,
   openWeek,
   pickColor,
-  pickIcon,
   playCombo,
   removeProv,
   resetAll,
@@ -172,8 +187,8 @@ plainActs({
   rm,
   saveRoutine,
   setArchived,
+  openRoutines,
   setPart,
-  setSort,
   setWhen,
   show,
   signIn,
@@ -185,19 +200,23 @@ plainActs({
   tap,
   testAudio,
   testVoice,
+  todayTog,
   toggleArch,
   toggleArchiveCur,
   toggleDay,
   toggleMute,
   togglePause,
   vMeasure,
-  wkMode,
+  wkWeek,
 });
 const val = (el) => el.value,
   num = (el) => +el.value,
   num0 = (el) => +el.value || 0;
 acts({
   durIn: (el) => durIn(el),
+  setRSort: (el) => setRSort(el.value),
+  // a day in the week view opened or closed: kept that way when the week is drawn again
+  wkDay: (el, e, key) => wkDay(el, key),
   durInB: (el, e, id, k) => durIn(el, (s) => setB(id, k, s)),
   durOut: (el) => durOut(el),
   importAll: (el) => importAll(el),
@@ -205,11 +224,14 @@ acts({
   setBV: (el, e, id, k) => setB(id, k, val(el)),
   setBN: (el, e, id, k) => setB(id, k, num(el)),
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
-  setRunV: (el, e, id) => setRun(id, val(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
-  // the new editor (ui/outline.js)
-  e2Name: (el) => (eName.value = el.value),
-  e2Copy: (el, e, id) => copyTo(id, el.value),
+  // the editor (ui/outline.js)
+  e2Name: (el) => {
+    eName.value = el.value;
+    nameCount();
+  },
+  e2Add: (el, e, t) => e2Add(t, el),
+  e2RoundsIn: (el) => e2RoundsIn(el),
   e2Dur: (el, e, id) =>
     durIn(el, (s) => {
       const src = document.getElementById(id);
@@ -224,6 +246,7 @@ acts({
   ...SHEET_ACTS,
   tlPick: (el, e) => tlPick(el, e),
   tlKey: (el, e) => tlKey(el, e),
+  tlScrub: (el, e) => tlScrub(el, e),
   tlHover: (el, e) => tlHover(el, e),
   tlLeave: (el, e) => tlLeave(el, e),
   // a report link: filled in as it's tapped, so it has the errors up to now (the link then opens as usual)
@@ -257,7 +280,6 @@ acts({
     togglePause();
     return false;
   },
-  toggleIconGrid: () => (iconGrid.hidden = !iconGrid.hidden),
   restorePresets: () => {
     if (
       confirm(
@@ -281,14 +303,15 @@ initHistoryNav();
     tm = null;
   };
   document.addEventListener('pointerdown', (e) => {
-    const b = e.target.closest('.durw .ds');
+    const b = e.target.closest('.durw .ds, .nstep .ds');
     if (!b) return;
     e.preventDefault();
     stop();
-    durStep(b);
+    const step = b.closest('.nstep') ? numStep : durStep; // a number or a length
+    step(b);
     const rep = (ms) => {
       tm = setTimeout(() => {
-        durStep(b);
+        step(b);
         rep(Math.max(60, ms * 0.85));
       }, ms);
     };
@@ -299,7 +322,12 @@ initHistoryNav();
   );
 })();
 ['input', 'change'].forEach((t) => document.getElementById('edit').addEventListener(t, queueAutosave));
-['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold'].forEach((id) =>
+// a duration field selects its time as you go in, so typing replaces it (issue 151 review, point 12)
+document.getElementById('edit').addEventListener('focusin', (e) => {
+  if (e.target.matches('input.dur')) e.target.select();
+});
+// the fields the card and the outline show: a change draws them again (Routine settings can be open beside them)
+['eRounds', 'eRest', 'ePrep', 'eSec', 'eHold', 'eNotes', 'eLog', 'eSnd'].forEach((id) =>
   document.getElementById(id).addEventListener('input', () => {
     readHead();
     summary();
@@ -347,13 +375,13 @@ setInterval(() => {
   const p = partNow();
   if (p === PNOW) return;
   PNOW = p;
-  if (document.getElementById('lib').classList.contains('on')) renderList();
+  if (document.querySelector('#lib.on, #routines.on')) renderList();
 }, 60000); // a new part of the day: Up next moves along
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     scheduleSync(300);
     banner();
-    if (document.getElementById('lib').classList.contains('on')) renderList();
+    if (document.querySelector('#lib.on, #routines.on')) renderList();
   }
 });
 // another window of the app on this device changed what's stored: take it over (ui/sync.js fromOtherWindow)

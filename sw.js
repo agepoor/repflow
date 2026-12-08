@@ -9,6 +9,7 @@ const FILES = [
   'tokens.css',
   'styles.css',
   'cloud.js',
+  'core/about.js',
   'core/engine.js',
   'core/merge.js',
   'core/move.js',
@@ -18,6 +19,7 @@ const FILES = [
   'core/steps.js',
   'core/time.js',
   'core/timeline.js',
+  'core/preview.js',
   'core/voice.js',
   'core/windows.js',
   'ui/actions.js',
@@ -28,12 +30,14 @@ const FILES = [
   'ui/main.js',
   'ui/move.js',
   'ui/outline.js',
+  'ui/preview.js',
   'ui/runner.js',
   'ui/settings.js',
   'ui/sheets.js',
   'ui/sound.js',
   'ui/storage.js',
   'ui/sync.js',
+  'ui/theme.js',
   'ui/views.js',
   'ui/week.js',
   'manifest.webmanifest',
@@ -44,6 +48,7 @@ const FILES = [
   'icon.svg',
   'saira.woff2',
   'saira-italic.woff2',
+  'inter.woff2',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
