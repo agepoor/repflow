@@ -472,11 +472,14 @@ h2 {
   border-top: 1px solid var(--border);
 }
 /* the section's name in the text colour and its slash in the accent, so each section's start stands out. Home keeps
-   the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots */
-#set .sset > .sech {
+   the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots. Routine settings
+   (.e2sec) is a settings screen too, scanned the same way (#253) */
+#set .sset > .sech,
+#e2Set .e2sec > .sech {
   color: var(--text);
 }
-#set .sset > .sech::before {
+#set .sset > .sech::before,
+#e2Set .e2sec > .sech::before {
   background: var(--accent);
 }
 #set .sset,
