@@ -3221,10 +3221,20 @@ pre.report {
 .e2sec .sech {
   margin: 0;
 }
+/* a routine's own sound and voice (issue 253): one column in the section's own rhythm, no box, its switches as rows.
+   The 24rem panel on a computer is as narrow as a phone, so it never gets Settings' two columns */
 .sndbox {
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* Voice and its Test share a row only while the menu keeps room for a voice's name; else Test goes under it */
+.sndbox .fieldrow {
+  flex-wrap: wrap;
+}
+.sndbox .fieldrow select {
+  flex: 1 1 14rem;
+  min-width: 0;
 }
 .e2 {
   display: flex;
@@ -4592,7 +4602,7 @@ details.fold > .body {
   --fill-hover: var(--surface-raised);
 }
 /* the editor's field labels, in the step sheets and Routine settings alike: small capitals */
-:is(#edSheet, #e2Set) :is(label, .lbl2) {
+:is(#edSheet, #e2Set) :is(label:not(.srow), .lbl2) {
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;

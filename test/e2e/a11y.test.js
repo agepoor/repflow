@@ -121,6 +121,10 @@ async function everyScreen(page, check) {
   // Routine settings
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await check(page, '#edit');
+  // with the routine's own sound and voice (issue 253), then back to Settings' so the run below sounds as before
+  await page.locator('#eSnd').selectOption('own');
+  await check(page, '#edit');
+  await page.locator('#eSnd').selectOption('');
   await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
 
   await startFromHome(page, 'Tap test');
@@ -864,6 +868,22 @@ test.describe('the editor on a computer', () => {
     await page.getByRole('button', { name: 'Edit routine settings' }).click();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with Routine settings open').toEqual([]);
+    // the routine's own sound and voice in the 24rem panel (issue 253): one column, Voice beside Test with its name
+    // readable, and no label on a second line
+    await page.locator('#eSnd').selectOption('own');
+    await check(page, '#edit');
+    expect.soft(await spacingProblems(page, '#edit'), 'gaps with its own sound').toEqual([]);
+    const box = await page.locator('#eSndBox').evaluate((b) => ({
+      voice: b.querySelector('.fieldrow select').getBoundingClientRect().width,
+      test: b.querySelector('.fieldrow button').getBoundingClientRect().top,
+      voiceTop: b.querySelector('.fieldrow select').getBoundingClientRect().top,
+      wrapped: [...b.querySelectorAll('label:not(.srow)')]
+        .filter((l) => l.getBoundingClientRect().height > parseFloat(getComputedStyle(l).fontSize) * 2.2)
+        .map((l) => l.textContent.trim()),
+    }));
+    expect.soft(box.voice, 'the Voice menu keeps room for a name').toBeGreaterThanOrEqual(180);
+    expect.soft(box.test, 'Test beside the Voice menu').toBe(box.voiceTop);
+    expect.soft(box.wrapped, 'labels on two lines').toEqual([]);
   });
 });
 
