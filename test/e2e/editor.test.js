@@ -869,7 +869,7 @@ test("the preview shows the step at the playhead, silently; a tap on a tile move
   await expect(page.locator('#pvName')).toHaveText('Get ready');
   await expect(page.locator('#pvLine')).toHaveText('Next: Plank');
   await expect(page.locator('#pvBig')).toHaveText('10');
-  // tiles to scale: Plank (45 s) is 2.25 times as wide as Push-ups (20 s)
+  // tiles to scale, a short one at least 4rem (#240): Plank (45 s) at 2.5px a second, Push-ups (20 s) at the minimum
   const [plank, push] = await Promise.all(
     [0, 1].map((i) =>
       page
@@ -878,7 +878,8 @@ test("the preview shows the step at the playhead, silently; a tap on a tile move
         .evaluate((e) => e.getBoundingClientRect().width),
     ),
   );
-  expect(plank / push).toBeCloseTo(2.25, 1);
+  expect(plank).toBeCloseTo(45 * 2.5, 0);
+  expect(push).toBeCloseTo(64, 0);
   // a tap in the middle of Plank: the playhead goes to its start, its head says when, and Plank opens
   await page.locator('#e2Tl .tls.work').first().click();
   await expect(sheet(page)).toBeVisible();
@@ -920,6 +921,48 @@ test("the preview shows the step at the playhead, silently; a tap on a tile move
   await expect(page.getByRole('button', { name: 'Play preview' })).toBeVisible();
   expect(await page.evaluate(() => window.__said)).toBe(0);
 });
+
+// many short steps and rests (#240): 10 × (8 s, rest 4 s), then 4 min
+const shortRoutine = (page) =>
+  page.evaluate(() => {
+    const blocks = [];
+    for (let k = 0; k < 10; k++)
+      blocks.push({ id: `s${k}`, type: 'timed', name: `Short ${k + 1}`, work: 8, restAfter: 4 });
+    blocks.push({ id: 'h', type: 'timed', name: 'Hold', work: 240 });
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([{ id: 's', name: 'Short', cv: 3, rounds: 1, rest: 0, prep: 5, blocks }]),
+    );
+  });
+for (const [name, viewport] of [
+  ['a phone', null],
+  ['a computer', { width: 1280, height: 800 }],
+])
+  test.describe(`short steps on ${name} (#240)`, () => {
+    if (viewport) test.use({ viewport });
+    test('every tile at least 4rem wide with its time; the preview keeps real time', async ({ page }) => {
+      await shortRoutine(page);
+      await page.reload();
+      await openRoutine(page, 'Short');
+      const tiles = page.locator('#e2Tl .tls');
+      await expect(tiles).toHaveCount(22);
+      const widths = await tiles.evaluateAll((L) => L.map((e) => e.getBoundingClientRect().width));
+      expect(Math.min(...widths)).toBeGreaterThanOrEqual(63.5);
+      await expect(page.locator('#e2Tl .tls.tiny')).toHaveCount(0);
+      // too many parts to fit: the timeline scrolls, on a computer too
+      expect(await page.locator('#e2TlS').evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+      // the ruler over the middle of Short 1 (0:05–0:13, drawn wider than it runs) is 0:09, with 4 s left
+      const t = await tiles.nth(1).boundingBox(),
+        r = await page.locator('#e2Marks').boundingBox();
+      await page.mouse.click(t.x + t.width / 2, r.y + r.height / 2);
+      await expect(page.locator('#pvAt')).toHaveText('0:09');
+      await expect(page.locator('#pvBig')).toHaveText('4');
+      // Play crosses the stretched tiles at their real pace: 3 s on in about 3 s (at the drawing’s pace it would take about 10)
+      await page.getByRole('button', { name: 'Play preview' }).click();
+      await expect(page.locator('#pvAt')).toHaveText('0:12', { timeout: 4500 });
+      await page.getByRole('button', { name: 'Pause preview' }).click();
+    });
+  });
 
 test("a step's sheet has no Type; a duration field selects its time as you go in", async ({ page }) => {
   await newRoutine(page);

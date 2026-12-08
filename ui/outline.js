@@ -6,9 +6,9 @@ import { does } from './actions.js';
 import { bDur } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
+import { layout, minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
 import { addBlock, cur, ds, dur, durIn, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
-import { drawing, playing, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
+import { drawing, playing, pvNudge, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
@@ -124,9 +124,12 @@ function renderOutline() {
 }
 
 /* the timeline (Focus board): every part a tile as long as it runs (a part without a fixed length a short striped one),
-   its name and time on it, under a ruler, with the preview's playhead. On a phone it is wider than the screen and
-   scrolls sideways; on a wide screen it fits */
-const TL_PX = 2.5; // px per s on a phone
+   its name and time on it, under a ruler, with the preview's playhead. A short part is drawn at least TL_MIN wide, so
+   its time shows and a tap finds it (issue 240; core/preview.js layout). On a wide screen it fits; when it can't (on a
+   phone) it scrolls sideways at TL_PX a second */
+const TL_PX = 2.5; // px per s when it scrolls
+const TL_MIN = 4; // rem: the narrowest tile, so it grows with the text size
+let LAID = -1; // the width the timeline was laid out for
 function renderTimeline() {
   PARTS = timeline(cur);
   if (SEL >= PARTS.length) SEL = -1;
@@ -134,10 +137,13 @@ function renderTimeline() {
   e2Tot.textContent = `≈ ${mmss(t.time)}${t.taps ? ` + ${t.taps} tap${t.taps > 1 ? 's' : ''}` : ''}`;
   const steps = cur.blocks.filter((b) => b.type !== 'rest').length;
   e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
-  pvSet(cur, PARTS, t.time, follow);
-  const { spans, all } = drawing(),
+  const min = TL_MIN * parseFloat(getComputedStyle(document.documentElement).fontSize);
+  LAID = e2TlS.clientWidth;
+  const d = layout(PARTS, LAID, min, TL_PX);
+  pvSet(cur, PARTS, t.time, follow, d);
+  const { spans, all, px } = d,
     pc = (x) => (all ? (x / all) * 100 : 0);
-  e2TlIn.style.setProperty('--tlw', `${Math.round(all * TL_PX)}px`);
+  e2TlIn.style.setProperty('--tlw', `${Math.round(px)}px`);
   e2Tl.innerHTML = PARTS.map((p, i) => {
     const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : mmss(p.dur);
     // its name and time as a tooltip too: a tile too narrow shows neither (tiny)
@@ -158,9 +164,16 @@ function renderTimeline() {
   e2Bands.hidden = !bands.length;
   e2PrepT.textContent = mmss(cur.prep || 0);
   e2RndT.textContent = `${n} round${n > 1 ? 's' : ''}`;
+  // a labelled mark too close to the one before it (short parts drawn wider squeeze the long ones) is left out
+  let last = -Infinity;
   e2Marks.innerHTML =
     ticks(t.time)
-      .map((x) => `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`)
+      .map((x) => {
+        const at = all ? (onDrawing(PARTS, spans, x) / all) * px : 0;
+        if (at - last < min) return '';
+        last = at;
+        return `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`;
+      })
       .join('') +
     minorTicks(t.time)
       .map((x) => `<span class="mn" style="left:${pc(onDrawing(PARTS, spans, x))}%"></span>`)
@@ -175,6 +188,10 @@ function tiny() {
   e2Tl.querySelectorAll('.tls').forEach((e) => e.classList.toggle('tiny', e.offsetWidth < 48));
 }
 new ResizeObserver(() => tiny()).observe(e2TlIn);
+// a wider or narrower view (a window resized, a phone turned, the editor shown): lay the timeline out again
+new ResizeObserver(() => {
+  if (cur && e2TlS.clientWidth !== LAID) renderTimeline();
+}).observe(e2TlS);
 /* the playhead follows the preview, its head showing the preview's clock; while it plays on a phone, the timeline
    scrolls to keep it in view */
 function follow(share, on, at) {
@@ -290,7 +307,7 @@ function tlKey(el, e) {
   if (e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
     e.preventDefault();
     pvStop();
-    return pvSeek(pvShare() * drawing().all + (e.key === 'ArrowRight' ? 5 : -5));
+    return pvNudge(e.key === 'ArrowRight' ? 5 : -5);
   }
   const k = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (k) SEL = Math.min(PARTS.length - 1, Math.max(0, SEL + k));

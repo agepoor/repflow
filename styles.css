@@ -3457,7 +3457,7 @@ pre.report {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  width: max(100%, var(--tlw, 0px)); /* --tlw: the routine at 2.5px a second (ui/outline.js) */
+  width: max(100%, var(--tlw, 0px)); /* --tlw: the drawing's width, every tile at least 4rem (ui/outline.js) */
   padding-bottom: var(--space-1); /* room for the playhead under the tiles */
 }
 /* the rounds over the tiles: a label and a line along each round's stretch */
@@ -3945,9 +3945,8 @@ dialog.sheet > p {
   .tlbar {
     height: 64px;
   }
-  .tlin {
-    width: 100%; /* the whole routine fits */
-  }
+  /* the routine fits the width, unless it has too many parts for each to be a readable tile: then it scrolls, as on a
+     phone (core/preview.js layout, issue 240) */
 }
 /* the preview (ui/preview.js, issue 151): the step at the playhead as the run screen shows it, then play, the clock and
    which step it is. Every line has a fixed height and the number tabular figures, so nothing moves while it plays */

@@ -1,31 +1,101 @@
-/* The editor's preview and tile timeline (issue 151): where each part of the timeline sits when drawn to scale, the ruler's
+/* The editor's preview and tile timeline (issue 151): where each part of the timeline sits on the drawing, the ruler's
    marks, and what the silent preview shows at a moment of the routine, as the run screen would: what kind of step, its
    name, what it says right then and the time left. A part without a fixed length (a wait for a tap, reps counted by
-   tapping) gets a short piece of its own, so it can be seen and picked; the clock skips it. */
+   tapping) gets a short piece of its own, so it can be seen and picked; the clock skips it. Every part is drawn at least
+   a minimum length (issue 240), so a short step can still be read and tapped: it keeps its real time, and the preview
+   crosses it faster (`rate`) so it still plays at its real pace. */
 import { seqSteps } from './routine.js';
 import { callTxt, moves } from './steps.js';
 
 /** @typedef {import('./routine.js').Routine} Routine */
 /** @typedef {import('./timeline.js').Part} Part */
-/** @typedef {{ at: number, len: number }} Span where a part sits on the tile timeline, in s of the drawing */
-
 /**
- * Each part's place on the tile timeline: its own length, or a short piece (a twentieth of the routine, at least 10 s)
- * for a part without one. `all` is the drawing's length.
- * @param {Part[]} parts
- * @returns {{ spans: Span[], all: number }}
+ * Where a part sits on the tile timeline (at, len: s of the drawing), and how long the preview plays it (run: its own
+ * length, or the short piece for a part without one).
+ * @typedef {{ at: number, len: number, run: number }} Span
  */
-function spans(parts) {
+
+// how long the preview plays each part: its own length, or a twentieth of the routine (at least 10 s) for one without
+function runs(parts) {
   const fixed = parts.reduce((a, p) => a + (p.dur || 0), 0),
     unit = Math.max(10, fixed / 20);
+  return parts.map((p) => (p.dur == null ? unit : p.dur));
+}
+
+/**
+ * Each part's place on the tile timeline: as long as it runs (`runs`), but never shorter than `min`. `all` is the
+ * drawing's length.
+ * @param {Part[]} parts
+ * @param {number} [min] s of the drawing
+ * @returns {{ spans: Span[], all: number }}
+ */
+function spans(parts, min = 0) {
   let at = 0;
-  const out = parts.map((p) => {
-    const len = p.dur == null ? unit : p.dur;
-    const s = { at, len };
+  const out = runs(parts).map((run) => {
+    const len = Math.max(run, min);
+    const s = { at, len, run };
     at += len;
     return s;
   });
   return { spans: out, all: at };
+}
+
+/**
+ * The shortest length that makes every part at least `share` of the whole drawing, when the drawing fits a width: the
+ * parts shorter than it are drawn at it, which makes the whole longer. null when there are too many parts for that.
+ * @param {Part[]} parts
+ * @param {number} share 0 to 1
+ * @returns {number | null} s of the drawing
+ */
+function fit(parts, share) {
+  const d = runs(parts).sort((a, b) => a - b);
+  if (!d.length || !(share > 0)) return 0;
+  let rest = d.reduce((a, x) => a + x, 0);
+  // the k shortest parts at the minimum m, the others as they are: m = share × (k × m + the others)
+  for (let k = 0; k < d.length; k++) {
+    if (share * k >= 1) return null;
+    const m = (share * rest) / (1 - share * k);
+    if (m <= d[k]) return m;
+    rest -= d[k];
+  }
+  return null;
+}
+
+/**
+ * The tile timeline in a view `width` px wide: every part at least `minPx` wide. It fits the width when it can (the
+ * short parts stretched, the long ones a little shorter); otherwise it scrolls at `pxs` px a second, the short parts
+ * drawn `minPx` wide. px: the drawing's width.
+ * @param {Part[]} parts
+ * @param {number} width px, 0 when it isn't on screen
+ * @param {number} minPx
+ * @param {number} pxs px a second when it scrolls
+ * @returns {{ spans: Span[], all: number, px: number }}
+ */
+function layout(parts, width, minPx, pxs) {
+  const m = width > 0 ? fit(parts, minPx / width) : null;
+  if (m != null) {
+    const d = spans(parts, m);
+    if (d.all * pxs <= width) return { ...d, px: width };
+  }
+  const d = spans(parts, minPx / pxs);
+  return { ...d, px: Math.max(width, d.all * pxs) };
+}
+
+/**
+ * How far into a part the preview is, in its own time, from how far into its place on the drawing.
+ * @param {Span} s
+ * @param {number} off s of the drawing
+ */
+function real(s, off) {
+  return s.len ? (off * s.run) / s.len : 0;
+}
+/**
+ * How fast the preview's playhead crosses a part: s of the drawing per s of its own time (more than 1 when the part is
+ * drawn longer than it runs).
+ * @param {Span} s
+ */
+function rate(s) {
+  return s.run ? s.len / s.run : 1;
 }
 
 /**
@@ -41,7 +111,7 @@ function partAt(sp, t) {
 }
 
 /**
- * The routine's clock at a part and an offset into it: the time with a fixed length so far, as the run screen counts it
+ * The routine's clock at a part and an offset into it (s of its own time, `real`): the time with a fixed length so far, as the run screen counts it
  * (a part without a fixed length doesn't move it).
  * @param {Part} p
  * @param {number} off
@@ -60,7 +130,8 @@ function clockAt(p, off) {
 function onDrawing(parts, sp, T) {
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i];
-    if (p.dur != null && T < p.start + p.dur) return sp[i].at + Math.max(0, T - p.start);
+    // a part drawn longer than it runs: the moment at its share of the part
+    if (p.dur != null && T < p.start + p.dur) return sp[i].at + Math.max(0, T - p.start) * rate(sp[i]);
   }
   const l = sp[sp.length - 1];
   return l ? l.at + l.len : 0;
@@ -95,7 +166,7 @@ function minorTicks(total) {
 }
 
 /**
- * What the preview shows at a part, `off` s into it. kind: the run screen's label (Get ready, Work, Rest, Tap); name:
+ * What the preview shows at a part, `off` s into it (its own time, `real`). kind: the run screen's label (Get ready, Work, Rest, Tap); name:
  * the step; line: what it says right then (the count, the combo, the move, the cue, or what comes next); left: whole s
  * left in the part, null when it has no fixed length.
  * @param {Routine} r
@@ -163,4 +234,4 @@ function saying(r, b, off) {
   return '';
 }
 
-export { spans, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };
+export { spans, fit, layout, real, rate, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };
