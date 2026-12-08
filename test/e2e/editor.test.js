@@ -507,7 +507,7 @@ test('routine settings: no icon, every setting, Done goes back to the editor', a
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   const set = page.locator('#e2Set');
   await expect(set.getByRole('heading', { name: 'Routine settings' })).toBeFocused();
-  for (const name of ['Colour', 'When', 'Sound, logging and timing', 'Notes'])
+  for (const name of ['Colour', 'When', 'Sound and voice', 'Logging and timing', 'Notes'])
     await expect(set.getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Icon' })).toHaveCount(0);
   // Get ready is set from its row only, one place for it (#151 review, point 9)

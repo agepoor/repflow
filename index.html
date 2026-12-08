@@ -403,7 +403,7 @@
             </div>
           </section>
           <section class="e2sec">
-            <h3 class="sech">Sound, logging and timing</h3>
+            <h3 class="sech">Sound and voice</h3>
             <div id="eSndW">
               <label for="eSnd">Sound and voice</label
               ><select
@@ -413,8 +413,15 @@
                 <option value="">From Settings</option>
                 <option value="own">Own</option>
               </select>
+              <div id="eSndNote" class="fhint" hidden>
+                Instead of Settings → Sound &amp; voice. Volume, vibrate and keep screen on stay the same for every
+                routine.
+              </div>
             </div>
-            <div id="eSndBox" class="settings sndbox" hidden></div>
+            <div id="eSndBox" class="sndbox" hidden></div>
+          </section>
+          <section class="e2sec">
+            <h3 class="sech">Logging and timing</h3>
             <div class="wm" id="eLogW">
               <label for="eLog">Logging</label
               ><select
@@ -525,7 +532,7 @@
             <p class="muted">
               Each routine uses these unless it has its own (Routine settings → Sound and voice → Own).
             </p>
-            <div class="settings" id="setForm"></div>
+            <div class="sndbox" id="setForm"></div>
             <div class="row">
               <button class="ib" data-on="click:testAudio"><i data-ic="vol"></i>Test sound & voice</button
               ><button class="ib ghost" data-on="click:resetAudio"><i data-ic="refresh"></i>Reset to defaults</button>

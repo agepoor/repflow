@@ -472,11 +472,14 @@ h2 {
   border-top: 1px solid var(--border);
 }
 /* the section's name in the text colour and its slash in the accent, so each section's start stands out. Home keeps
-   the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots */
-#set .sset > .sech {
+   the grey slash (an orange one competed with the routines' colour dots there); Settings has no dots. Routine settings
+   (.e2sec) is a settings screen too, scanned the same way (#253) */
+#set .sset > .sech,
+#e2Set .e2sec > .sech {
   color: var(--text);
 }
-#set .sset > .sech::before {
+#set .sset > .sech::before,
+#e2Set .e2sec > .sech::before {
   background: var(--accent);
 }
 #set .sset,
@@ -1483,12 +1486,6 @@ label .dh.bad {
 .settings > div > label {
   line-height: 1.25;
 }
-.settings .tg {
-  grid-column: 1/-1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3) var(--space-6);
-}
 #eSndBox[hidden] {
   display: none;
 }
@@ -1502,7 +1499,8 @@ label .dh.bad {
 }
 /* an explainer under a field and its hint, or under a row of fields: part of the same fields */
 .cuecount ~ details.info,
-.grid + details.info {
+.grid + details.info,
+.fieldrow + details.info {
   margin-top: var(--space-1);
 }
 /* a slider has a browser margin of its own: the label's 8px is the gap */
@@ -3221,10 +3219,27 @@ pre.report {
 .e2sec .sech {
   margin: 0;
 }
+/* sound and voice for routines (ui/sound.js sndForm; issue 253), in Settings and as a routine's own alike: the switches
+   as rows, then its groups of fields (the voice, counting, how it sounds) 20px apart, as groups in a section are. A
+   group's two fields sit side by side where each gets 16rem (Settings on a tablet or computer; never the editor's 30rem panel), else one under the other, 12px apart */
 .sndbox {
-  padding: var(--space-3);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.sndg {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--space-3) var(--space-4);
+  align-items: start;
+}
+/* Voice and its Test share a row only while the menu keeps room for a voice's name; else Test goes under it */
+.sndbox .fieldrow {
+  flex-wrap: wrap;
+}
+.sndbox .fieldrow select {
+  flex: 1 1 10rem;
+  min-width: 0;
 }
 .e2 {
   display: flex;
@@ -4592,7 +4607,7 @@ details.fold > .body {
   --fill-hover: var(--surface-raised);
 }
 /* the editor's field labels, in the step sheets and Routine settings alike: small capitals */
-:is(#edSheet, #e2Set) :is(label, .lbl2) {
+:is(#edSheet, #e2Set) :is(label:not(.srow), .lbl2) {
   font-size: var(--fs-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
