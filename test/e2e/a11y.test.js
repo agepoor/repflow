@@ -700,6 +700,145 @@ const settingsGaps = (page) =>
     return out;
   });
 
+// Buttons (issue 255, design/README.md): every text button is one of the kinds, all sized by one rule from the
+// --button-* tokens. Each is measured against a probe button of its kind made on the spot (so the test follows the
+// tokens): font size, weight and face, padding, radius and height, and its fill (Quiet: the --fill where it sits;
+// Main: the accent; Strong: the text colour; Ghost: none). Buttons side by side are --button-row-gap apart, unless the
+// row spreads them to its ends; a row of icon-only buttons may be tighter. No button has a style of its own beyond a
+// custom property (a colour swatch's --c). Controls that aren't text buttons are left out (NOT).
+const buttonProblems = (page, scope) =>
+  page.evaluate((scope) => {
+    const NOT = [
+      '.tap, .info, .olrow, .wrow, .addrow, .lrm, .pvp, .seqt, .allr', // list rows, a list's own actions, a link
+      '.seg button, .days button, .swatches button', // choices
+      '.ds, .nstep > button, .shmv, .wstep', // − / +, ‹ ›
+      '#run .ctrl button, .volmute, .volbtn, .navl button, .tlq', // run screen, side bar, the timeline heading's details
+      '.go:not(.primary), .tg, .skip, .shclose', // a row's icons, a sheet's ×
+    ].join(', ');
+    const root = document.querySelector(scope);
+    const shown = (e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden';
+    };
+    const name = (b) => (b.textContent || b.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+    // a probe of each kind, on its own in the page: no screen's rule reaches it (the fill is the --fill where the
+    // button sits, below)
+    const probe = (cls) => {
+      const p = document.createElement('button');
+      p.className = cls;
+      p.textContent = 'x';
+      document.body.append(p);
+      const cs = getComputedStyle(p);
+      const v = {
+        size: cs.fontSize,
+        weight: cs.fontWeight,
+        face: cs.fontFamily,
+        pad: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '),
+        radius: cs.borderRadius,
+        min: cs.minHeight,
+      };
+      p.remove();
+      return v;
+    };
+    const colour = (c) => {
+      const d = document.createElement('div');
+      d.style.backgroundColor = c;
+      document.body.append(d);
+      const v = getComputedStyle(d).backgroundColor;
+      d.remove();
+      return v;
+    };
+    const kindOf = (b) =>
+      b.matches('.primary') ? 'primary' : b.matches('.strong') ? 'strong' : b.matches('.ghost') ? 'ghost' : 'quiet';
+    const out = [];
+    const all = [...root.querySelectorAll('button, a.btn')].filter(shown);
+    for (const b of all) {
+      const st = b.getAttribute('style');
+      if (st && st.split(';').some((d) => d.trim() && !d.trim().startsWith('--')))
+        out.push(`${name(b)}: a style of its own (${st})`);
+      if (b.matches(NOT) || !b.textContent.trim()) continue;
+      const kind = kindOf(b);
+      const want = probe(`${kind === 'quiet' ? '' : kind}${b.matches('.lg') ? ' lg' : ''}`);
+      const cs = getComputedStyle(b);
+      const got = {
+        size: cs.fontSize,
+        weight: cs.fontWeight,
+        face: cs.fontFamily,
+        pad: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '),
+        radius: cs.borderRadius,
+        min: cs.minHeight,
+      };
+      for (const k of Object.keys(want))
+        if (got[k] !== want[k]) out.push(`${name(b)} (${kind}): ${k} ${got[k]}, its kind has ${want[k]}`);
+      if (b.getBoundingClientRect().height < parseFloat(want.min) - 0.5)
+        out.push(`${name(b)}: ${Math.round(b.getBoundingClientRect().height)}px tall, its kind ${want.min}`);
+      const fill = {
+        quiet: colour(cs.getPropertyValue('--fill')),
+        primary: colour('var(--accent)'),
+        strong: colour('var(--text)'),
+        ghost: 'rgba(0, 0, 0, 0)',
+      }[kind];
+      if (!b.matches(':hover') && cs.backgroundColor !== fill)
+        out.push(`${name(b)} (${kind}): fill ${cs.backgroundColor}, its kind ${fill}`);
+    }
+    // rows: buttons side by side in one parent, on one line
+    const gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--button-row-gap'));
+    const rows = new Map();
+    for (const b of all) {
+      if (b.matches(NOT)) continue;
+      if (!rows.has(b.parentElement)) rows.set(b.parentElement, []);
+      rows.get(b.parentElement).push(b);
+    }
+    for (const [p, bs] of rows) {
+      if (bs.length < 2 || bs.every((b) => !b.textContent.trim())) continue; // icon-only: their padding is the gap
+      const spread = /space-(between|around|evenly)/.test(getComputedStyle(p).justifyContent);
+      for (let i = 1; i < bs.length; i++) {
+        const a = bs[i - 1].getBoundingClientRect(),
+          c = bs[i].getBoundingClientRect();
+        if (Math.abs(a.top - c.top) > 2) continue; // wrapped onto the next line
+        const g = Math.round((c.left - a.right) * 2) / 2;
+        if (Math.abs(g - gap) > 0.5 && !(spread && g > gap))
+          out.push(`${name(bs[i - 1])} → ${name(bs[i])}: ${g}px apart (want ${gap})`);
+      }
+    }
+    return out;
+  }, scope);
+
+test('every screen: each text button is one of the kinds, buttons in a row one gap apart', ({ page }) =>
+  everyScreen(page, async (page, scope) => {
+    expect.soft(await buttonProblems(page, scope), `buttons in ${scope}`).toEqual([]);
+  }));
+
+test.describe('buttons on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test('the side bar, the editor with a step and Routine settings in its panel, and the Done screen', async ({
+    page,
+  }) => {
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
+    expect.soft(await buttonProblems(page, 'body'), 'Home and the side bar').toEqual([]);
+    await page.getByRole('button', { name: 'All routines' }).click();
+    await page.locator('#rlist button.info').first().click();
+    await page.locator('#e2Tl .tls.work').first().click();
+    await expect(page.locator('#edSheet')).toBeVisible();
+    expect.soft(await buttonProblems(page, '#edit'), 'the editor with a step open').toEqual([]);
+    await page.locator('#edSheet .shclose').click();
+    await page.getByRole('button', { name: 'Edit routine settings' }).click();
+    expect.soft(await buttonProblems(page, '#edit'), 'Routine settings in the panel').toEqual([]);
+    await page.getByRole('button', { name: 'Close routine settings' }).click();
+    // a test run to its end: the Done screen's Close and Again
+    await page.locator('#edit .tst').click();
+    await expect(page.locator('#run')).toHaveClass(/\bon\b/);
+    const next = page.locator('#run .ctrl').getByRole('button', { name: 'Next' });
+    for (let i = 0; i < 60 && !(await page.locator('#doneView button').count()); i++) {
+      if (await page.locator('#live').isVisible()) await page.locator('#live').click();
+      else await next.click();
+    }
+    await expect(page.locator('#doneView').getByRole('button', { name: 'Close' })).toBeVisible();
+    expect.soft(await buttonProblems(page, '#run'), 'the Done screen').toEqual([]);
+  });
+});
+
 test('every screen: vertical gaps follow the spacing rule', ({ page }) =>
   everyScreen(page, async (page, scope) => {
     // the run screen sizes to the screen's height

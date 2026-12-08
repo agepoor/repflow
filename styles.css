@@ -65,17 +65,40 @@ textarea {
   font: inherit;
   color: inherit;
 }
-/* Focus: a button is a quiet fill without an outline; the main one (.primary) is the accent */
-button {
-  cursor: pointer;
-  border: 1px solid transparent;
-  background: var(--surface-raised);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-4);
-  font-weight: 500;
+/* Buttons (design/README.md, Buttons; issue 255): every text button has one size, padding, weight, radius and icon gap,
+   set here from the --button-* tokens and nowhere else. A kind changes only its colours:
+   Quiet (the default): a fill one step up from what it sits on (--fill, set by a sheet or panel)
+   Main (.primary): the accent, in the display face; .lg for the one big action on a screen
+   Strong (.strong): filled in the text colour (Done)
+   Ghost (.ghost): text only, muted
+   .danger on Quiet or Ghost: red words, for taking something away
+   An icon-only button is a square; controls that aren't text buttons (list rows, choices, − / +, the run screen's
+   controls) have their own rules further down. */
+/* the quiet fill: one step up from what a button sits on. The page's background takes --surface; a surface (a card,
+   a dialog, a phone's step sheet) takes --surface-raised. */
+:root {
+  --fill: var(--surface);
+  --fill-hover: var(--surface-raised);
 }
-button:hover {
-  background: var(--tint-2);
+:is(.card, dialog, .e2about) {
+  --fill: var(--surface-raised);
+  --fill-hover: var(--surface-raised); /* a lighter hover would take a fold's muted words under 4.5:1 */
+}
+button,
+a.btn {
+  gap: var(--button-icon-gap); /* with an icon (.ib) */
+  min-height: var(--button-height);
+  padding: var(--button-padding-block) var(--button-padding-inline);
+  border: 1px solid transparent;
+  border-radius: var(--button-radius);
+  background: var(--fill);
+  font-size: var(--button-font-size);
+  font-weight: var(--button-font-weight);
+  text-decoration: none;
+  cursor: pointer;
+}
+:is(button, a.btn):hover {
+  background: var(--fill-hover);
 }
 button.primary {
   background: var(--accent);
@@ -90,14 +113,34 @@ button.primary:hover {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
+button.lg {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--button-lg-height);
+  border-radius: var(--button-lg-radius);
+  font-size: var(--button-lg-font-size);
+}
+button.strong {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+button.strong:hover {
+  background: var(--text);
+}
 button.ghost {
   background: none;
   border-color: transparent;
   color: var(--text-muted);
 }
+button.ghost:hover {
+  background: var(--tint-2);
+}
 button.danger {
   color: var(--danger-text);
 }
+
 input,
 select,
 textarea {
@@ -376,10 +419,6 @@ path.lm {
 }
 .navf button {
   justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--size-target);
-  border-color: var(--border-control);
-  background: none;
 }
 #sideSync {
   margin: 0;
@@ -767,19 +806,6 @@ h2 {
 .nxbody .go {
   grid-area: go;
   margin-top: var(--space-1); /* 12px under the details with the row gap: Start is a control of its own */
-  min-height: var(--size-target-lg);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  font: italic 700 var(--fs-xl) var(--font-display);
-}
-.nxbody .go:hover {
-  background: var(--accent-hover);
 }
 /* larger text on a phone (under 20em wide): today's progress goes under Up next instead of off the screen; at the
    usual size its bars get shorter instead */
@@ -802,14 +828,9 @@ h2 {
 }
 .nxstats .nxnot {
   margin-left: auto;
-  margin-right: calc(-1 * var(--space-3)); /* its text ends on the content edge, where the rows' icons end */
-  min-height: var(--size-target);
-  padding: 0 var(--space-3);
-  border: 0;
-  background: none;
-  color: var(--text-muted);
-  font-size: var(--fs-sm);
-  font-weight: 500;
+  margin-right: calc(
+    -1 * var(--button-padding-inline)
+  ); /* its text ends on the content edge, where the rows' icons end */
 }
 /* hover: the text lights up, no fill (a fill as tall as the tap area would nearly touch the line above) */
 .nxstats .nxnot:hover {
@@ -836,9 +857,7 @@ h2 {
   .nxbody .go {
     align-self: center;
     width: 280px;
-    min-height: 64px;
     margin-top: 0;
-    font-size: var(--fs-2xl);
   }
 }
 /* a phone on its side (under 32em tall, issue 193): a smaller Up next, so today's list shows under it */
@@ -2268,7 +2287,7 @@ button {
 } /* a button alone on its line that is still too wide (large text size) wraps its label instead */
 header .row {
   flex-wrap: nowrap;
-  gap: var(--space-1);
+  gap: var(--button-row-gap);
 }
 header {
   flex-wrap: nowrap;
@@ -2352,10 +2371,7 @@ header {
 .lfoot button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  padding-left: 0;
-  padding-right: 0;
+  margin-left: calc(-1 * var(--button-padding-inline)); /* its text starts on the content edge */
 }
 .lfoot button:hover {
   color: var(--text);
@@ -2435,9 +2451,6 @@ header {
 .vnote .vst button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-half) var(--space-3);
-  font-size: var(--fs-sm);
 }
 /* Moves per combo (ui/editor.js poolPreview): one row a combo, divided by lines centred between them; ▶ on the content
    edge (its 44px tap area sticks out by its inset), the combo's moves as tags, under them what it takes */
@@ -2616,15 +2629,12 @@ header {
 }
 #doneView .acts {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--button-row-gap);
   width: 100%;
   margin-top: var(--space-3);
 }
 #doneView .nextb {
   width: 100%;
-  height: 56px;
-  font-size: var(--fs-lg);
-  border-radius: var(--radius-lg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2642,13 +2652,9 @@ header {
 }
 #doneView .acts button {
   flex: 1;
-  height: var(--size-target-lg);
-  font-size: var(--fs-md);
-  border-radius: var(--radius-lg);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
 }
 /* home actions: same visual gap between the icons and up to + Routine (icon padding = half the gap) */
 #lib header {
@@ -2682,27 +2688,6 @@ header {
   header .hb {
     padding: var(--space-2) var(--space-3);
   }
-  header .row button.primary {
-    padding: var(--space-2) var(--space-3);
-  }
-  header .eb {
-    padding: 0 var(--space-3);
-  }
-}
-/* editor actions: one style (outlined, icon + label, same height); Done is filled in the text colour */
-header .eb {
-  min-height: var(--size-target);
-  padding: 0 var(--space-4);
-  gap: var(--space-2);
-  font-weight: 600;
-}
-.eb.edone {
-  background: var(--text);
-  color: var(--bg);
-  border-color: var(--text);
-}
-header .eb.danger {
-  color: var(--danger-text);
 }
 #histBtn {
   gap: var(--space-2);
@@ -2851,8 +2836,6 @@ header .eb.danger {
 .hmore button {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  color: var(--danger-text);
 }
 .hnone {
   margin: var(--space-6) 0 0;
@@ -3158,17 +3141,8 @@ dialog.ask .choice p {
 a.btn {
   display: inline-flex;
   align-items: center;
-  min-height: 44px; /* touch target (design/README.md) */
-  border: 1px solid var(--border);
-  background: var(--surface);
-  border-radius: var(--radius-md);
-  padding: var(--space-2) var(--space-4);
   color: var(--text);
-  text-decoration: none;
   white-space: nowrap;
-}
-a.btn:hover {
-  background: var(--surface-raised);
 }
 /* the problem report as it will be sent: wraps, so long lines (the user agent) don't widen the page */
 pre.report {
@@ -3345,11 +3319,8 @@ pre.report {
   margin: 0;
 }
 .e2abhead button {
-  gap: var(--space-2);
   margin-block: calc(-1 * var(--space-3)); /* the row as tall as its heading; Edit's tap area reaches past it */
-  margin-right: calc(-1 * var(--space-2));
-  padding: 0 var(--space-2);
-  font-weight: 600;
+  margin-right: calc(-1 * var(--button-padding-inline)); /* its text ends on the content edge */
 }
 .e2ablines {
   display: flex;
@@ -3391,7 +3362,7 @@ pre.report {
   display: none;
   margin: 0;
 }
-/* Add a step: a chip for each kind */
+/* Add a step: a button for each kind */
 /* Back and Done over the title, as the editor's own header */
 .e2sethead {
   display: flex;
@@ -3404,11 +3375,6 @@ pre.report {
 .e2close {
   display: none;
 }
-.e2sethead .eb {
-  min-height: var(--size-target);
-  padding: 0 var(--space-4);
-  font-weight: 600;
-}
 /* the timeline (Focus board, issue 151): its heading, the ruler, the tiles (one control) and the line naming the picked part,
    with the legend under it. On a phone the tiles are wider than the screen and scroll sideways */
 .tl {
@@ -3416,7 +3382,7 @@ pre.report {
   flex-direction: column;
   gap: var(--space-2);
 }
-/* the heading, with the chips that add a step at its end; on a phone they go under it */
+/* the heading, with the buttons that add a step at its end; on a phone they go under it */
 .tlhead {
   display: flex;
   flex-wrap: wrap;
@@ -3439,14 +3405,14 @@ pre.report {
 .tlhl .sech {
   margin-right: var(--space-2);
 }
+/* Get ready and the rounds: the timeline heading's details, in its small type, that open their sheets. Not text
+   buttons (design/README.md, Buttons): at a button's size they no longer fit beside the heading */
 .tlq {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
   gap: var(--space-1);
   padding: 0 var(--space-2);
   font-size: var(--fs-sm);
-  font-weight: 500;
   color: var(--text-muted);
 }
 .tlq:hover {
@@ -3455,21 +3421,13 @@ pre.report {
 /* one row of add buttons: on a phone it scrolls sideways rather than taking a second line */
 .tlhead .e2add {
   flex-wrap: nowrap;
-  gap: var(--space-2);
+  gap: var(--button-row-gap);
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.e2add .chip {
+.e2add button {
   flex: none;
-  gap: var(--space-2);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  font-weight: 500;
-}
-.e2add .chip:hover {
-  background: var(--surface-raised);
 }
 .tlscroll {
   overflow-x: auto;
@@ -4106,7 +4064,6 @@ dialog.sheet > p {
 }
 .undo button {
   color: var(--accent-text);
-  font-weight: 600;
 }
 /* the row whose sheet is open in the panel beside it */
 .ol .olrow.open {
@@ -4256,22 +4213,6 @@ dialog.sheet > p {
   background: var(--bg);
   border-color: var(--border);
 }
-.chip {
-  min-height: var(--size-target);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface-raised);
-  border-color: transparent;
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-}
-.chip.on,
-.chip.own {
-  border-color: var(--border-control);
-}
-.chip.on {
-  border-color: var(--accent);
-}
 .lsw {
   flex: none;
   flex-wrap: nowrap;
@@ -4296,7 +4237,7 @@ details.fold > summary {
   min-height: var(--size-target);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--fill, var(--surface-raised));
+  background: var(--fill);
   font-size: var(--fs-sm);
   font-weight: 600;
   list-style: none;
@@ -4306,7 +4247,7 @@ details.fold > summary::-webkit-details-marker {
   display: none;
 }
 details.fold > summary:hover {
-  background: var(--fill-hover, var(--surface-raised));
+  background: var(--fill-hover);
 }
 details.fold > summary > span {
   flex: 1;
@@ -4596,16 +4537,8 @@ details.fold > .body {
 }
 /* a step's sheet in the Focus board's quiet look (issue 151): small capitals over each field, Type on a surface with
    its choice raised, a length as − value + side by side, and Duplicate and Delete as quiet filled buttons. The fills are
-   one step lighter than what they sit on: the sheet on a phone is itself a surface */
-#edSheet {
-  --fill: var(--surface-raised);
-  --fill-hover: var(--surface-raised);
-}
-/* Routine settings on a phone is a screen on the page's background: its fills one step up from that */
-#e2Set {
-  --fill: var(--surface);
-  --fill-hover: var(--surface-raised);
-}
+   one step lighter than what they sit on (--fill, with the buttons): the sheet on a phone is itself a surface, Routine
+   settings a screen on the page's background */
 /* the editor's field labels, in the step sheets and Routine settings alike: small capitals */
 :is(#edSheet, #e2Set) :is(label:not(.srow), .lbl2) {
   font-size: var(--fs-xs);
@@ -4656,20 +4589,11 @@ details.fold > .body {
 #edSheet .durw .ds[data-d='1'] {
   order: 3;
 }
-/* the editor's quiet buttons (Duplicate, Archive, Hear one, Move up) and the one look for taking something away
-   (Delete, Remove move, No rest): a fill one step up from what they sit on, a bin and red words for removing */
+/* the editor's quiet buttons (Duplicate, Archive, Hear one) and the one look for taking something away (Delete,
+   Remove move, No rest: .rm, a quiet button with a bin and .danger's red words) are plain Quiet buttons: the fill
+   comes from --fill above */
 :is(#edSheet, #e2Set) :is(.shq, .rm) {
   width: auto;
-  padding: 0 var(--space-4);
-  border-color: transparent;
-  background: var(--fill);
-  font-weight: 500;
-}
-:is(#edSheet, #e2Set) :is(.shq, .rm):hover {
-  background: var(--fill-hover);
-}
-:is(#edSheet, #e2Set) .rm {
-  color: var(--danger-text);
 }
 /* a number as − value + (ui/editor.js num; design/README.md: one way to set a number): the same buttons and box as a
    length's, so they line up; its unit after the value */
@@ -4688,14 +4612,14 @@ details.fold > .body {
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--fill, var(--surface-raised));
+  background: var(--fill);
   color: var(--text);
   font-size: var(--fs-lg);
   touch-action: manipulation;
   user-select: none;
 }
 .nstep > button:hover:not(:disabled) {
-  background: var(--fill-hover, var(--surface-raised));
+  background: var(--fill-hover);
 }
 .nstep > button:disabled {
   color: var(--text-muted);

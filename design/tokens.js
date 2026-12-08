@@ -13,6 +13,7 @@ const PREFIX = {
   fontSize: 'fs',
   radius: 'radius',
   size: 'size',
+  button: 'button',
   duration: 'duration',
   font: 'font',
 };

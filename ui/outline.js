@@ -376,7 +376,7 @@ function sheetHtml(s) {
   if (s.kind === 'after' && b)
     return (
       head(`Rest after ${b.name}`) +
-      `<div class="shbody"><div>${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}<p class="fhint">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p></div><div class="row"><button type="button" class="rm ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button></div></div>`
+      `<div class="shbody"><div>${dur(b.id, 'restAfter', b.restAfter, 'Rest after')}<p class="fhint">After ${esc(b.name)}, in every round it runs in. Not after the very last step.</p></div><div class="row"><button type="button" class="rm danger ib" ${does('click:e2NoRest', b.id)}>${svgi('trash', 18)}No rest</button></div></div>`
     );
   // the rounds (from the timeline's heading on a wide screen): how many, then the rest between them and what comes after
   if (s.kind === 'rounds') {
