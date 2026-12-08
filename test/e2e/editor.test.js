@@ -667,16 +667,24 @@ for (const [name, viewport] of [
     test.use({ viewport });
 
     // the Focus board (issue 151): the editor fills the screen, the preview on the left, a step opened from the timeline in
-    // the panel on the right, the timeline the width under them; it is the list of steps, so the step rows make way
+    // the panel on the right, the timeline the width under them; with nothing open the panel shows the settings card and
+    // the steps as rows (issue 245)
     test('a step opens in a panel beside the preview; another step takes its place, Esc closes it', async ({
       page,
     }) => {
       await wideRoutine(page);
       await page.reload();
       await openRoutine(page, 'Wide');
-      // no rows under the timeline: Get ready and the rounds sit in its heading
-      await expect(page.locator('#e2List')).toBeHidden();
+      // Get ready and the rounds sit in the timeline's heading; the steps are rows in the panel, under the card
       await expect(page.locator('.tlhl .tlq').first()).toContainText('Get ready');
+      await expect(page.locator('#e2List .olrow')).toHaveCount(3); // Plank, its rest, Push-ups
+      const [pv0, card, list] = [
+        await box(page.locator('#e2Pv')),
+        await box(page.locator('#e2About')),
+        await box(page.locator('#e2List')),
+      ];
+      expect(list.left).toBeGreaterThanOrEqual(pv0.right);
+      expect(list.top).toBeGreaterThan(card.bottom);
       await expect(page.locator('#e2RndT')).toHaveText('2 rounds');
       // the timeline marks each round above its tiles
       await expect(page.locator('#e2Bands span')).toHaveText(['Round 1', 'Round 2']);
@@ -726,6 +734,33 @@ for (const [name, viewport] of [
       await expect(page.locator('#e2Pv')).toBeVisible();
       expect((await box(page.locator('#e2Set'))).left).toBeGreaterThanOrEqual(pv.right);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
+    });
+
+    // issue 245: the steps as rows in the panel when nothing is open; a row opens its step there and comes back with
+    // focus on it, and the row at the preview's playhead is marked
+    test('with nothing open the panel lists the steps; a row opens its step and comes back', async ({ page }) => {
+      await wideRoutine(page);
+      await page.reload();
+      await openRoutine(page, 'Wide');
+      const list = page.locator('#e2List');
+      const row = list.locator('.olrow', { hasText: 'Push-ups' });
+      await expect(page.locator('#e2ListT')).toBeVisible();
+      await row.click();
+      await expect(sheet(page).locator('.shname')).toHaveValue('Push-ups');
+      expect(await sheet(page).evaluate((e) => e.matches(':modal'))).toBe(false);
+      await expect(list).toBeHidden(); // the step takes the panel
+      await page.keyboard.press('Escape');
+      await expect(list).toBeVisible();
+      await expect(row).toBeFocused();
+      // the preview at Push-ups: its row is marked, and only its
+      await expect(row).toHaveClass(/\bnow\b/);
+      await expect(list.locator('.now')).toHaveCount(1);
+      // the playhead elsewhere (Home on the timeline goes to Get ready, which has no row): no row marked
+      await page.locator('#e2Tl').focus();
+      await page.keyboard.press('Home');
+      await expect(list.locator('.now')).toHaveCount(0);
+      await page.keyboard.press('ArrowRight');
+      await expect(list.locator('.olrow', { hasText: 'Plank' })).toHaveClass(/\bnow\b/);
     });
   });
 

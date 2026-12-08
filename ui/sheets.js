@@ -228,7 +228,7 @@ function stepTitle(b) {
 
 /* one step's sheet: its number, its name first (what you look for), with what it is under it; then for a timed step its
    cue and its length, and what else most steps change, always in view; the rest under More settings. Duplicate and Delete at the
-   bottom, with the step's Position above them (the steps' order on a wide screen, where the timeline is the list) */
+   bottom, with the step's Position above them (the steps' order on a wide screen, where the step takes the rows' place in the panel) */
 function stepSheet(b) {
   const i = cur.blocks.indexOf(b);
   const head = `<div class="shhead"><h2 id="edSheetT" class="shtitle" tabindex="-1">${stepTitle(b)}</h2><button class="ghost shclose" aria-label="Close" title="Close" ${does('click:edSheetClose')}>${svgi('x', 20)}</button></div>`;

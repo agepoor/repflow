@@ -111,6 +111,7 @@ function renderOutline() {
   });
   e2List.innerHTML = `<div class="olcard">${list.join('')}</div>`;
   light();
+  markNow(true);
   // the open step's summary line follows its changes
   const b = SHEET && SHEET.kind === 'step' && cur.blocks.find((x) => x.id === SHEET.id),
     sum = document.getElementById('shSum'),
@@ -200,10 +201,27 @@ function follow(share, on, at) {
   // the time stays inside the timeline: right of the line at the start, centred halfway, left of it at the end
   e2HeadT.style.transform = `translateX(${-share * 100}%)`;
   if (at != null) e2HeadT.textContent = at;
+  markNow(false, on);
   if (!on) return;
   const x = h.offsetLeft,
     w = e2TlS.clientWidth;
   if (x < e2TlS.scrollLeft || x > e2TlS.scrollLeft + w - 24) e2TlS.scrollLeft = Math.max(0, x - w / 3);
+}
+/* the row of the step at the playhead (issue 245), so the list shows where the preview is. While it plays on a wide
+   screen, where the list scrolls inside the panel, that row stays in view */
+let NOW = ''; // the key (data-k) of the row marked
+function markNow(again, on) {
+  const d = drawing(),
+    p = PARTS[atDrawing(d.spans, pvShare() * d.all).i],
+    k = p ? keyOf(p) : '';
+  if (k === NOW && !again) return;
+  NOW = k;
+  let at = null;
+  e2List.querySelectorAll('[data-k]').forEach((e) => {
+    e.classList.toggle('now', e.dataset.k === k);
+    if (e.dataset.k === k) at = e;
+  });
+  if (at && on && wide()) at.scrollIntoView({ block: 'nearest' });
 }
 // what a part is, for the line under the timeline and for a screen reader
 function caption(p) {
@@ -234,7 +252,7 @@ const openKey = () =>
   !SHEET ? '' : SHEET.kind === 'step' ? 'b:' + SHEET.id : SHEET.kind === 'after' ? 'a:' + SHEET.id : SHEET.kind;
 function markOpen() {
   const k = openKey();
-  // and its tiles, ringed while it's open whatever the pointer does: on a wide screen the timeline is the list
+  // and its tiles, ringed while it's open whatever the pointer does: on a wide screen the rows make way for the panel
   e2Tl.querySelectorAll('.tls').forEach((e, i) => e.classList.toggle('cur', !!k && keyOf(PARTS[i]) === k));
   e2List.querySelectorAll('[data-k]').forEach((e) => {
     const on = !!k && e.dataset.k === k;
@@ -345,7 +363,8 @@ function openPart(p) {
       block: 'nearest',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     });
-  openSheet(kind, id, row || e2Tl);
+  // focus goes back to the timeline it was opened from; on a phone, where the panel is a sheet over it, to its row
+  openSheet(kind, id, (!wide() && row) || e2Tl);
 }
 
 /* the sheet: one step's fields, the rest after a step, get ready, or rest between rounds */
@@ -462,8 +481,8 @@ edSheet.addEventListener('close', () => {
   OPENER = null;
   shown(again).focus();
 });
-// where focus goes: the element, or the timeline when it isn't on screen (a step's row, on a wide screen, where the
-// timeline is the list)
+// where focus goes: the element, or the timeline when it isn't on screen (a row hidden while Routine settings is open
+// in the panel)
 const shown = (el) => (el && el.getClientRects().length ? el : e2Tl);
 /* a tap on the dimmed backdrop closes the sheet, like Done. The backdrop is the dialog itself to the click, and so is
    the sheet's own empty space (its padding, issue 236): only a tap outside the sheet counts, and only over a phone's
