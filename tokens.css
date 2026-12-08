@@ -82,6 +82,17 @@
   --fs-6xl: 4.5rem;
   --size-target: 44px;
   --size-target-lg: 48px;
+  --button-font-size: 1rem;
+  --button-font-weight: 500;
+  --button-height: 44px;
+  --button-padding-inline: 16px;
+  --button-padding-block: 8px;
+  --button-icon-gap: 8px;
+  --button-radius: 8px;
+  --button-row-gap: 8px;
+  --button-lg-height: 56px;
+  --button-lg-font-size: 1.25rem;
+  --button-lg-radius: 12px;
   --radius-sm: 4px;
   --radius-md: 8px;
   --radius-lg: 12px;

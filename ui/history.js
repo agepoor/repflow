@@ -144,7 +144,7 @@ function workoutRow(h) {
     `<b class="ell" title="${esc(h.name)}">${esc(h.name)}</b><span class="hdur">${mmss(h.dur)}</span>` +
     '</summary>' +
     `<div class="hmore"><span class="muted">${bits.join(' · ')}</span>` +
-    `<button class="ghost" ${does('click:delHist', h.id)}>${svgi('trash', 16)}Remove</button></div>` +
+    `<button class="ghost danger ib" ${does('click:delHist', h.id)}>${svgi('trash', 16)}Remove</button></div>` +
     '</details>'
   );
 }

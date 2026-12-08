@@ -256,18 +256,18 @@
           </div>
           <div class="row edacts">
             <button
-              class="ib eb tst"
+              class="ib tst"
               data-on="click:saveRoutine"
               data-args='["test"]'
               title="Test run: not logged, no streak"
             >
               <i data-ic="play"></i>Test</button
-            ><button class="eb edone" data-on="click:closeEditor">Done</button>
+            ><button class="strong" data-on="click:closeEditor">Done</button>
           </div>
         </header>
         <!-- a routine from a newer version of the app (issue 155): shown read-only, with how to update (ui/editor.js renderRO) -->
         <div id="edRO" class="card edro"></div>
-        <!-- the editor (ui/outline.js): a silent preview, the timeline as tiles with chips to add a step, a card that sums
+        <!-- the editor (ui/outline.js): a silent preview, the timeline as tiles with buttons to add a step, a card that sums
              up the routine's settings, and the workout as rows. Edit opens the settings (#e2Set). On a wide screen
              (issue 151, the Focus board) the preview fills the left, what's open the panel on the right (with nothing
              open the card and the steps as rows, issue 245) and the timeline the width under them -->
@@ -294,7 +294,7 @@
                the arrow keys pick a part, Enter opens it. On a phone it scrolls sideways -->
           <div class="tl">
             <!-- the timeline's heading, then Get ready and the rounds, each opening in its sheet or the panel, and the
-                 chips that add a step at the end -->
+                 buttons that add a step at the end -->
             <div class="tlhead">
               <div class="tlhl">
                 <h3 class="sech">Timeline</h3>
@@ -306,15 +306,11 @@
                 </button>
               </div>
               <div id="e2Add" class="row e2add" role="group" aria-label="Add a step">
-                <button class="chip ib" data-on="click:e2Add" data-args='["reps"]'><i data-ic="plus"></i>Reps</button>
-                <button class="chip ib" data-on="click:e2Add" data-args='["timed"]'><i data-ic="plus"></i>Timed</button>
-                <button class="chip ib" data-on="click:e2Add" data-args='["seq"]'>
-                  <i data-ic="plus"></i>Sequence
-                </button>
-                <button class="chip ib" data-on="click:e2Add" data-args='["boxing"]'>
-                  <i data-ic="plus"></i>Boxing
-                </button>
-                <button class="chip ib" data-on="click:e2Add" data-args='["rest"]'><i data-ic="plus"></i>Rest</button>
+                <button class="ib" data-on="click:e2Add" data-args='["reps"]'><i data-ic="plus"></i>Reps</button>
+                <button class="ib" data-on="click:e2Add" data-args='["timed"]'><i data-ic="plus"></i>Timed</button>
+                <button class="ib" data-on="click:e2Add" data-args='["seq"]'><i data-ic="plus"></i>Sequence</button>
+                <button class="ib" data-on="click:e2Add" data-args='["boxing"]'><i data-ic="plus"></i>Boxing</button>
+                <button class="ib" data-on="click:e2Add" data-args='["rest"]'><i data-ic="plus"></i>Rest</button>
               </div>
             </div>
             <div id="e2TlS" class="tlscroll">
@@ -373,7 +369,7 @@
               <button class="ghost ib e2back edge-start" data-on="click:e2More" data-args="[false]">
                 <i data-ic="back"></i>Back
               </button>
-              <button class="eb edone" data-on="click:e2More" data-args="[false]">Done</button>
+              <button class="strong" data-on="click:e2More" data-args="[false]">Done</button>
             </div>
             <h2 id="e2SetT" class="shtitle" tabindex="-1">Routine settings</h2>
             <!-- in the panel beside the outline (wide screens), one way to close it instead of a second Back and Done -->
@@ -458,7 +454,7 @@
           </section>
           <div class="row">
             <button class="shq ib" id="e2Arch" data-on="click:toggleArchiveCur"></button>
-            <button class="rm ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
+            <button class="rm danger ib" data-on="click:deleteRoutine"><i data-ic="trash"></i>Delete</button>
           </div>
         </div>
         <!-- the routine's fields with nothing of their own on screen: the editor writes through them (ui/outline.js copyTo),

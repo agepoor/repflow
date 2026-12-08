@@ -467,7 +467,7 @@ function sndForm(o, k) {
     )
     .join(
       '',
-    )}</select><button type="button" class="ib" style="padding:var(--space-1) var(--space-3)" ${does('click:testVoice', k)} title="Test voice">${svgi('play', 14)}Test</button></div>${vTimeInfo(o, k)}</div></div>
+    )}</select><button type="button" class="ib" ${does('click:testVoice', k)} title="Test voice">${svgi('play', 18)}Test</button></div>${vTimeInfo(o, k)}</div></div>
   <div class="sndg"><div><label for="snd${k}-counts">Speak counts</label><select id="snd${k}-counts" ${does('change:sndSetV', k, 'speakCounts')}>
     ${[
       ['every', 'Every count'],

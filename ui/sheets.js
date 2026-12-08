@@ -138,7 +138,7 @@ function fold(id, title, body, open, on = '') {
 }
 // Delete, Remove, No rest: one look for taking something away (design/README.md): quiet, with a red bin and red words
 const remove = (label, act, extra = '') =>
-  `<button type="button" class="rm ib" ${extra} ${act}>${svgi('trash', 18)}${label}</button>`;
+  `<button type="button" class="rm danger ib" ${extra} ${act}>${svgi('trash', 18)}${label}</button>`;
 
 // a row of choices that look like a segmented control: radio buttons, one action each
 function choice(label, id, opts, on, act) {
