@@ -3361,11 +3361,20 @@ pre.report {
 .e2notes:empty {
   display: none;
 }
-/* the outline, and under it Add a step */
+/* the card and the steps: on a phone each a section of the editor's stack (the holder adds no box), on a wide screen
+   the panel (below) */
+.e2panel {
+  display: contents;
+}
+/* the steps as rows; their heading only in the panel, where the timeline isn't right above them */
 .e2body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-2); /* a heading and what it heads */
+}
+.e2listt {
+  display: none;
+  margin: 0;
 }
 /* Add a step: a chip for each kind */
 /* Back and Done over the title, as the editor's own header */
@@ -3745,6 +3754,16 @@ pre.report {
 .olrow.open {
   background: var(--surface);
 }
+/* the row at the preview's playhead (issue 245): its bar ringed in the routine's colour and its number in the text
+   colour; a ring and a colour, so nothing in the row moves as the playhead passes */
+.olrow.now .olbar {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--rc);
+}
+.olrow.now .olno {
+  color: var(--text);
+}
 /* the steps of a round: one row each, 8 apart */
 .olcard {
   display: flex;
@@ -3827,8 +3846,8 @@ dialog.sheet > p {
 /* wide screens (issue 156; the Focus board since 151): the editor takes the whole screen, the side bar makes way, laid
    out as one frame without cards: the header across the top; under it the preview on the left, on a surface of its
    own, and the panel on the right with what's open (a step's sheet, opened in place rather than over the page, or
-   Routine settings), or the settings card when nothing is; the timeline across the bottom, which is the list of steps
-   here, with Get ready and the rounds in its heading. Lines, not gaps, between the parts. The frame fills the screen;
+   Routine settings), or the settings card and the steps as rows when nothing is (issue 245); the timeline across the
+   bottom, with Get ready and the rounds in its heading. Lines, not gaps, between the parts. The frame fills the screen;
    the panel scrolls on its own. In em, so larger text keeps the phone layout */
 @media (min-width: 48em) {
   body:has(#edit.on) #side {
@@ -3873,12 +3892,8 @@ dialog.sheet > p {
     padding: var(--space-4) var(--space-6) var(--space-5);
     border-top: 1px solid var(--border);
   }
-  /* the steps are the timeline's tiles, and Get ready and the rounds are in its heading: no rows */
-  #edit .e2body {
-    display: none;
-  }
   #edit > :is(#edSheet[open], #e2Set),
-  #edit #e2About {
+  #edit #e2Panel {
     grid-column: 2;
     grid-row: 2;
     position: static; /* an open dialog that isn't modal is placed absolutely */
@@ -3893,7 +3908,25 @@ dialog.sheet > p {
     border-radius: 0;
     background: var(--bg);
   }
-  #edit:is(.more, :has(#edSheet[open])) #e2About {
+  /* with nothing open: the settings card and under it the steps as rows, the panel scrolling (issue 245) */
+  #edit #e2Panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6); /* sections */
+  }
+  #edit #e2About {
+    padding: 0;
+    background: none;
+    border-radius: 0;
+  }
+  #edit .e2listt {
+    display: block;
+  }
+  /* the rows' number and arrow on the panel's content edges, their highlight reaching past them */
+  #edit #e2List {
+    margin-inline: calc(-1 * var(--space-3));
+  }
+  #edit:is(.more, :has(#edSheet[open])) #e2Panel {
     display: none;
   }
   /* Routine settings in the panel: the title and a ×, as a step's sheet; the editor's header already has Back and Done */

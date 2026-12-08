@@ -845,6 +845,8 @@ test.describe('the editor on a computer', () => {
     await page.goto('./');
     await page.getByRole('button', { name: 'All routines' }).click();
     await page.locator('#rlist button.info').first().click();
+    // with nothing open, the settings card and the steps as rows (issue 245)
+    await expect(page.locator('#e2List .olrow').first()).toBeVisible();
     await check(page, '#edit');
     expect.soft(await spacingProblems(page, '#edit'), 'gaps with nothing open').toEqual([]);
     await page.locator('#e2Tl .tls.work').first().click();
