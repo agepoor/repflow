@@ -5,14 +5,14 @@ _Think once. Move without thinking._
 PunchPace talks you through the routines you repeat every day or week, from a morning stretch to a boxing session, so you can keep your eyes off the screen and just move.
 
 <p>
-  <img src="docs/screenshots/home.png" width="200" alt="Home screen: how many of today's routines are done on top, then Up next with Start and how often it was done this week; below it the rest of today, grouped by morning, midday and evening">
-  <img src="docs/screenshots/run.jpg" width="200" alt="Run screen during a boxing round: Work over a large 2:54, the combo 1-2-3 under it, then a bar with what's next and 10:54 left, and a wide Pause button">
-  <img src="docs/screenshots/editor.png" width="200" alt="Editor: the routine's name, a silent preview of the step at the playhead, the timeline as tiles drawn to scale (short ones a little wider, so they can be read), and the routine settings">
-  <img src="docs/screenshots/week.png" width="200" alt="Week view: today open with its routines, the other days with a dot per routine, filled when done">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/home-dark.png"><img src="docs/screenshots/home.png" width="200" alt="Home screen: how many of today's routines are done on top, then Up next with Start and how often it was done this week; below it the rest of today, grouped by morning, midday and evening"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/run-dark.jpg"><img src="docs/screenshots/run.jpg" width="200" alt="Run screen during a boxing round: Work over a large 2:54, the combo 1-2-3 under it, then a bar with what's next and 10:54 left, and a wide Pause button"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/editor-dark.png"><img src="docs/screenshots/editor.png" width="200" alt="Editor: the routine's name, a silent preview of the step at the playhead, the timeline as tiles drawn to scale (short ones a little wider, so they can be read), and the routine settings"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/week-dark.png"><img src="docs/screenshots/week.png" width="200" alt="Week view: today open with its routines, the other days with a dot per routine, filled when done"></picture>
 </p>
 <p>
-  <img src="docs/screenshots/tablet-run.jpg" width="400" alt="On a tablet on its side: the run screen during a boxing round, a large 2:54 beside the combo 1-2-3, with a bar and the next four steps under Coming up">
-  <img src="docs/screenshots/computer-home.png" width="400" alt="On a computer: Home with a side bar for Today, This week, History, Routines and Settings; today's routines in the middle; this week and the last 12 weeks on the right">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/tablet-run-dark.jpg"><img src="docs/screenshots/tablet-run.jpg" width="400" alt="On a tablet on its side: the run screen during a boxing round, a large 2:54 beside the combo 1-2-3, with a bar and the next four steps under Coming up"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/computer-home-dark.png"><img src="docs/screenshots/computer-home.png" width="400" alt="On a computer: Home with a side bar for Today, This week, History, Routines and Settings; today's routines in the middle; this week and the last 12 weeks on the right"></picture>
 </p>
 
 ## Try it
