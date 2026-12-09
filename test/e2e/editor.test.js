@@ -36,6 +36,14 @@ const edit = (page) => page.locator('#edit');
 const sheet = (page) => page.locator('#edSheet');
 // opens the open step's More settings, where everything but its basics is
 const more = (page) => sheet(page).locator('details.more > summary').click();
+/* closes the open step with Esc and waits until the editor has taken it in. The browser puts focus back on the opener
+   as the sheet closes, but the editor's own close handler runs a moment later (the dialog's close event): it draws the
+   rows again and focuses the opener again, taking focus from anything focused in between. It empties the sheet first */
+async function escSheet(page) {
+  await page.keyboard.press('Escape');
+  await expect(sheet(page)).not.toBeVisible();
+  await expect(sheet(page)).toBeEmpty();
+}
 
 // the routine as stored on this device
 const stored = (page, name) =>
@@ -312,8 +320,7 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   await page.keyboard.press('Enter');
   await expect(sheet(page)).toBeVisible();
   await expect(sheet(page).locator('.shname')).toHaveValue('Work');
-  await page.keyboard.press('Escape');
-  await expect(sheet(page)).not.toBeVisible();
+  await escSheet(page);
   await expect(row).toBeFocused();
   // and the row itself opens it too
   await page.keyboard.press('Enter');
@@ -324,8 +331,7 @@ test('keyboard only: the timeline names each part, a step opens and closes, focu
   await expect(sheet(page).locator('.shclose')).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(sheet(page).locator('.shname')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await expect(sheet(page)).not.toBeVisible();
+  await escSheet(page);
   await expect(row).toBeFocused();
 });
 
@@ -750,8 +756,7 @@ for (const [name, viewport] of [
       await expect(sheet(page).locator('.shname')).toHaveValue('Push-ups');
       await expect(plank).not.toHaveClass(/\bcur\b/);
       // closed: focus on the timeline, where the step was picked, and the settings card back in the panel
-      await page.keyboard.press('Escape');
-      await expect(sheet(page)).not.toBeVisible();
+      await escSheet(page);
       await expect(page.locator('#e2Tl')).toBeFocused();
       await expect(page.locator('#e2About')).toBeVisible();
       // the rounds open from the heading; with one, no marks
@@ -784,7 +789,7 @@ for (const [name, viewport] of [
       await expect(sheet(page).locator('.shname')).toHaveValue('Push-ups');
       expect(await sheet(page).evaluate((e) => e.matches(':modal'))).toBe(false);
       await expect(list).toBeHidden(); // the step takes the panel
-      await page.keyboard.press('Escape');
+      await escSheet(page);
       await expect(list).toBeVisible();
       await expect(row).toBeFocused();
       // the preview at Push-ups: its row is marked, and only its
