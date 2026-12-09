@@ -807,6 +807,7 @@ h2 {
 /* the name's cell: the room the name has, which its size is fitted to (#273) */
 .nxbody .nxnm {
   grid-area: name;
+  display: flex; /* no line box around the button: as tall as the name, as before */
   min-width: 0;
   container-type: inline-size;
 }
