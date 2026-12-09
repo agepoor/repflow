@@ -124,9 +124,10 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   When something without a box gets one (a row lifted to drag, a row that just moved, a row with keyboard focus), the box keeps `--space-3` from what's inside on each side and `--space-1` above and below; it never touches a dot, a grip, a name or an icon.
   The box grows outward instead of pushing the content in (`.rcard::before` reaches past the row), so nothing moves when it shows, and the slot a dragged row will land in is the same box.
 - Type sizes come from the **type scale** (`--fs-xs` 12px … `--fs-3xl` 28px at the default text size; `--fs-4xl`, `--fs-5xl` and `--fs-6xl`, 40, 52 and 72px, are display sizes for one big name, like Up next on Home; a name over 20 characters there takes the step under).
+  A display name breaks only between words, in balanced lines, never with one lone character on a line: where its longest word or its two lines don't fit, it gets smaller than its step, only as far as it needs (#273).
   The scale is in `rem`, so text follows the text size set in the browser or on the phone; don't set a font size in `px` (and never on `html`).
   Body text is 16px; 12px is only for captions and small uppercase labels.
-  The big run-screen numbers scale with the screen (`clamp()`), so they're the exception.
+  The big run-screen numbers scale with the screen (`clamp()`), and a display name is fitted to its room, so they're the exceptions.
 - A **routine's name** is one line ending in "…" wherever routines are listed (Home, the Routines page, This week, History, the run screen's top bar), with the full name as its tooltip; Up next shows it on at most two lines, and only the editor shows it whole.
   New names take at most 40 characters (#220), but a longer one can still arrive from an import or another device, so every screen handles it.
 - Layouts hold up at a larger text size: nothing sticks out sideways at 320px wide with the text at 200%.
