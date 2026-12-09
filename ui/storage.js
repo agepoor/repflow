@@ -1,6 +1,7 @@
 /* Data on this device: own keys (rf2_*) since v2; v1 data (rf_*) is never written. First open copies v1 routines, settings
    and history (not the gist token). Every write goes through store(). */
 import { DEF_SET, PRESETS, canon, sig } from '../core/routine.js';
+import { DATA_KEYS } from '../core/windows.js';
 import { toast } from './html.js';
 import { scheduleSync } from './sync.js';
 try {
@@ -32,6 +33,9 @@ let R = JSON.parse(localStorage.getItem('rf2_routines') || 'null');
 let SY = { last: (JSON.parse(localStorage.getItem('rf2_sync') || 'null') || {}).last || 0 };
 let META = JSON.parse(localStorage.getItem('rf2_meta') || 'null') || { deleted: {}, orderTs: 0 };
 let SNAP = null;
+/* what this window last wrote or read for each data key. When storage holds something else, another window wrote it
+   (staleData), even if its storage event hasn't reached this window yet (issue 260) */
+const KNOWN = {};
 const snapOf = () => {
   const m = {};
   R.forEach((r) => (m[r.id] = sig(r)));
@@ -46,11 +50,13 @@ if (!R) {
   SNAP = snapOf();
   saveRaw();
 } // fresh defaults never override synced data
+DATA_KEYS.forEach((k) => (KNOWN[k] = localStorage.getItem(k)));
 /* every write goes through store(): a failed save (storage full/blocked) is shown instead of silently lost */
 var storeWarned = false;
 function store(area, k, v) {
   try {
     area.setItem(k, v);
+    if (area === localStorage && DATA_KEYS.includes(k)) KNOWN[k] = v;
     storeWarned = false;
     return true;
   } catch (e) {
@@ -100,7 +106,8 @@ function saveH() {
 /* another window of the app (core/windows.js) changed the data: take its version. Nothing is written back, which
    would only bounce the change to the other windows again. False when what's stored can't be read */
 function reloadData() {
-  const get = (k, d) => JSON.parse(localStorage.getItem(k) || 'null') || d;
+  const raw = Object.fromEntries(DATA_KEYS.map((k) => [k, localStorage.getItem(k)]));
+  const get = (k, d) => JSON.parse(raw[k] || 'null') || d;
   let r, s, h, hdel, meta;
   try {
     r = get('rf2_routines', null);
@@ -117,8 +124,17 @@ function reloadData() {
   HDEL = hdel;
   META = meta;
   SNAP = snapOf();
+  Object.assign(KNOWN, raw);
   reloadSY();
   return true;
+}
+/* another window changed the data since this window last wrote or read it */
+function staleData() {
+  try {
+    return DATA_KEYS.some((k) => localStorage.getItem(k) !== KNOWN[k]);
+  } catch (e) {
+    return false;
+  }
 }
 function reloadSY() {
   try {
@@ -158,6 +174,7 @@ export {
   saveH,
   reloadData,
   reloadSY,
+  staleData,
   setR,
   setH,
   setHDEL,

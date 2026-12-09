@@ -5,11 +5,14 @@ import { test, expect, devices } from '@playwright/test';
 
 const FAKE = readFileSync(new URL('./fake-cloud.js', import.meta.url), 'utf8');
 
-let shared, pages, errors;
+let shared, pages, errors, account, puts, hold;
 test.beforeEach(() => {
   shared = null;
   pages = [];
   errors = [];
+  account = {}; // the items the account received (fake-cloud.js put)
+  puts = 0;
+  hold = null; // a promise: the account answers a sync only once it resolves
 });
 test.afterEach(() => expect(errors, 'console errors').toEqual([]));
 
@@ -54,6 +57,11 @@ async function device(browser, baseURL, kind, routines) {
   await ctx.exposeFunction('ppSetRun', (v) => {
     shared = stored(v);
     for (const p of pages) p.evaluate((x) => window.ppRun && window.ppRun(x), shared).catch(() => {});
+  });
+  await ctx.exposeFunction('ppPut', async (list) => {
+    puts++;
+    await hold;
+    Object.assign(account, list);
   });
   const page = await ctx.newPage();
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -213,12 +221,6 @@ const close = (page) => page.locator('#doneView').getByRole('button', { name: 'C
 
 test('a routine deleted while it runs finishes with only Close', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
-  /* synced: a sync that ends after the other window's deletion writes this window's copy back over it (#257). The dot
-     is hidden before the first sync starts too, so wait for the time a finished sync records */
-  await expect
-    .poll(() => pc.evaluate(() => (JSON.parse(localStorage.getItem('rf2_sync') || '{}') || {}).last || 0))
-    .toBeGreaterThan(0);
-  await expect(pc.locator('#syncDot')).toBeHidden();
   /* paused while the other window deletes it: on a slow machine opening that window can take longer than the 8 s
      workout, which would then end before the routine is gone and rightly offer Again */
   await pc.locator('#list button.go').first().click();
@@ -235,6 +237,37 @@ test('a routine deleted while it runs finishes with only Close', async ({ browse
   await expect(close(pc)).toBeVisible();
   await expect(again(pc)).toHaveCount(0);
   expect(await logged(pc)).toEqual([shared.sid]);
+});
+
+/* #260: another window deletes one routine and renames the other while this window's sync waits for the account's
+   answer. The answer is merged into that window's version, not this window's old copy, and the changes reach the account */
+test('changes made in another window survive a sync that was running at that moment', async ({ browser, baseURL }) => {
+  let answer;
+  hold = new Promise((r) => (answer = r));
+  const pc = await device(browser, baseURL, 'Desktop Chrome');
+  await expect.poll(() => puts).toBeGreaterThan(0); // the first sync sends both routines and waits
+  const tab = await pc.context().newPage();
+  await tab.goto('./robots.txt');
+  await tab.evaluate(() => {
+    const now = Date.now();
+    const meta = JSON.parse(localStorage.getItem('rf2_meta'));
+    meta.deleted = { ...meta.deleted, one: now };
+    const two = JSON.parse(localStorage.getItem('rf2_routines')).find((r) => r.id === 'two');
+    localStorage.setItem('rf2_routines', JSON.stringify([{ ...two, name: 'Renamed', upd: now }]));
+    localStorage.setItem('rf2_meta', JSON.stringify(meta));
+  });
+  await tab.close();
+  answer();
+
+  const names = () =>
+    pc.evaluate(async () => ({
+      shown: (await import('./ui/storage.js')).R.map((r) => r.name),
+      stored: JSON.parse(localStorage.getItem('rf2_routines')).map((r) => r.name),
+    }));
+  await expect.poll(() => account['r/one'] && account['r/one'].del).toBeTruthy();
+  await expect.poll(() => account['r/two'] && JSON.parse(account['r/two'].d).name).toBe('Renamed');
+  expect(await names()).toEqual({ shown: ['Renamed'], stored: ['Renamed'] });
+  await expect(pc.locator('#list')).not.toContainText('One');
 });
 
 test('Again goes away when the routine is deleted while the done screen is open', async ({ browser, baseURL }) => {
