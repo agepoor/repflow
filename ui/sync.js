@@ -49,6 +49,7 @@ import {
   setR,
   setSNAP,
   snapOf,
+  staleData,
   store,
 } from './storage.js';
 import { renderList, renderParts, show } from './views.js';
@@ -243,6 +244,9 @@ function localDoc() {
    being moved), so they count as synced. Returns whether this device now has something to upload */
 function applyRemote(raw, stored = true) {
   if (!CU) return false;
+  /* another window wrote while this answer was on its way: merge into its version, or saving this window's old copy
+     would undo its deletions and edits (issue 260). Read now, not when its storage event arrives, which can come later */
+  if (staleData()) takeStored();
   if (SYN.uid !== CU.uid) resetSYN(CU.uid);
   const got = {};
   Object.entries(raw || {}).forEach(([k, v]) => {
@@ -308,14 +312,23 @@ function fromOtherWindow(key) {
   if (kind === 'data') otherData = true;
   clearTimeout(otherT);
   otherT = setTimeout(() => {
+    if (otherData) return takeStored();
     reloadSYN();
-    if (!otherData) return reloadSY();
-    otherData = false;
-    if (!reloadData()) return;
-    redraw();
-    updHistBtn();
-    banner();
+    reloadSY();
   }, 50);
+}
+/* read what the other windows stored and show it; a read still waiting (fromOtherWindow) isn't needed any more. What
+   they changed is sent from here too, so it reaches the account even if that window closes first (or this window's
+   sync, which saw an old copy, just finished) */
+function takeStored() {
+  clearTimeout(otherT);
+  otherData = false;
+  reloadSYN();
+  if (!reloadData()) return;
+  redraw();
+  updHistBtn();
+  banner();
+  if (CU && changed(itemsOf(localDoc()), SYN.items).length) scheduleSync();
 }
 /* items from the account: on start (first) the changes since this device last looked, then each change */
 function onRemote(raw, first, legacy, empty) {

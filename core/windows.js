@@ -21,4 +21,4 @@ function storageChange(key) {
    rf2_routines is missing, so clearing only rf2_* would bring v1 routines back). Other sites' keys on the same origin stay */
 const appKeys = (keys) => keys.filter((k) => typeof k === 'string' && (k.startsWith('rf2_') || k.startsWith('rf_')));
 
-export { WIPE_KEY, appKeys, storageChange };
+export { DATA_KEYS, WIPE_KEY, appKeys, storageChange };
