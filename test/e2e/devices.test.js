@@ -213,7 +213,12 @@ const close = (page) => page.locator('#doneView').getByRole('button', { name: 'C
 
 test('a routine deleted while it runs finishes with only Close', async ({ browser, baseURL }) => {
   const pc = await device(browser, baseURL, 'Desktop Chrome', SHORT);
-  await expect(pc.locator('#syncDot')).toBeHidden(); // synced: a sync that ends later would bring the routine back
+  /* synced: a sync that ends after the other window's deletion writes this window's copy back over it (#257). The dot
+     is hidden before the first sync starts too, so wait for the time a finished sync records */
+  await expect
+    .poll(() => pc.evaluate(() => (JSON.parse(localStorage.getItem('rf2_sync') || '{}') || {}).last || 0))
+    .toBeGreaterThan(0);
+  await expect(pc.locator('#syncDot')).toBeHidden();
   /* paused while the other window deletes it: on a slow machine opening that window can take longer than the 8 s
      workout, which would then end before the routine is gone and rightly offer Again */
   await pc.locator('#list button.go').first().click();
