@@ -3688,6 +3688,7 @@ pre.report {
   display: flex;
   flex-direction: column;
   white-space: normal; /* a button keeps its text on one line; a long name at a large text size wraps instead of running into the time */
+  line-height: 1.25; /* a step with the round it runs in under its name fits the same 44px row as the rest */
 }
 .olrow .grow b {
   overflow: hidden;
