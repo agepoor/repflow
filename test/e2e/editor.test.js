@@ -616,9 +616,11 @@ test('multi-line notes keep their lines on the card', async ({ page }) => {
   await page.locator('#e2Set').getByLabel('Notes').fill('Warm up first\nThen go');
   await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
   expect(await page.locator('#e2Notes').evaluate((e) => e.innerText)).toBe('“Warm up first\nThen go”');
+  // short notes: nothing to show all of
+  await expect(page.locator('#e2All')).toBeHidden();
 });
 
-test('long notes take at most three lines on the card, and Edit still has them all', async ({ page }) => {
+test('long notes take three lines on the card, Show all opens them there, and Edit has them all', async ({ page }) => {
   await newRoutine(page);
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   const long = Array.from({ length: 20 }, (_, i) => `Line ${i + 1}: keep your lower back gently against the floor.`);
@@ -631,6 +633,17 @@ test('long notes take at most three lines on the card, and Edit still has them a
     line: parseFloat(getComputedStyle(e).lineHeight),
   }));
   expect(h).toBeLessThanOrEqual(line * 3 + 1);
+  // Show all opens them in place, Show less cuts them again
+  const all = page.getByRole('button', { name: 'Show all' });
+  await expect(all).toHaveAttribute('aria-expanded', 'false');
+  await all.click();
+  const less = page.getByRole('button', { name: 'Show less' });
+  await expect(less).toHaveAttribute('aria-expanded', 'true');
+  await expect(less).toBeFocused();
+  expect(await notes.evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThan(line * 15);
+  await less.click();
+  await expect(all).toBeVisible();
+  expect(await notes.evaluate((e) => e.getBoundingClientRect().height)).toBeLessThanOrEqual(line * 3 + 1);
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await expect(page.locator('#e2Set').getByLabel('Notes')).toHaveValue(long.join('\n'));
 });

@@ -3351,6 +3351,15 @@ pre.report {
 .e2notes:empty {
   display: none;
 }
+.e2notes.all {
+  display: block;
+}
+/* Show all / Show less under the notes: its text on the content edge, its tap area reaching past it */
+.e2all {
+  align-self: flex-start;
+  margin-inline-start: calc(-1 * var(--button-padding-inline));
+  margin-block: calc(-1 * var(--space-2));
+}
 /* the card and the steps: on a phone each a section of the editor's stack (the holder adds no box), on a wide screen
    the panel (below) */
 .e2panel {
