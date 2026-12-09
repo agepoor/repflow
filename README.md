@@ -38,7 +38,7 @@ Sign in with Google or GitHub only if you want your routines and workouts on mor
 - **Plans your day:** routines show up on the days and times of day you choose.
   The home screen is today only: its first line says how many of today's routines are done, then the one to do next sits as _Up next_, with how often you did it this week; _Not now_ moves on to the next one, and a skipped routine keeps its place with a + to bring it back.
   A workout paused or running on another device shows as a banner above it, with play to carry on here.
-  _All routines_ lists every routine, sorted your way, with one tap to put any of them on today (or take it off); press and hold one to move it.
+  _All routines_ lists every routine, sorted your way, with one tap to put any of them on today (or take it off); press and hold one to move it, or drag it with a mouse.
 - **Keeps track:** workouts are logged, with streaks, a history, and a week that shows what is done and what is still to do (and what you did in earlier weeks).
 - **Works anywhere:** installable, works offline, and syncs across devices if you sign in.
 - **Uses the space:** on a tablet or computer a side bar takes you to Today, This week, History, Routines and Settings (a rail of icons on a smaller tablet or a phone on its side).

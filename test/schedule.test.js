@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   dayLine,
   daysTxt,
+  heatLevels,
   lastDone,
   nextUp,
   partAt,
@@ -260,5 +261,31 @@ describe('weekDays: this week, day by day', () => {
     const thu = day(weekDays([boxing], [w('box', 19, 8), w('box', 19, 18)], today), today);
     expect(thu.items[0]).toMatchObject({ state: 'done', count: 2, at: new Date(2026, 10, 19, 18).getTime() });
     expect(dayLine(thu)).toBe('1 of 1');
+  });
+});
+
+describe('heatLevels', () => {
+  const ts = (d, h = 9) => new Date(2026, 10, d, h).getTime();
+  const lv = heatLevels([
+    { ts: ts(16) },
+    { ts: ts(17) },
+    { ts: ts(17, 18) },
+    { ts: ts(18) },
+    { ts: ts(18, 12) },
+    { ts: ts(18, 20) },
+    { ts: ts(18, 21) },
+    { ts: ts(19), streak: false },
+    { ts: ts(20), streak: false },
+    { ts: ts(20, 18) },
+  ]);
+  it('shades a day by how many workouts it had', () => {
+    expect(lv('2026-11-15')).toBe('');
+    expect(lv('2026-11-16')).toBe('l1');
+    expect(lv('2026-11-17')).toBe('l2');
+    expect(lv('2026-11-18')).toBe('l3');
+  });
+  it('marks a day with only Log only workouts apart, and counts it when one counted for the streak', () => {
+    expect(lv('2026-11-19')).toBe('lo');
+    expect(lv('2026-11-20')).toBe('l2');
   });
 });
