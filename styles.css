@@ -804,10 +804,18 @@ h2 {
   grid-template-areas: 'name' 'meta' 'go';
   row-gap: var(--space-2);
 }
-/* the name opens the editor: a button that looks like the title it is */
-.nxbody .nxname {
+/* the name's cell: the room the name has, which its size is fitted to (#273) */
+.nxbody .nxnm {
   grid-area: name;
-  justify-self: start;
+  display: flex; /* no line box around the button: as tall as the name, as before */
+  min-width: 0;
+  container-type: inline-size;
+}
+/* the name opens the editor: a button that looks like the title it is. Its size is a display size from the scale
+   (--nx-fs), smaller only as far as it needs to fit --nxw letters on a line (its longest word, and two lines: see
+   ui/views.js), at 0.65em a letter, the widest of the display font's usual letters; never under --fs-xl (#273) */
+.nxbody .nxname {
+  --nx-fs: var(--fs-5xl);
   max-width: 100%;
   min-height: 0;
   padding: 0;
@@ -817,8 +825,13 @@ h2 {
   color: var(--text);
   text-align: start;
   white-space: normal;
-  overflow-wrap: anywhere;
+  /* breaks between words only (#273): only a word wider than the whole line breaks, with a hyphen where the device
+     can. Balanced, so a second line is never one lone character */
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
   font: italic 800 var(--fs-5xl) / 1.1 var(--font-display); /* 1 put the descenders on the line under it */
+  font-size: max(var(--fs-xl), min(var(--nx-fs), 100cqi / (var(--nxw, 1) * 0.65)));
 }
 /* at most two lines, ending in "…", so a long name never pushes Start off the screen (#220); the button keeps the full
    name for screen readers and its tooltip */
@@ -830,7 +843,7 @@ h2 {
   overflow: hidden;
 }
 .nxbody .nxname.long {
-  font-size: var(--fs-4xl);
+  --nx-fs: var(--fs-4xl);
 }
 .nxbody .nxmeta {
   grid-area: meta;
@@ -872,19 +885,19 @@ h2 {
 /* Start beside the name once the list is 40em wide: the list, not the screen, so it also holds beside the weeks on a
    wide Home (issue 193), where the screen is wide but the list isn't */
 #list {
-  container-type: inline-size;
+  container: list / inline-size; /* named: the name's own cell is a container too */
 }
-@container (min-width: 40em) {
+@container list (min-width: 40em) {
   .nxbody {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'name go' 'meta go'; /* Start centred on the name and its details, clear of the heading row */
     column-gap: var(--space-6);
   }
   .nxbody .nxname {
-    font-size: var(--fs-6xl);
+    --nx-fs: var(--fs-6xl);
   }
   .nxbody .nxname.long {
-    font-size: var(--fs-5xl);
+    --nx-fs: var(--fs-5xl);
   }
   .nxbody .go {
     align-self: center;
@@ -896,7 +909,7 @@ h2 {
 @media (max-height: 32em) {
   .nxbody .nxname,
   .nxbody .nxname.long {
-    font-size: var(--fs-4xl);
+    --nx-fs: var(--fs-4xl);
   }
 }
 /* home: today's routines as full cards, the rest as compact rows */

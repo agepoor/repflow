@@ -1186,6 +1186,64 @@ test.describe('Home on a computer and a tablet on its side', () => {
     await expect(page.locator('#list')).toBeVisible();
     await expect(page.locator('#homeSide')).toBeHidden();
   });
+  // Up next's name at every width, from a phone to a computer (#273): it breaks only between words, in at most two
+  // lines (a third line, cut off with "…", still has its characters), and no line with one lone character
+  // ("Stretchin / g", "boxing 3 × / 3"), with the text at 100% and at 200%
+  for (const px of [16, 32])
+    test(`Up next's name breaks only between words, phone to computer, text at ${(px / 16) * 100}%`, async ({
+      page,
+      context,
+    }) => {
+      if (px !== 16)
+        await (await context.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: px, fixed: 26 } });
+      const names = [
+        'Stretching',
+        'Box breathing',
+        'Strengthening routine',
+        'Evening wind-down',
+        'Shadow boxing 3 × 3',
+        'Core and back 2 × 10',
+      ];
+      const widths = [320, 375, 680, 768, 1024, 1264, 1280];
+      await page.goto('./');
+      for (const n of names) {
+        await page.evaluate((name) => {
+          const blocks = [{ id: 'nx-b', type: 'timed', name: 'Work', work: 30 }];
+          const r = { id: 'nx-a', name, color: 'blue', days: [0, 1, 2, 3, 4, 5, 6], rounds: 1, blocks };
+          localStorage.setItem('rf2_routines', JSON.stringify([r]));
+        }, n);
+        await page.reload();
+        const span = page.locator('#list .nxhero .nxname > span');
+        await expect(span).toHaveText(n);
+        for (const w of widths) {
+          await page.setViewportSize({ width: w, height: 800 });
+          // the text of each line, from where each character sits
+          const lines = await span.evaluate((e) => {
+            const t = e.firstChild,
+              out = [];
+            for (let i = 0; i < t.length; i++) {
+              const r = document.createRange();
+              r.setStart(t, i);
+              r.setEnd(t, i + 1);
+              const y = Math.round(r.getBoundingClientRect().top);
+              if (!out.length || out.at(-1).y !== y) out.push({ y, s: '' });
+              out.at(-1).s += t.data[i];
+            }
+            return out.map((l) => l.s);
+          });
+          const at = `"${n}" at ${w}px: ${JSON.stringify(lines)}`;
+          expect.soft(lines.length, at).toBeLessThanOrEqual(2);
+          for (let i = 1; i < lines.length; i++)
+            expect.soft(/[\s-]$/.test(lines[i - 1]), `a line starts inside a word: ${at}`).toBe(true);
+          expect
+            .soft(
+              lines.filter((l) => l.trim().length < 2),
+              `a lone character: ${at}`,
+            )
+            .toEqual([]);
+        }
+      }
+    });
 });
 
 // This week beside today shades each day as its square in the last 12 weeks (#251): a day with two workouts as two, a

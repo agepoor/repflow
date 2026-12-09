@@ -34,7 +34,7 @@ It opens every screen and fails on:
 - a flash or pop under reduce motion.
 
 With workouts in storage it opens a day of the week and a workout in History by keyboard and checks both screens again.
-It checks that Home's rows show only their length, lined up (#258), that This week's days have the colours of their squares in the 12 weeks (#251), and that on a computer a routine on the Routines page moves with a mouse drag, without a hold (#271).
+It checks that Home's rows show only their length, lined up (#258), that Up next's name breaks only between words in at most two lines from 320px to a computer, with the text at 100% and 200% (#273), that This week's days have the colours of their squares in the 12 weeks (#251), and that on a computer a routine on the Routines page moves with a mouse drag, without a hold (#271).
 It makes a routine, puts it on today and moves it on the Routines page (Alt+arrow), starts and stops it with only the keyboard (focus moves to each view's heading and back to where you left home), and checks the run screen announces each step (`#runSay`) when the voice coach is off.
 At tablet and computer sizes it checks the run screen on its side (no overlaps, Coming up), Home's second column from 72em (and none at 1024px), and the side bar: each view opens from it and is marked current, it makes way for the editor (Back keeps the routine), a phone has none, and a phone on its side gets the rail.
 
