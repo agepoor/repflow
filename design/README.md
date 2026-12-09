@@ -50,6 +50,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   Five gaps, each with one meaning:
   - 4px (`--space-1`): parts of one thing: an icon and its text, a field and the hint under it
   - 8px (`--space-2`): a label and its field, a heading and what it heads, items in a list
+    (the editor's step list is the exception, 4px: its rows read as one timeline, steps and their rests together)
   - 12px (`--space-3`): fields and controls in one group, rows of a form
   - 20px (`--space-5`): groups within a card or a section
   - 24px (`--space-6`): cards and sections on a screen
