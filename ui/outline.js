@@ -43,7 +43,30 @@ function renderAbout() {
   edit.style.setProperty('--rc', COLORS[cur.color] || COLORS.orange);
   e2When.textContent = a.when;
   e2How.textContent = a.more;
+  // another routine opens with its notes cut again
+  if (cur.id !== notesOf) e2AllNotes(false);
+  notesOf = cur.id;
   e2Notes.textContent = a.notes;
+  notesFit();
+}
+/* long notes take three lines on the card (styles.css, .e2notes); Show all opens them in place and Show less cuts
+   them again. The button shows only when there's more to see, so it's measured when the text or the card's width
+   changes (the card is hidden when the panel shows something else, so it's measured again once it's back) */
+let notesOf = null;
+function notesFit() {
+  const h = e2Notes.clientHeight;
+  // open, the notes are cut only if they're taller than three lines
+  const more = e2Notes.classList.contains('all')
+    ? h > 3 * parseFloat(getComputedStyle(e2Notes).lineHeight) + 1
+    : e2Notes.scrollHeight > h + 1;
+  e2All.hidden = !more;
+}
+new ResizeObserver(notesFit).observe(e2Notes);
+function e2AllNotes(on = !e2Notes.classList.contains('all')) {
+  e2Notes.classList.toggle('all', on);
+  e2All.setAttribute('aria-expanded', String(on));
+  e2All.textContent = on ? 'Show less' : 'Show all';
+  notesFit();
 }
 /* one row of the outline: its number, a bar (the routine's colour for work, muted for get ready and rests), the name,
    the time and an arrow. kind: work, prep or rest */
@@ -781,6 +804,7 @@ export {
   e2RoundsIn,
   e2Add,
   e2More,
+  e2AllNotes,
   e2HoldSet,
   e2Del,
   e2UndoIt,
