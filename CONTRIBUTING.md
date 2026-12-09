@@ -29,6 +29,17 @@ Don't open an issue: report it privately as [SECURITY.md](SECURITY.md) describes
    The maintainer reviews and merges.
    Every merge to `main` goes live at https://punchpace.app, so nothing goes in without review.
 
+### Keeping merge conflicts rare
+
+Several branches are often open at once.
+Most conflicts come from a few files that many changes touch (`styles.css`, `index.html`, `test/e2e/a11y.test.js`, the screenshots), so:
+
+- Pick issues that change different parts of the app when you work on more than one at a time.
+- Start from the latest `main`, and when `main` moves on, merge it into your branch (`git fetch origin main && git merge origin/main`) rather than rebasing a branch you've pushed.
+- Add new CSS next to the rules for the same component, and new tests in the `describe` for their screen, not at the end of the file.
+- Screenshots can't be merged: refresh them as the last step, and after a conflict run `npm run screenshots` on the merged code instead of picking a side.
+- Formatting-only changes across many files get their own pull request.
+
 Contributions are accepted under the project's licence, [Apache-2.0](LICENSE).
 
 ## Set up
@@ -140,7 +151,7 @@ The checks catch some of these; the rest break the app for real users if missed.
   Step cues say what to do ("Right knee: lift forward, swing out, down"), not exercise jargon.
 - **User-facing change:** update the [README](README.md) if it describes it.
 
-[`CLAUDE.md`](CLAUDE.md) has the full list, with the reasons.
+[`CLAUDE.md`](CLAUDE.md) has the full list, with the reasons, and [`.claude/rules/`](.claude/rules/) has the details for each part of the code.
 It's written for AI coding assistants too, so if you use one, it already knows these rules.
 
 ## Code style
@@ -149,6 +160,7 @@ It's written for AI coding assistants too, so if you use one, it already knows t
 - Each module starts with a short comment saying what it does.
   Comments explain _why_, not what the next line does.
 - Follow the style of the code around your change.
+- In Markdown, put each sentence on its own line: it renders the same, and two branches editing one paragraph then rarely touch the same line.
 
 ## Commit messages
 
