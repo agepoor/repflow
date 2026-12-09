@@ -362,8 +362,20 @@ path.lm {
   border: 1.5px solid var(--border-control);
 }
 .hsd.on i {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: transparent;
+}
+/* a day done this week is shaded as its square in the heatmap under it (issue 251) */
+.hsd.l1 i {
+  background: var(--heat-1);
+}
+.hsd.l2 i {
+  background: var(--heat-2);
+}
+.hsd.l3 i {
+  background: var(--heat-3);
+}
+.hsd.lo i {
+  background: var(--heat-log);
 }
 .hsd.ahead i {
   border-color: var(--border);
@@ -598,10 +610,33 @@ h2 {
 }
 .rcard.drag {
   transition: none !important;
-  position: relative;
   z-index: 5;
-  box-shadow: 0 8px 24px var(--shadow);
+}
+/* What a row gets when it's lifted, lands, flashes or has focus (a fill or a ring) is drawn on a layer that reaches
+   past the row (#272), so the fill has room around the dot, the grip and the name, and nothing inside moves when it
+   shows: --space-3 on each side, as a row's tap areas stick out past the content edge, and --space-1 above and below,
+   half the 8px between rows */
+.rcard {
+  position: relative;
+  isolation: isolate;
+}
+.rcard::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-1)) calc(-1 * var(--space-3));
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  pointer-events: none;
+}
+.rcard.drag::before {
   background: var(--surface-raised);
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.rcard .info.tap:focus-visible {
+  outline: none;
+}
+.rcard:has(.info.tap:focus-visible)::before {
+  outline: 2px solid var(--focus);
 }
 /* Home (Focus, #188): routines are plain rows, known by a dot in their colour (--c on the row); a live workout too
    (issue 215) */
@@ -1166,10 +1201,41 @@ h2 {
 #rlist {
   position: relative;
 }
+/* Your order with a mouse (issue 271): a row can be dragged, which its cursor and a grip in place of its dot say; the grip
+   sits over the dot, so nothing moves when it shows */
+.rcard .grip {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  #rlist.movable .rcard {
+    cursor: grab;
+  }
+  #rlist.movable .rcard .info {
+    cursor: inherit;
+  }
+  #rlist.movable .rcard:is(:hover, .drag, :has(.info:focus-visible)) .grip {
+    position: absolute;
+    left: 5px; /* centred where the 10px dot is */
+    top: 50%;
+    display: grid;
+    translate: -50% -50%;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  #rlist.movable .rcard:is(:hover, .drag, :has(.info:focus-visible)) .dot {
+    visibility: hidden;
+  }
+  #rlist.sorting .rcard {
+    cursor: grabbing;
+  }
+}
 .dslot {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: calc(-1 * var(--space-3));
+  right: calc(-1 * var(--space-3));
+  box-sizing: content-box;
+  margin-top: calc(-1 * var(--space-1)); /* the size of a lifted row's fill (.rcard::before), border included */
+  padding-block: calc(var(--space-1) - 2px);
   border: 2px dashed var(--text-muted);
   border-radius: var(--radius-lg);
   opacity: 0.5;
@@ -1186,21 +1252,23 @@ h2 {
 .rcard.drag.lift {
   transition: transform var(--duration-base) ease-out !important;
 }
-.rcard.landed {
-  box-shadow: 0 0 0 2px var(--c);
+.rcard.landed::before {
+  box-shadow:
+    0 0 0 2px var(--c),
+    0 8px 24px var(--shadow);
 }
-.rcard.flash {
+.rcard.flash::before {
   animation: flash 1.3s ease-out;
 }
 @keyframes flash {
   0%,
   35% {
     outline: 2px solid var(--c);
-    outline-offset: 2px;
+    outline-offset: 0;
   }
   100% {
     outline: 2px solid transparent;
-    outline-offset: 6px;
+    outline-offset: 4px;
   }
 }
 /* a done or skipped row keeps ×'s place empty, so its one action sits where play does and the details line up */
@@ -2599,10 +2667,9 @@ header {
   #doneView .badge {
     animation: none;
   }
-  .rcard.flash {
+  .rcard.flash::before {
     animation: none;
     outline: 2px solid var(--c);
-    outline-offset: 2px;
   }
 }
 #doneView h2 {

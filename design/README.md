@@ -110,10 +110,19 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   A done or skipped row leaves the first place empty (`.nogo`).
   One icon means one thing everywhere: + puts a routine on today, also on a skipped row.
   An action that stands on its own is a word: Start, Not now, All routines, Back, New, the sort, Archived.
+- **A row's details are one fact.**
+  On Home a routine's row says only how long it takes, right after the name's room and before its icons, so the lengths line up in one column (#258).
+  What else is special about a routine (tap to count, its own count length, not logged, Log only) is in Up next and Routine settings, not on its row.
+  A row that can be dragged (the Routines page in Your order) shows a grip in place of its dot while a mouse hovers it, and a cursor that grabs; a touch screen has no hover, so the count above the list says how to move one (#271).
+- **One shade means one amount.**
+  This week's days and History's squares are shaded by the same rule (`heatLevels` in `core/schedule.js`, #251): darker for more workouts, grey when a day had only Log only ones.
 - **One grid.**
   What you see lines up, not the boxes around it: a row's dot, a header's Back and the content start on the left content edge; a row's last icon, New and the sort end on the right one.
   A control's tap area that is larger than what it shows sticks out past the edge by a negative margin of its inset (a row icon: 20px in 44px, so `--space-3`; a header text button: its padding, `.edge-start` / `.edge-end`).
   Gaps you see are spacing tokens: icon to icon in a row, and details to the first icon, are `--space-6`.
+- **A fill or a ring has room inside.**
+  When something without a box gets one (a row lifted to drag, a row that just moved, a row with keyboard focus), the box keeps `--space-3` from what's inside on each side and `--space-1` above and below; it never touches a dot, a grip, a name or an icon.
+  The box grows outward instead of pushing the content in (`.rcard::before` reaches past the row), so nothing moves when it shows, and the slot a dragged row will land in is the same box.
 - Type sizes come from the **type scale** (`--fs-xs` 12px … `--fs-3xl` 28px at the default text size; `--fs-4xl`, `--fs-5xl` and `--fs-6xl`, 40, 52 and 72px, are display sizes for one big name, like Up next on Home; a name over 20 characters there takes the step under).
   The scale is in `rem`, so text follows the text size set in the browser or on the phone; don't set a font size in `px` (and never on `html`).
   Body text is 16px; 12px is only for captions and small uppercase labels.

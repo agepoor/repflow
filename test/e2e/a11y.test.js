@@ -1188,6 +1188,121 @@ test.describe('Home on a computer and a tablet on its side', () => {
   });
 });
 
+// This week beside today shades each day as its square in the last 12 weeks (#251): a day with two workouts as two, a
+// day with only Log only workouts grey, never the accent for any day with something in it
+test('Home on a computer: each day of this week has the colour of its square in the 12 weeks', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    if (localStorage.getItem('rf2_hist')) return;
+    const at = (daysAgo, h) => {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      d.setHours(h, 0, 0, 0);
+      return d.getTime();
+    };
+    // today two, then each earlier day one, every other one Log only
+    const hist = [{ ts: at(0, 0) }, { ts: at(0, 0) }];
+    for (let d = 1; d < 7; d++) hist.push({ ts: at(d, 9), ...(d % 2 ? { streak: false } : {}) });
+    localStorage.setItem(
+      'rf2_hist',
+      JSON.stringify(hist.map((h, i) => ({ id: 'h' + i, rid: 'x', name: 'Test', dur: 60, ...h }))),
+    );
+  });
+  await page.goto('./');
+  await expect(page.locator('#homeSide .hsd')).toHaveCount(7);
+  const pairs = await page.evaluate(() => {
+    const cells = [...document.querySelectorAll('#homeSide .heat i')].slice(-7),
+      days = [...document.querySelectorAll('#homeSide .hsd')];
+    return days
+      .map((d, k) => ({ d, c: cells[k] }))
+      .filter(({ c }) => !c.classList.contains('fut'))
+      .map(({ d, c }) => [getComputedStyle(d.querySelector('i')).backgroundColor, getComputedStyle(c).backgroundColor]);
+  });
+  expect(pairs.length).toBeGreaterThan(0);
+  for (const [day, square] of pairs) expect(day).toBe(square);
+  await expect(page.locator('#homeSide .hsd.today')).toHaveClass(/\bl2\b/);
+});
+
+// A row on Home says only how long its routine takes, and the lengths line up at the row's end (#258), whatever else
+// is special about the routine (tap to count, its own count length, Log only) and however long its name
+test.describe("Home's rows on a phone", () => {
+  test.use({ viewport: { width: 384, height: 832 } });
+  test('only the length, in one column', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
+    await page.evaluate(() => {
+      const R = JSON.parse(localStorage.getItem('rf2_routines')),
+        every = [0, 1, 2, 3, 4, 5, 6];
+      R.forEach((r) => (r.days = every));
+      Object.assign(R[1], { name: 'Morning mobility, shadow boxing and stretching', sec: 1.5, streak: false });
+      localStorage.setItem('rf2_routines', JSON.stringify(R));
+    });
+    await page.reload();
+    const rows = page.locator('#list .rcard.today');
+    expect(await rows.count()).toBeGreaterThanOrEqual(2);
+    for (const t of await rows.locator('.info .muted').allTextContents()) expect(t).toMatch(/^~\d+(:\d\d)+$/);
+    const ends = await rows
+      .locator('.info .muted')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().right));
+    for (const e of ends) expect(Math.abs(e - ends[0])).toBeLessThan(1);
+    expect(await underButtons(page)).toEqual([]);
+  });
+});
+
+// The Routines page in Your order with a mouse (#271): the count says a routine can be dragged, a row shows a grip in
+// place of its dot while hovered, a drag moves it without a hold, and a click still opens it. Sorted by name, no hint.
+// A computer, not the phone the other tests use: a mouse is a fine pointer that hovers
+test.describe('Routines page on a computer', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false });
+  test('drag a routine with the mouse', async ({ page }) => {
+    await page.goto('./');
+    await page.getByRole('button', { name: 'All routines' }).click();
+    await expect(page.locator('#rcount')).toContainText('drag one to move it');
+    const rows = page.locator('#rlist .rcard'),
+      names = () => rows.locator('b').allTextContents();
+    const before = await names();
+    expect(before.length).toBeGreaterThanOrEqual(3);
+    const first = rows.first();
+    await first.locator('b').hover();
+    await expect(first.locator('.grip')).toBeVisible();
+    await expect(first.locator('.dot')).toBeHidden();
+    // a fill or ring on a row has room inside: it reaches --space-3 past the row on each side, --space-1 above and below
+    const room = await first.evaluate((row) => {
+      const root = getComputedStyle(document.documentElement),
+        b = getComputedStyle(row, '::before'),
+        px = (v) => parseFloat(v);
+      return {
+        sides: [b.left, b.right, b.top, b.bottom].map(px),
+        want: [-1, -1, -1, -1].map((k, i) => k * px(root.getPropertyValue(i < 2 ? '--space-3' : '--space-1'))),
+      };
+    });
+    expect(room.sides).toEqual(room.want);
+    // pressed and moved straight away, two rows down
+    const [a, c] = [await first.boundingBox(), await rows.nth(2).boundingBox()];
+    await page.mouse.down();
+    for (let y = a.y + a.height / 2; y < c.y + c.height; y += 8) await page.mouse.move(a.x + 40, y);
+    await page.mouse.move(a.x + 40, c.y + c.height * 0.75); // past the middle of the third row
+    await page.mouse.up();
+    await expect.poll(names).toEqual([before[1], before[2], before[0], ...before.slice(3)]);
+    await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+    // a click opens the routine
+    await rows.first().locator('b').click();
+    await expect(page.locator('#e2Name')).toHaveValue(before[1]);
+    await page.locator('#edit').getByRole('button', { name: 'Done' }).click(); // back to the Routines page
+    await expect(page.locator('#routines')).toHaveClass(/\bon\b/);
+    // opened and closed with the mouse: focus is back on the routine, without a ring or a grip; only the row under
+    // the mouse shows its grip (issue 272)
+    await expect(page.locator('#rlist button.info').first()).toBeFocused();
+    expect(await page.locator('#rlist .info:focus-visible').count()).toBe(0);
+    await rows.nth(3).locator('b').hover();
+    await expect(page.locator('#rlist .grip:visible')).toHaveCount(1);
+    await expect(rows.nth(3).locator('.grip')).toBeVisible();
+    await page.locator('#rsort').selectOption('name');
+    await expect(page.locator('#rcount')).not.toContainText('move');
+    await expect(page.locator('#rlist .grip')).toHaveCount(0);
+  });
+});
+
 test('Settings: every card spaces its parts with one rule', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Settings' }).click();

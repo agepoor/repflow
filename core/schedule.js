@@ -234,6 +234,26 @@ function streakOf(list) {
   });
   return { cur, best, today: days.has(today) };
 }
+/* How much was done on each day, as History's heatmap shades it and Home's This week fills its days (issue 251), so a day
+   looks the same in both: 'l1' to 'l3' for one, two, three or more workouts, 'lo' when all of them were Log only (not
+   counted for the streak), '' for none. */
+/**
+ * @param {{ ts: number, streak?: boolean }[]} hist
+ * @returns {(key: string) => '' | 'l1' | 'l2' | 'l3' | 'lo'}
+ */
+function heatLevels(hist) {
+  const count = {},
+    forStreak = {};
+  hist.forEach((h) => {
+    const key = dk(h.ts);
+    count[key] = (count[key] || 0) + 1;
+    if (h.streak !== false) forStreak[key] = true;
+  });
+  return (key) => {
+    const n = count[key] || 0;
+    return !n ? '' : !forStreak[key] ? 'lo' : n >= 3 ? 'l3' : n === 2 ? 'l2' : 'l1';
+  };
+}
 export {
   WHEN,
   PARTS,
@@ -256,4 +276,5 @@ export {
   weekDays,
   dayLine,
   streakOf,
+  heatLevels,
 };

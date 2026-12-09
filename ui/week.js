@@ -3,7 +3,7 @@
    per routine in its colour (filled: done, empty: not done) and its counts in words; open, it lists the routines. A
    legend at the bottom names the colours. What each day holds comes from weekDays in core/schedule.js. */
 import { does } from './actions.js';
-import { WHEN, dayLine, partOf, streakOf, weekDays } from '../core/schedule.js';
+import { WHEN, dayLine, heatLevels, partOf, streakOf, weekDays } from '../core/schedule.js';
 import { dayAdd, dk, kd, weekStart } from '../core/time.js';
 import { heatmap } from './history.js';
 import { COLORS, esc, svgi } from './html.js';
@@ -140,22 +140,22 @@ function legend(active, days, thisWeek) {
   );
 }
 /* Home's right-hand column on a wide screen (issue 193): this week as a strip of days, Monday to Sunday, each filled
-   when something was done that day (today marked, the days ahead greyed, as in the week), and the last 12 weeks as
+   in the heatmap's shade for what was done that day (issue 251: the same colour as its square below; today marked, the
+   days ahead greyed, as in the week), and the last 12 weeks as
    History's heatmap. Each opens its own view. Only shown from 72em wide (styles.css) */
 const SIDE_WEEKS = 12;
 function homeSide() {
   const today = dk(Date.now()),
     start = weekStart(today),
-    perDay = {};
-  H.forEach((h) => (perDay[dk(h.ts)] = (perDay[dk(h.ts)] || 0) + 1));
+    level = heatLevels(H);
   const days = [...Array(7)].map((_, i) => dayAdd(start, i)),
-    done = days.filter((k) => perDay[k]).length,
+    done = days.filter((k) => level(k)).length,
     streak = streakOf(H).cur,
     from = dayAdd(start, -(SIDE_WEEKS - 1) * 7),
     sessions = H.filter((h) => dk(h.ts) >= from).length,
     head = (title, aside) => `<h3 class="sech hsh"><span>${title}</span><span class="hsx">${aside}</span></h3>`;
   const day = (k) =>
-    `<span aria-hidden="true" class="hsd${perDay[k] ? ' on' : ''}${k === today ? ' today' : k > today ? ' ahead' : ''}"><i></i>${WEEKDAY[kd(k).getDay()][0]}</span>`;
+    `<span aria-hidden="true" class="hsd${level(k) ? ` on ${level(k)}` : ''}${k === today ? ' today' : k > today ? ' ahead' : ''}"><i></i>${WEEKDAY[kd(k).getDay()][0]}</span>`;
   return (
     '<section class="hsec">' +
     head('This week', streak ? `streak ${streak} day${streak > 1 ? 's' : ''}` : '') +

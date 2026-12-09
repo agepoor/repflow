@@ -37,6 +37,11 @@ let AFTER = null; // the view whose address is set once a history step has come 
    there. Back on Home or the Routines page, focus returns to the button that left it, found again by its action as
    the list is redrawn. */
 let BACK = null;
+// whether the last thing used was the keyboard: focus put back after a mouse or a finger shows no ring (Firefox draws
+// one for any focus from a script), so a row clicked open doesn't come back marked (issue 272)
+let keyed = false;
+addEventListener('keydown', () => (keyed = true), true);
+addEventListener('pointerdown', () => (keyed = false), true);
 function remember() {
   const el = document.activeElement,
     v = el && el.closest && el.closest('#lib, #routines');
@@ -49,7 +54,8 @@ function refocus(v = 'lib') {
   const el = [...document.querySelectorAll(`#${v} [data-on]`)].find(
     (e) => e.dataset.on === b.on && (e.dataset.args || '') === b.args,
   );
-  if (el && el.offsetParent) el.focus({ preventScroll: true });
+  // focusVisible: a browser without it ignores it
+  if (el && el.offsetParent) el.focus({ preventScroll: true, focusVisible: keyed });
   return !!el;
 }
 function focusHeading(v) {
@@ -272,11 +278,14 @@ function renderList() {
   const busy = (r) => r.id === LV || r.id === liveElsewhere();
   const go = (r) =>
     `<button class="go" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 20)}</button>`;
-  // a routine's details, kept short (Focus): how long, and only what's special about it (tap to count, an own count
-  // length, not logged or not counted). The Up next block also says how many rounds.
+  /* a routine's details: a row on Home says only how long it takes, so the times line up in one column (issue 258); the Up
+     next block also says how many rounds and what's special about it (tap to count, an own count length, not logged or
+     not counted) */
   const meta = (r, big) => {
+    const len = `~${fmt(totOf(r))}`;
+    if (!big) return len;
     const st = build(r);
-    return `${big ? `${r.rounds} round${r.rounds > 1 ? 's' : ''} · ` : ''}~${fmt(totOf(r))}${st.some((s) => s.mode === 'tap' || s.type === 'wait') ? ' + tap' : ''}${(r.sec || 1) !== 1 ? ` · count ${r.sec} s` : ''}${r.nolog ? ' · ' + nsTag('not logged', 'Not logged') : r.streak === false ? ' · ' + nsTag('log only', 'Logged, not counted for streak') : ''}`;
+    return `${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${len}${st.some((s) => s.mode === 'tap' || s.type === 'wait') ? ' + tap' : ''}${(r.sec || 1) !== 1 ? ` · count ${r.sec} s` : ''}${r.nolog ? ' · ' + nsTag('not logged', 'Not logged') : r.streak === false ? ' · ' + nsTag('log only', 'Logged, not counted for streak') : ''}`;
   };
   // skip it today, or take it off today when it was only added for today
   const off = (r, label) =>
@@ -373,7 +382,8 @@ function renderList() {
 /* The Routines page (issue 207): every routine in one list, in the chosen order. A row: dot · name (opens the editor) ·
    its days and length, then one today toggle: + puts it on today (on a skipped one, that is the undo), ✓ says it is
    on today and takes it off, a green check says it was done today. Sorted by Your order, press and hold a row to move
-   it (Alt+↑/↓ from the keyboard); the sort is this device's own (S.rsort). Archived ones open under the list. */
+   it, or drag it with a mouse (Alt+↑/↓ from the keyboard); the count says so, and with a mouse a grip shows in place of
+   the dot (issue 271). The sort is this device's own (S.rsort). Archived ones open under the list. */
 const SORTS = ['order', 'name', 'last', 'time'];
 const sortOf = () => (SORTS.includes(S.rsort) ? S.rsort : 'order');
 function sorted(act) {
@@ -397,7 +407,10 @@ function renderRoutines() {
     arc = R.filter((r) => r.archived),
     T = todayOf(),
     s = sortOf();
-  document.getElementById('rcount').textContent = `${act.length} routine${act.length !== 1 ? 's' : ''}`;
+  const move = s === 'order' && act.length > 1,
+    how = matchMedia('(pointer: coarse)').matches ? 'hold one to move it' : 'drag one to move it';
+  document.getElementById('rcount').textContent =
+    `${act.length} routine${act.length !== 1 ? 's' : ''}` + (move ? ` · ${how}` : '');
   document.getElementById('rsort').value = s;
   const tg = (r) => {
     const n = esc(r.name);
@@ -413,13 +426,13 @@ function renderRoutines() {
   };
   const detail = (r) =>
     T.planned(r) && T.skip(r) ? 'Skipped today' : `${daysTxt(r) || 'Not planned'} · ~${fmt(totOf(r))}`;
-  const move = s === 'order' && act.length > 1;
+  const grip = move ? `<span class="grip" aria-hidden="true">${svgi('grip', 16)}</span>` : '';
   el.classList.toggle('movable', move);
   el.innerHTML = act.length
     ? `<div class="grp">${sorted(act)
         .map(
-          (r) => `<div class="card rcard rrow" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
-   <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}${move ? ` aria-description="Press and hold to move, or Alt and the arrow keys"` : ''}><b>${esc(r.name)}</b><span class="muted">${detail(r)}</span></button>${tg(r)}</div>`,
+          (r) => `<div class="card rcard rrow" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}${grip}
+   <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}${move ? ` aria-description="Drag, or press and hold, to move; or Alt and the arrow keys"` : ''}><b>${esc(r.name)}</b><span class="muted">${detail(r)}</span></button>${tg(r)}</div>`,
         )
         .join('')}</div>`
     : `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>`;
@@ -535,8 +548,9 @@ function moveKey(e) {
 }
 
 /* press and hold to move (issue 207), only in Your order: a row held still for a moment lifts and follows the finger; a
-   dashed slot shows where it will land. Moving before then scrolls the page as usual. On drop the row settles into the
-   slot and flashes. Dragged above or below the list: nothing moves. */
+   dashed slot shows where it will land. Moving before then scrolls the page as usual. A mouse or pen doesn't scroll by
+   dragging, so with one a row lifts as soon as it moves (issue 271): people drag right away, without waiting. On drop the
+   row settles into the slot and flashes. Dragged above or below the list: nothing moves. */
 const HOLD = 400;
 let dragBusy = false,
   quiet = 0;
@@ -630,8 +644,10 @@ function initDrag() {
       if (ev.pointerId !== pid) return;
       cy = ev.clientY;
       if (!st) {
-        if (Math.hypot(ev.clientX - sx0, cy - sy0) > 8) end(); // moved before the hold: a scroll or a tap, not a move
-        return;
+        if (Math.hypot(ev.clientX - sx0, cy - sy0) <= 8) return;
+        if (e.pointerType === 'touch') return end(); // moved before the hold: a scroll, not a move
+        clearTimeout(timer);
+        start(); // a mouse or pen dragging: a move straight away
       }
       place();
       if (!raf) raf = requestAnimationFrame(edge);
