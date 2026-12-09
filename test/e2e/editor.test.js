@@ -543,6 +543,9 @@ test("phone Back closes a step's sheet or Routine settings, then leaves the edit
   };
   const inEditor = () => expect(edit(page)).toHaveClass(/\bon\b/);
   const left = () => expect(routines).toHaveClass(/\bon\b/);
+  /* closing a sheet with × or Done takes its step off the history itself (history.back, which finishes later); a Back
+     pressed before that is merged into it by the browser, and the editor stays (#257). Wait until it's off */
+  const stepOff = () => expect.poll(() => page.evaluate(() => !!(history.state && history.state.sheet))).toBe(false);
   const set = page.locator('#e2Set');
 
   // a step's sheet: Back closes it, Back again leaves
@@ -560,6 +563,7 @@ test("phone Back closes a step's sheet or Routine settings, then leaves the edit
   await page.locator('#e2List [data-k^="b:"]').first().click();
   await sheet(page).locator('.shhead .shclose').click();
   await expect(sheet(page)).not.toBeVisible();
+  await stepOff();
   await page.goBack();
   await left();
 
@@ -579,6 +583,7 @@ test("phone Back closes a step's sheet or Routine settings, then leaves the edit
   await page.getByRole('button', { name: 'Edit routine settings' }).click();
   await set.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(set).not.toBeVisible();
+  await stepOff();
   await page.goBack();
   await left();
 
