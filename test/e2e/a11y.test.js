@@ -952,7 +952,7 @@ test('a minimized workout is a banner on Home, on the grid', async ({ page }) =>
 
 // The editor from top to bottom, each gap by what the two things are to each other (issue 169, the Focus layout since
 // 151): the header, the preview, the timeline, the settings card and the rows 24 apart (sections), Get ready and the
-// rounds 20 (two groups), the rounds' heading 8 above its steps, steps 8 apart, the round's end 12 below them, and Add a
+// rounds 20 (two groups), the rounds' heading 8 above its steps, steps 4 apart (one timeline), the round's end 12 below them, and Add a
 // step 24 below
 test('the editor is spaced by what things are to each other', async ({ page }) => {
   await page.goto('./');
@@ -998,7 +998,7 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
     'preview → timeline': 24,
     'timeline → card': 24,
     'card → first step': 24,
-    'step → step': 8,
+    'step → step': 4,
   });
 });
 

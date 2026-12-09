@@ -3751,11 +3751,11 @@ pre.report {
 .olrow.now .olno {
   color: var(--text);
 }
-/* the steps of a round: one row each, 8 apart */
+/* the steps of a round: one row each, 4 apart, so the list reads as one timeline (design/README.md) */
 .olcard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 .olempty {
   margin: var(--space-3) var(--space-2);
