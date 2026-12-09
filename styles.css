@@ -3673,7 +3673,7 @@ pre.report {
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 52px;
+  min-height: var(--size-target); /* a touch target and no more, so the list reads as one timeline (a rest row too) */
   margin: 0;
   padding: 0 var(--space-3);
   text-align: left;
