@@ -3340,6 +3340,13 @@ pre.report {
 .e2notes {
   font-style: italic;
   white-space: pre-line; /* the notes' own lines */
+  /* at most three lines, ending in "…", so long notes never fill the panel and push the steps out of view; Edit shows
+     them in full, and a screen reader still reads them all */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
 }
 .e2notes:empty {
   display: none;

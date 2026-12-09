@@ -618,6 +618,23 @@ test('multi-line notes keep their lines on the card', async ({ page }) => {
   expect(await page.locator('#e2Notes').evaluate((e) => e.innerText)).toBe('“Warm up first\nThen go”');
 });
 
+test('long notes take at most three lines on the card, and Edit still has them all', async ({ page }) => {
+  await newRoutine(page);
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  const long = Array.from({ length: 20 }, (_, i) => `Line ${i + 1}: keep your lower back gently against the floor.`);
+  await page.locator('#e2Set').getByLabel('Notes').fill(long.join('\n'));
+  await page.locator('#e2Set').getByRole('button', { name: 'Done', exact: true }).click();
+  const notes = page.locator('#e2Notes');
+  await expect(notes).toBeVisible();
+  const { h, line } = await notes.evaluate((e) => ({
+    h: e.getBoundingClientRect().height,
+    line: parseFloat(getComputedStyle(e).lineHeight),
+  }));
+  expect(h).toBeLessThanOrEqual(line * 3 + 1);
+  await page.getByRole('button', { name: 'Edit routine settings' }).click();
+  await expect(page.locator('#e2Set').getByLabel('Notes')).toHaveValue(long.join('\n'));
+});
+
 test.describe('with text at 200%', () => {
   test.use({ viewport: { width: 320, height: 640 } });
   test("a row's name and its time don't run into each other", async ({ page, context }) => {
