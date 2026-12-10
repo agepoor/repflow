@@ -131,4 +131,34 @@ function info(k, title, body) {
 function nsTag(t, title, s = 13) {
   return `<span class="nst" title="${title}">${svgi('nolog', s)}${t}</span>`;
 }
-export { svgi, COLORS, tint, toneColor, toast, esc, plural, infoToggle, info, nsTag, NEWER };
+/* A choice (.seg, issue 282) is a row while every option's label fits an equal column, and a list, one option to a line,
+   when one doesn't (long labels, a narrow panel, large text): options squeezed to their words would crowd together.
+   Measured whenever a choice appears or changes width. The timeline's zoom and Type / List keep their own row */
+const LONE = '.tlzoom, .lsw';
+function fitChoice(seg) {
+  const w = seg.clientWidth;
+  if (!w || seg.dataset.w === String(w)) return;
+  seg.dataset.w = String(w);
+  seg.classList.remove('list');
+  seg.classList.add('measure');
+  const cs = getComputedStyle(seg),
+    bs = [...seg.children],
+    gap = parseFloat(cs.columnGap) || 0,
+    room = w - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - gap * (bs.length - 1),
+    need = Math.max(...bs.map((b) => b.getBoundingClientRect().width));
+  seg.classList.remove('measure');
+  seg.classList.toggle('list', need * bs.length > room + 0.5);
+}
+function watchChoices() {
+  const ro = new ResizeObserver((es) => es.forEach((e) => fitChoice(e.target)));
+  const seen = new WeakSet();
+  const scan = () =>
+    document.querySelectorAll('.seg').forEach((s) => {
+      if (seen.has(s) || s.matches(LONE)) return;
+      seen.add(s);
+      ro.observe(s);
+    });
+  new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
+  scan();
+}
+export { svgi, COLORS, tint, toneColor, toast, esc, plural, infoToggle, info, nsTag, NEWER, watchChoices };
