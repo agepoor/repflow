@@ -4,8 +4,8 @@ Audio-guided routine timer (reps, timed blocks, sequences, boxing combos) for pe
 Installable PWA, works offline, optional sign-in to sync.
 Open source; the goal is an app that is safe to use and easy to contribute to.
 
-Live: https://punchpace.app (Firebase Hosting).
-The old addresses, https://agepoor.github.io/repflow/ (the repo is still called `repflow`, the app's old name) and https://workout-pacer.web.app, still get every deploy but forward to punchpace.app with the device's data (`core/move.js`, `ui/move.js`; `#stay` keeps the old one open).
+Live: https://punchpace.app (Firebase Hosting); code at https://github.com/punchpace/punchpace.
+The old addresses forward to punchpace.app with the device's data (`core/move.js`, `ui/move.js`; `#stay` keeps the old one open): https://workout-pacer.web.app gets every deploy, https://agepoor.github.io/repflow/ (the repo's old home, under the app's old name) is a frozen copy (`.claude/rules/deploy.md`).
 
 Details for one part of the code are in `.claude/rules/`, each loaded when you open a file it covers: `editor.md`, `screens.md` (wide layouts, run screen), `core.md` (modules, types, format), `cloud.md` (sign-in, sync, the Firebase project), `deploy.md` (build, CI, preview), `tests.md` (browser tests, screenshots), `pages.md` (SEO, link previews).
 When you change what one of them describes, update it.

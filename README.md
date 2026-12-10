@@ -59,7 +59,7 @@ Sign in with Google or GitHub only if you want your routines and workouts on mor
 ## Feedback
 
 Something not working, or an idea?
-[Open an issue](https://github.com/agepoor/repflow/issues/new/choose) and pick _Something's wrong_ or _I have an idea_.
+[Open an issue](https://github.com/punchpace/punchpace/issues/new/choose) and pick _Something's wrong_ or _I have an idea_.
 All you need is a GitHub account.
 
 In the app, **Settings → About → Email a report**, **Open a GitHub issue** or **Copy report** fills in the version, your browser and recent errors for you.
