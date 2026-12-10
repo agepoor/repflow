@@ -3493,10 +3493,7 @@ pre.report {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
-}
-.tlhl .sech {
-  margin-right: var(--space-2);
+  gap: var(--button-row-gap);
 }
 /* Get ready and the rounds: the timeline heading's details, in its small type, that open their sheets. Not text
    buttons (design/README.md, Buttons): at a button's size they no longer fit beside the heading */
@@ -3504,26 +3501,9 @@ pre.report {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-3);
   font-size: var(--fs-sm);
-  color: var(--text-muted);
-}
-.tlq:hover {
   color: var(--text);
-}
-/* zoom (issue 270): − and + as icon buttons, then Fit; turned off when there's no further to go */
-.tlzoom {
-  flex-wrap: nowrap;
-  gap: var(--button-row-gap);
-}
-.tlzoom button[aria-label] {
-  justify-content: center;
-  width: var(--size-target);
-  padding: 0;
-}
-.tlzoom button:disabled {
-  opacity: 0.4;
-  cursor: default;
 }
 /* one row of add buttons: on a phone it scrolls sideways rather than taking a second line */
 .tlhead .e2add {
@@ -3754,9 +3734,42 @@ pre.report {
   margin: 0;
 }
 .tlcap {
+  flex: 1 1 auto;
+  text-align: end;
   min-height: 1.4em;
   font-size: var(--fs-xs);
   color: var(--text-muted);
+}
+/* zoom (issue 270): − Fit + as one choice, at the end of the line under the tiles, as it changes the view and not
+   the routine; a step it can't take is turned off */
+.seg.tlzoom {
+  flex: none;
+  flex-wrap: nowrap;
+  margin-inline-start: auto; /* at the end of the line, also when it wraps onto its own */
+  gap: 0;
+  padding: 0; /* the buttons' own tap areas are its inside: one line high, not a box around them */
+}
+/* on a phone the legend and zoom share a line, and what the picked part is goes under them */
+@media (max-width: 47.99em) {
+  .tlcap {
+    order: 1;
+    flex-basis: 100%;
+    text-align: start;
+  }
+}
+.seg.tlzoom button {
+  flex: none;
+  min-width: var(--size-target);
+  justify-content: center;
+  padding: 0 var(--space-3);
+}
+.seg.tlzoom button[aria-label] {
+  width: var(--size-target);
+  padding: 0;
+}
+.tlzoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 .ol {
   display: flex;

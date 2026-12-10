@@ -1002,6 +1002,47 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
   });
 });
 
+// The timeline (#270, design/README.md): its heading holds what changes the routine, each a button with a fill, one gap
+// apart on a line; what changes the view (zoom) sits under the tiles
+for (const [name, viewport] of [
+  ['a phone', null],
+  ['a computer', { width: 1280, height: 800 }],
+])
+  test.describe(`the timeline on ${name}`, () => {
+    if (viewport) test.use({ viewport });
+    test('its heading changes the routine, evenly spaced; zoom under the tiles', async ({ page }) => {
+      await page.goto('./');
+      await page.getByRole('button', { name: 'All routines' }).click();
+      await page.locator('#rlist button.info').first().click();
+      await expect(page.locator('#e2Tl .tls').first()).toBeVisible();
+      const got = await page.evaluate(() => {
+        const head = document.querySelector('.tlhl'),
+          items = [...head.children],
+          gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--button-row-gap')),
+          zoom = document.querySelector('[aria-label="Zoom the timeline"]');
+        const uneven = [];
+        for (let i = 1; i < items.length; i++) {
+          const a = items[i - 1].getBoundingClientRect(),
+            b = items[i].getBoundingClientRect();
+          if (Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)) > 2) continue; // wrapped onto the next line
+          const g = Math.round(b.left - a.right);
+          if (Math.abs(g - gap) > 0.5) uneven.push(`${items[i].textContent.trim()}: ${g}px after the one before`);
+        }
+        return {
+          uneven,
+          unfilled: [...head.querySelectorAll('button')]
+            .filter((b) => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)')
+            .map((b) => b.textContent.trim()),
+          zoomInHeading: !!zoom.closest('.tlhead'),
+          zoomUnderTiles:
+            zoom.getBoundingClientRect().top >= document.getElementById('e2Tl').getBoundingClientRect().bottom,
+        };
+      });
+      expect(got).toEqual({ uneven: [], unfilled: [], zoomInHeading: false, zoomUnderTiles: true });
+      await check(page, '#edit');
+    });
+  });
+
 // The editor on a wide screen (issue 156; the Focus board since 151): a step opened from the timeline in the panel beside
 // the preview, and Routine settings
 test.describe('the editor on a computer', () => {

@@ -85,7 +85,7 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   - **Danger**, `.danger` on Quiet or Ghost: the words in `--danger-text`, for taking something away (Delete, Reset all; `.rm` adds the bin).
   - **Icon**: a 44px square with only an icon and a name for screen readers.
   - Buttons side by side are `--button-row-gap` (8px) apart; only a row of icon-only ghost buttons (Home's header) is tighter, as their padding is the gap you see.
-  - Not text buttons, with looks of their own: list rows (a routine, a week's day, a step), choices (`.seg`, the days, parts of the day, colours), the − / + of a number, the run screen's controls (sized to the screen), the side bar's list, All routines, and the timeline heading's Get ready and rounds (its details, in its small type).
+  - Not text buttons, with looks of their own: list rows (a routine, a week's day, a step), choices (`.seg`, the days, parts of the day, colours), the − / + of a number, the run screen's controls (sized to the screen), the side bar's list, All routines, the timeline heading's Get ready and rounds (its details, in its small type, with a quiet fill so they read as tappable) and the timeline's zoom (`.seg`).
     `test/e2e/a11y.test.js` measures every other button against its kind and every row's gaps.
 - **The editor's fields** (a step's sheet, Routine settings; #243): one control per kind of value, the same everywhere.
   - Every field has its label above it, in small capitals (`--fs-xs`, 600, spaced, uppercase), with a hint after it in plain muted text.
@@ -104,6 +104,10 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
     Other quiet actions (Duplicate, Archive, Hear one) are Quiet buttons with an icon (`.shq`).
   - A sheet's × and its title sit on the grid: the × on the content edge, its tap area past it.
     On a wide screen the panel's title lines up with the preview's heading.
+- **What changes the routine, what changes the view** (#270).
+  A heading holds what changes the thing under it (the timeline's Get ready, rounds and the add-a-step buttons), each a button with a fill, one `--button-row-gap` apart.
+  What only changes how it's shown (the timeline's zoom: − Fit +) sits under it, at the end of the line with its legend.
+  `test/e2e/a11y.test.js` checks the timeline's heading and where its zoom is.
 - **Icons in a row, text on their own.**
   An action inside a list row (Home, the Routines page) is an icon, never a word: × (not now, stop), play, play again, + (put on today), ✓ (on today).
   Each row has the same two places for them at its end: a quiet one, then the row's main action.
