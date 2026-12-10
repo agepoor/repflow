@@ -105,8 +105,8 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   - A sheet's × and its title sit on the grid: the × on the content edge, its tap area past it.
     On a wide screen the panel's title lines up with the preview's heading.
 - **What changes the routine, what changes the view** (#270).
-  A heading holds what changes the thing under it (the timeline's Get ready, rounds and the add-a-step buttons), each a button with a fill, one `--button-row-gap` apart.
-  What only changes how it's shown (the timeline's zoom: − Fit +) sits under it, at the end of the line with its legend.
+  A heading holds what changes the thing under it (the timeline's Get ready, rounds and the add-a-step buttons), each a button with a fill, one `--button-row-gap` apart and `--space-4` after the heading's name, which sets it apart from them.
+  What only changes how it's shown (the timeline's zoom: − Fit +, one box in the same quiet fill) sits under it, at the end of the line with its legend.
   `test/e2e/a11y.test.js` checks the timeline's heading and where its zoom is.
 - **Icons in a row, text on their own.**
   An action inside a list row (Home, the Routines page) is an icon, never a word: × (not now, stop), play, play again, + (put on today), ✓ (on today).

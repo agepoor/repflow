@@ -1003,7 +1003,7 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
 });
 
 // The timeline (#270, design/README.md): its heading holds what changes the routine, each a button with a fill, one gap
-// apart on a line; what changes the view (zoom) sits under the tiles
+// apart on a line and 16px after the heading's name; what changes the view (zoom) sits under the tiles
 for (const [name, viewport] of [
   ['a phone', null],
   ['a computer', { width: 1280, height: 800 }],
@@ -1018,7 +1018,9 @@ for (const [name, viewport] of [
       const got = await page.evaluate(() => {
         const head = document.querySelector('.tlhl'),
           items = [...head.children],
-          gap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--button-row-gap')),
+          css = getComputedStyle(document.documentElement),
+          gap = parseFloat(css.getPropertyValue('--button-row-gap')),
+          after = parseFloat(css.getPropertyValue('--space-4')), // the heading, set apart from its buttons
           zoom = document.querySelector('[aria-label="Zoom the timeline"]');
         const uneven = [];
         for (let i = 1; i < items.length; i++) {
@@ -1026,7 +1028,8 @@ for (const [name, viewport] of [
             b = items[i].getBoundingClientRect();
           if (Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)) > 2) continue; // wrapped onto the next line
           const g = Math.round(b.left - a.right);
-          if (Math.abs(g - gap) > 0.5) uneven.push(`${items[i].textContent.trim()}: ${g}px after the one before`);
+          if (Math.abs(g - (i === 1 ? after : gap)) > 0.5)
+            uneven.push(`${items[i].textContent.trim()}: ${g}px after the one before`);
         }
         return {
           uneven,

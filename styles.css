@@ -3495,6 +3495,10 @@ pre.report {
   align-items: center;
   gap: var(--button-row-gap);
 }
+/* the heading names the group: set apart from its buttons by more than they are from each other */
+.tlhl .sech {
+  margin-inline-end: calc(var(--space-4) - var(--button-row-gap));
+}
 /* Get ready and the rounds: the timeline heading's details, in its small type, that open their sheets. Not text
    buttons (design/README.md, Buttons): at a button's size they no longer fit beside the heading */
 .tlq {
@@ -3747,29 +3751,39 @@ pre.report {
   flex-wrap: nowrap;
   margin-inline-start: auto; /* at the end of the line, also when it wraps onto its own */
   gap: 0;
-  padding: 0; /* the buttons' own tap areas are its inside: one line high, not a box around them */
-}
-/* on a phone the legend and zoom share a line, and what the picked part is goes under them */
-@media (max-width: 47.99em) {
-  .tlcap {
-    order: 1;
-    flex-basis: 100%;
-    text-align: start;
-  }
+  padding: 0;
+  border: none;
+  border-radius: var(--button-radius);
+  background: var(--fill); /* the same quiet fill as Get ready and the rounds in the heading */
 }
 .seg.tlzoom button {
   flex: none;
-  min-width: var(--size-target);
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  padding: 0 var(--space-3);
+  min-width: var(--size-target);
+  padding: 0 var(--space-2);
+  color: var(--text);
 }
 .seg.tlzoom button[aria-label] {
   width: var(--size-target);
   padding: 0;
 }
 .tlzoom button:disabled {
-  opacity: 0.4;
+  color: var(--text-muted);
+  opacity: 0.5;
   cursor: default;
+}
+/* on a phone the legend and zoom share a line, and what the picked part is goes under them */
+@media (max-width: 47.99em) {
+  .tlfoot {
+    column-gap: var(--space-3);
+  }
+  .tlcap {
+    order: 1;
+    flex-basis: 100%;
+    text-align: start;
+  }
 }
 .ol {
   display: flex;
