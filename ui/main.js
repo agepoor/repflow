@@ -52,7 +52,18 @@ import {
   tap,
   togglePause,
 } from './runner.js';
-import { addPresets, copyReport, fillReport, openSettings, resetAll, setMode, setOpt, setTimer } from './settings.js';
+import {
+  addPresets,
+  copyReport,
+  fillReport,
+  openSettings,
+  resetAll,
+  setMode,
+  setOpt,
+  setStats,
+  setTimer,
+} from './settings.js';
+import { countOpen } from './stats.js';
 import {
   BG,
   bgOff,
@@ -99,6 +110,7 @@ import {
   initDrag,
   initHistoryNav,
   partNow,
+  partsOn,
   renderList,
   route,
   saveDraft,
@@ -227,6 +239,7 @@ acts({
   setBN: (el, e, id, k) => setB(id, k, num(el)),
   setB0: (el, e, id, k) => setB(id, k, num0(el)),
   setOptChk: (el, e, k) => setOpt(k, el.checked),
+  setStats: (el) => setStats(el.checked),
   // the editor (ui/outline.js)
   e2Name: (el) => {
     eName.value = el.value;
@@ -411,6 +424,11 @@ route();
 setSync('');
 restoreRun();
 banner();
+countOpen({
+  installed: matchMedia('(display-mode: standalone)').matches,
+  account: !!localStorage.getItem('rf2_acct'),
+  partsOff: !partsOn(),
+});
 if (localStorage.getItem('rf2_acct')) cloud();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 // re-acquire wake lock after switching apps mid-workout

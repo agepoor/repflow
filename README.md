@@ -80,9 +80,10 @@ Please report it privately, not in a public issue: see [SECURITY.md](SECURITY.md
 
 ## Privacy
 
-Without an account, nothing leaves your device.
-With one, routines and workouts sync through Firebase (database in Belgium).
-There are no ads, analytics or tracking.
+Without an account, your routines and workouts stay on your device.
+With one, they sync through Firebase (database in Belgium).
+There are no ads and no tracking.
+The app counts how often it is opened and its main features are used, as totals per day with nothing about you or your routines; Settings → About turns that off.
 [privacy.html](privacy.html), also linked in the app's Settings, says what's stored, where, and how to delete it.
 
 ## Licence

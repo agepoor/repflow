@@ -40,6 +40,7 @@ import {
   waitTx,
 } from './sound.js';
 import { H, HDEL, R, S, store } from './storage.js';
+import { count } from './stats.js';
 import { CLOUD, CR, CR1, CU, SEEN, SWITCH, ask, banner } from './sync.js';
 import { partsOn, refocus, remember, renderList, show, upNext } from './views.js';
 /* The timer runs on the wall clock: a workout is stored as start times (ms, on the sync server's clock), so it survives
@@ -275,8 +276,8 @@ function replaceOk(r) {
     return confirm(where ? `Stop “${w.name}”${where} and start it again here?` : `Restart “${w.name}”?`);
   return confirm(`Stop “${w.name}”${where} and start “${r.name}”?`);
 }
-function startRun(id, test) {
-  // test = test run from the editor: plays normally, never logged
+function startRun(id, test, from) {
+  // test = test run from the editor: plays normally, never logged; from: 'next' when started from Up next
   const r = R.find((r) => r.id === id);
   if (!r) return;
   if (isNewer(r)) return toast(NEWER); // its steps may be ones this version can't play
@@ -288,6 +289,10 @@ function startRun(id, test) {
   if (!steps.length) {
     alert('Add a block first.');
     return;
+  }
+  if (!test) {
+    count('run_start');
+    if (from === 'next') count('run_start_next');
   }
   if (X && X.wl) X.wl.release().catch(() => {});
   const t = NOW();
@@ -618,6 +623,7 @@ function finish(end, late = 0, remote) {
   if (mine() && !remote) {
     X.fin = end;
     pushRun('done');
+    if (!r.test) count('run_done'); // counted once, by the device that ran it
   }
   const bgd = end < BGT;
   bgOff();

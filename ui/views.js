@@ -328,7 +328,7 @@ function renderList() {
     return `<section class="nxhero" style="--c:${COLORS[r.color]};--nxw:${nameFit(r.name)}" data-id="${r.id}" aria-label="Up next">
    <div class="sech nxhead"><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span></div>
    <div class="nxbody"><div class="nxnm"><button type="button" class="info tap nxname${r.name.length > LONG_NAME ? ' long' : ''}" title="${esc(r.name)}" ${does('click:openEditor', r.id)}><span>${esc(r.name)}</span></button></div>
-   <button class="go primary lg" ${does('click:startRun', r.id)} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
+   <button class="go primary lg" ${does('click:startRun', r.id, false, 'next')} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
    <span class="muted nxmeta">${meta(r, true)}</span></div>
    <div class="nxstats">${wc ? `<span>This week <b>${wc.done} of ${wc.planned}</b></span>` : ld ? `<span>Last done <b>${dayWords(ld, T.tk)}</b></span>` : ''}<button type="button" class="ghost nxnot" ${notNow}>Not now</button></div></section>`;
   };

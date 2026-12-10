@@ -58,12 +58,39 @@ test('make a routine, run it, open the app offline', async ({ page, context }) =
   await expect(page.locator('#lib')).toHaveClass(/\bon\b/);
   await expect(page.locator('#list')).toContainText('Browser test');
 
+  // Usage counts (#129): opening, the new routine and the start from Up next were counted on the device (sent only from punchpace.app)
+  const counts = await page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('rf2_stats')))[0]);
+  expect(counts).toEqual({ open: 1, routine_new: 1, run_start: 1, run_start_next: 1 }); // Home's first Start is Up next's
+
   // Offline: once the offline worker is ready, a reload still opens the app, with the routine
   await page.evaluate(() => navigator.serviceWorker.ready);
   await context.setOffline(true);
   await page.reload();
   await expect(page.locator('#list')).toContainText('Browser test');
   await context.setOffline(false);
+});
+
+test('usage counts: only event names wait on the device, nothing is sent from here, and Settings turns them off', async ({
+  page,
+}) => {
+  const sent = [];
+  page.on('request', (r) => r.url().includes('/stats.json') && sent.push(r.url()));
+  await page.goto('./');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('rf2_stats')))
+    .toMatch(/^\{"\d{4}-\d{2}-\d{2}":\{"open":1\}\}$/);
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.locator('#set')).toContainText('No ads, no tracking.');
+  const sw = page.getByRole('checkbox', { name: /Share usage counts/ });
+  await expect(sw).toBeChecked();
+  await sw.uncheck();
+  // off: what was waiting is dropped, and a new opening isn't counted
+  expect(await page.evaluate(() => localStorage.getItem('rf2_stats'))).toBe(null);
+  await page.goto('./');
+  await expect(page.getByRole('button', { name: 'All routines' })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('rf2_stats'))).toBe(null);
+  expect(sent).toEqual([]); // only punchpace.app sends
 });
 
 test('Settings shows the version and commit', async ({ page }) => {

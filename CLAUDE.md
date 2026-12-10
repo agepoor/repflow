@@ -22,6 +22,7 @@ npm run typecheck                            # type check core/ only (tsc reads 
 npm test                                     # tests only (npm run test:watch while working)
 npx vitest run test/steps.test.js            # one test file
 npm run test:rules                           # database rules tests in the Firebase emulator (needs Java 11+; CI runs them too)
+npm run stats                                # usage counts per day from the live database (needs a Firebase login with access to the project)
 npm run test:e2e                             # browser test: builds _site, makes and runs a routine at phone size, reloads offline (once: npx playwright install chromium)
 npm run screenshots                          # rebuild the README screenshots in docs/screenshots/ (phone, tablet, computer)
 npm run format                               # apply Prettier
