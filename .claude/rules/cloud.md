@@ -41,6 +41,14 @@ The config in it is public; access is limited by `database.rules.json`.
   A rule that refuses something the app used to write also refuses devices still on the older version until they update (#55).
   Don't publish rules in the console: the next merge overwrites them.
 
+## Usage counts
+
+- `ui/stats.js` counts events from `core/stats.js` in `rf2_stats` and sends them to `stats/<day>/<event>` in one PATCH with server increments, on opening the app and when it's hidden.
+  Only `punchpace.app` sends (not previews, tests or local runs); Settings → About → Share usage counts (`S.stats`) turns it off.
+- The rules let anyone, signed in or not, add 1 to 50 to a known event on a date, and nobody read: `npm run stats` reads with the Firebase CLI as a project member.
+  A new event needs its name in `EVENTS`, a rule, and a line in `privacy.html`.
+- The counts are sent by REST without App Check, so this only works while App Check isn't enforced on the Realtime Database.
+
 ## The project
 
 - It's on the Blaze plan: a budget in Google Cloud Billing (Budgets and caps) emails the billing admin at €5, €20 and €50 a month.

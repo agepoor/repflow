@@ -25,6 +25,8 @@ What each module holds:
 - `windows.js`: what another open window's storage change means.
   Anything that clears this device's data writes `WIPE_KEY` so the other windows reload.
   A sync's answer is merged into what's stored now, read again first if another window wrote meanwhile (`staleData` in `ui/storage.js`, #260).
+- `stats.js`: usage counts (#129): the events that can be counted, the queue, the write that adds them, and `npm run stats`'s table.
+  Only event names and the day are ever sent; `database.rules.json` accepts exactly `EVENTS` (`test/stats.test.js` checks).
 - `report.js`: problem reports from Settings → About: the text and the email and issue links; never routines or account details.
   `ui/errors.js` keeps the last errors in memory for it.
 

@@ -19,6 +19,7 @@
     "screenshots": "playwright test --config playwright.screenshots.config.js",
     "test:rules": "npx --yes firebase-tools@15.37.0 emulators:exec --only database --project demo-punchpace \"vitest run --config vitest.rules.config.js\"",
     "deploy:rules": "npx --yes firebase-tools@15.37.0 deploy --only database --project workout-pacer --non-interactive",
+    "stats": "node scripts/stats.js",
     "typecheck": "tsc -p .",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test",
     "tokens": "node design/tokens.js && prettier --write tokens.css"

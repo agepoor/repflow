@@ -314,3 +314,44 @@ describe('signed out', () => {
     expect(await read('', null)).toBe(401);
   });
 });
+
+// Usage counts (core/stats.js, #129): anyone, signed in or not, may add to a day's totals, and nothing else
+describe('usage counts', () => {
+  const add = (n) => ({ '.sv': { increment: n } });
+  const PATCH = { '2026-12-10/open': add(2), '2026-12-10/run_done': add(1) };
+
+  it.each([null, 'alice'])('%s can add to the day’s totals in one write, as the app does', async (as) => {
+    expect(await call('PATCH', 'stats', as, PATCH)).toBe(200);
+    expect(await call('PATCH', 'stats', as, PATCH)).toBe(200);
+    expect(await stored('stats/2026-12-10')).toEqual({ open: 4, run_done: 2 });
+  });
+
+  it("can't read the counts, signed in or not", async () => {
+    expect(await read('stats', null)).toBe(401);
+    expect(await read('stats/2026-12-10', 'alice')).toBe(401);
+  });
+
+  it("can't lower, reset, delete or overwrite a count", async () => {
+    expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(5) })).toBe(200);
+    expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(-1) })).toBe(401);
+    expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(0) })).toBe(401);
+    expect(await call('PUT', 'stats/2026-12-10/open', null, 1)).toBe(401);
+    expect(await call('DELETE', 'stats/2026-12-10/open', null)).toBe(401);
+    expect(await call('DELETE', 'stats', null)).toBe(401);
+    expect(await stored('stats/2026-12-10/open')).toBe(5);
+  });
+
+  it('accepts at most 50 more of one event in one write', async () => {
+    expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(50) })).toBe(200);
+    expect(await call('PATCH', 'stats', null, { '2026-12-10/open': add(51) })).toBe(401);
+  });
+
+  it('refuses anything but a known event on a date', async () => {
+    expect(await call('PATCH', 'stats', null, { '2026-12-10/name': add(1) })).toBe(401);
+    expect(await call('PATCH', 'stats', null, { 'today/open': add(1) })).toBe(401);
+    expect(await call('PATCH', 'stats', null, { '2026-13-10/open': add(1) })).toBe(401);
+    expect(await call('PUT', 'stats/2026-12-10/open', null, 'My routine')).toBe(401);
+    expect(await call('PUT', 'stats/2026-12-10', null, { open: 1 })).toBe(401);
+    expect(await stored('stats')).toBe(null);
+  });
+});

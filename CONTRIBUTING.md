@@ -97,6 +97,7 @@ Run it before every commit; CI runs it too and a red check blocks the merge.
   A test waits for the state it needs (a view shown, a value stored), never for a fixed time, and there are no retries: they would hide real failures.
   The first time, install its browser with `npx playwright install chromium`.
 - `npm run test:rules` tests the database security rules in the Firebase emulator (needs Java 11 or newer).
+- `npm run stats` shows the usage counts per day (project members only: `npx firebase-tools login` once).
   Run it when you change `database.rules.json`; CI runs it on every pull request, and after a merge to `main` publishes the rules just before the app.
 - `npm run tokens` writes `tokens.css` after you change `design/tokens.json`.
 - `npm run screenshots` rebuilds the README screenshots in `docs/screenshots/` (a phone, a tablet and a computer, in light and dark) with the demo routines in `docs/screenshots/demo.json`.

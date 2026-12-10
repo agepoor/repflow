@@ -7,6 +7,7 @@ import { recentErrors } from './errors.js';
 import { sndForm, vdShow, volCtl, volShow } from './sound.js';
 import { R, S, persist, setR } from './storage.js';
 import { cloud, resetDevice, setSync, syncCard, syncState } from './sync.js';
+import { statsSwitched } from './stats.js';
 import { MODES, applyMode, modeOf } from './theme.js';
 import { renderList, renderParts, show } from './views.js';
 // Reset all: the whole device starts over, signed out first if signed in (ui/sync.js resetDevice)
@@ -60,6 +61,12 @@ function setMode(v) {
   applyMode();
   markChoice('mode', MODES, v);
 }
+// usage counts (ui/stats.js, issue 129): off also drops the counts still waiting to be sent
+function setStats(on) {
+  S.stats = on;
+  persist();
+  statsSwitched(on);
+}
 function setTimer(v) {
   S.timer = v;
   persist();
@@ -76,6 +83,12 @@ function openSettings() {
     does('change:setOptChk', 'vibrate'),
   )}${switchRow('Keep screen on', '', S.wake, does('change:setOptChk', 'wake'))}`;
   setForm.innerHTML = sndForm(S, 'S');
+  statsForm.innerHTML = switchRow(
+    'Share usage counts',
+    'How often the app and its features are used, never what’s in your routines',
+    S.stats !== false,
+    does('change:setStats'),
+  );
   volShow();
   renderParts();
   cloud();
@@ -115,4 +128,16 @@ async function copyReport() {
     toast('Copy the selected report and send it to hello@punchpace.app.');
   }
 }
-export { switchRow, resetAll, addPresets, setOpt, setMode, setTimer, timerOf, openSettings, fillReport, copyReport };
+export {
+  switchRow,
+  resetAll,
+  addPresets,
+  setOpt,
+  setMode,
+  setStats,
+  setTimer,
+  timerOf,
+  openSettings,
+  fillReport,
+  copyReport,
+};

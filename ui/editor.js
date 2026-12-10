@@ -27,6 +27,7 @@ import {
   withSnd,
 } from './sound.js';
 import { R, persist, setR } from './storage.js';
+import { count } from './stats.js';
 import { edReset, refreshSheet, renderOutline } from './outline.js';
 import { ROUTING, openRoutines, partTxt, partsOn, renderList, show } from './views.js';
 /* editor autosave: every change is written to the library shortly after you stop typing (and right away when the app is hidden) */
@@ -54,7 +55,10 @@ function putR(x) {
   if (i >= 0) {
     x.upd = Math.max(x.upd || 0, R[i].upd || 0);
     R[i] = x;
-  } else R.push(x);
+  } else {
+    R.push(x);
+    count('routine_new'); // its first save
+  }
 }
 function durHint(el, txt, bad) {
   const h = (el.closest('.durw') || el).parentNode.querySelector('.dh');
