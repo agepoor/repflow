@@ -34,7 +34,7 @@ import {
   vfAll,
 } from './editor.js';
 import { delHist, exportAll, importAll, openHist } from './history.js';
-import { infoToggle, svgi } from './html.js';
+import { infoToggle, svgi, watchChoices } from './html.js';
 import { forwardFromOldAddress, takeInMove } from './move.js';
 import {
   NOW,
@@ -409,6 +409,7 @@ addEventListener('online', () => {
   if (!cloudP && localStorage.getItem('rf2_acct')) cloud();
 });
 initDrag();
+watchChoices(); // a choice too wide for a row becomes a list (issue 282)
 
 gearIc.outerHTML = svgi('sliders', 20);
 weekIc.outerHTML = svgi('cal', 20);
