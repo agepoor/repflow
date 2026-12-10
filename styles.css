@@ -3778,6 +3778,9 @@ pre.report {
   width: var(--size-target);
   padding: 0;
 }
+.seg.tlzoom[hidden] {
+  display: none;
+}
 .tlzoom button:disabled {
   color: var(--text-muted);
   opacity: 0.5;

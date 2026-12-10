@@ -6,7 +6,7 @@ import { does } from './actions.js';
 import { bDur } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { canZoomIn, layout, minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
+import { canZoomIn, layout, zoomFit, minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
 import { addBlock, cur, ds, dur, durIn, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
 import { drawing, playing, pvNudge, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
@@ -151,9 +151,11 @@ function renderOutline() {
 /* the timeline (Focus board): every part a tile as long as it runs (a part without a fixed length a short striped one),
    its name and time on it, under a ruler, with the preview's playhead. A short part is drawn at least TL_MIN wide, so
    its time shows and a tap finds it (issue 240; core/preview.js layout). It opens fitted to the width, however long the
-   routine (issue 270); − and + zoom it out and in, and only a routine with too many parts to fit scrolls sideways */
+   routine (issue 270); only a routine with too many parts for that scrolls sideways. + zooms in, − out, and Fit shows
+   the whole routine, its short parts thinner when it has many (issue 284). With nothing to zoom, the buttons hide */
 const TL_MIN = 4; // rem: the narrowest tile, so it grows with the text size
-let ZOOM = 1; // 1: Fit; 2, 4, …: that many times as wide
+let ZOOM = 1; // 1: readable, where it opens; 2, 4, …: that many times as wide; under 1: zoomed out, down to ZFIT
+let ZFIT = 1; // the zoom that shows the whole routine (core/preview.js zoomFit)
 let LAID = -1; // the width the timeline was laid out for
 function renderTimeline() {
   PARTS = timeline(cur);
@@ -164,6 +166,8 @@ function renderTimeline() {
   e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
   const min = TL_MIN * parseFloat(getComputedStyle(document.documentElement).fontSize);
   LAID = e2TlS.clientWidth;
+  ZFIT = zoomFit(PARTS, LAID, min);
+  ZOOM = Math.max(ZOOM, ZFIT);
   const d = layout(PARTS, LAID, min, ZOOM);
   pvSet(cur, PARTS, t.time, follow, d);
   const { spans, all, px } = d,
@@ -205,15 +209,17 @@ function renderTimeline() {
       .join('');
   e2Tl.setAttribute('aria-valuemin', '0');
   e2Tl.setAttribute('aria-valuemax', String(Math.max(0, PARTS.length - 1)));
-  e2ZOut.disabled = e2Fit.disabled = ZOOM <= 1;
+  e2ZOut.disabled = e2Fit.disabled = ZOOM <= ZFIT + 1e-6;
   e2ZIn.disabled = !canZoomIn(PARTS, LAID, min, ZOOM);
+  // nothing to zoom (a short routine that fits): no buttons that do nothing
+  e2Zoom.hidden = e2ZOut.disabled && e2ZIn.disabled;
   follow(pvShare(), playing());
   requestAnimationFrame(tiny);
 }
-/* − (-1), + (1) or Fit (0): the timeline drawn half or twice as wide, or fitted to the width again. The playhead stays
-   where it was on screen, or comes into the middle when it was out of view */
+/* − (-1), + (1) or Fit (0): the timeline drawn half or twice as wide (+ from zoomed out back to readable), or the whole
+   routine. The playhead stays where it was on screen, or comes into the middle when it was out of view */
 function tlZoom(dir) {
-  const z = dir > 0 ? ZOOM * 2 : dir < 0 ? Math.max(1, ZOOM / 2) : 1;
+  const z = dir > 0 ? (ZOOM < 1 ? 1 : ZOOM * 2) : dir < 0 ? Math.max(ZFIT, ZOOM / 2) : ZFIT;
   if (z === ZOOM) return;
   const w = e2TlS.clientWidth,
     was = e2Head.offsetLeft - e2TlS.scrollLeft;

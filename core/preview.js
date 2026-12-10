@@ -61,38 +61,61 @@ function fit(parts, share) {
   return null;
 }
 
-// at Fit, room for at least this many times the parts' minimum widths, so a drawing of many short parts still shows
-// which are longer (issue 270): fewer parts than that fill the width, more scroll
+// at the readable size, room for at least this many times the parts' minimum widths, so a drawing of many short parts
+// still shows which are longer (issue 270): fewer parts than that fill the width, more scroll
 const ROOM = 1.25;
 // zoomed in no further than this many px a second: a minute is then wider than most screens
 const MAX_PXS = 8;
+// zoomed out to see the whole routine, a part is drawn no narrower than this (px): still a target WCAG 2.5.8 allows
+const FLOOR = 24;
+
+// the readable drawing's width: the view's, or wider when the parts need more room at `minPx`
+const readable = (n, width, minPx) => Math.max(width, ROOM * n * minPx);
 
 /**
- * The tile timeline in a view `width` px wide, every part at least `minPx` wide. At `zoom` 1 (Fit) the whole routine
- * fits the width, however long it is (issue 270): the short parts stretched to the minimum, the long ones as long as
- * they run in what's left. Only a routine with too many parts for that is drawn wider, and scrolls. Each zoom in
- * (`zoom` 2, 4, …) draws it that many times as wide, the short parts still at least `minPx`. px: the drawing's width.
+ * The tile timeline in a view `width` px wide. At `zoom` 1, where it opens, every part is at least `minPx` wide so its
+ * name and time can be read (issue 240), and the whole routine fits the width however long it is (issue 270): only a
+ * routine with too many parts scrolls. Zoomed in (2, 4, …) it is that many times as wide. Zoomed out (under 1, down to
+ * `zoomFit`) it is narrower, its shortest parts thinner, never under FLOOR px, so a routine of many parts fits the
+ * width too. px: the drawing's width.
  * @param {Part[]} parts
  * @param {number} width px, 0 when it isn't on screen
  * @param {number} minPx
- * @param {number} [zoom] 1: Fit
+ * @param {number} [zoom] 1: readable
  * @returns {{ spans: Span[], all: number, px: number }}
  */
 function layout(parts, width, minPx, zoom = 1) {
-  const px = Math.max(width, ROOM * parts.length * minPx) * Math.max(1, zoom);
+  const n = parts.length,
+    px = Math.max(Math.max(width, ROOM * n * FLOOR), readable(n, width, minPx) * zoom),
+    // the narrowest part: minPx, or less when zoomed out, keeping ROOM
+    least = n ? Math.min(minPx, px / (ROOM * n)) : minPx;
   // always found: ROOM leaves every part less than its share of the drawing
-  const m = fit(parts, minPx / px) ?? 0;
+  const m = fit(parts, least / px) ?? 0;
   return { ...spans(parts, m), px };
 }
 
 /**
- * Whether zooming in once more (twice as wide) is still worth it: under MAX_PXS px a second.
+ * The zoom that shows the whole routine (Fit): 1 when it fits at the readable size, under 1 when it only fits with
+ * thinner parts, or as far as FLOOR allows.
+ * @param {Part[]} parts
+ * @param {number} width px
+ * @param {number} minPx
+ */
+function zoomFit(parts, width, minPx) {
+  const n = parts.length;
+  return Math.max(width, ROOM * n * FLOOR) / readable(n, width, minPx);
+}
+
+/**
+ * Whether zooming in once more is still worth it: back to the readable size from a zoom under 1, or twice as wide
+ * while that stays under MAX_PXS px a second.
  * @param {Part[]} parts
  * @param {number} width px
  * @param {number} minPx
  * @param {number} zoom the zoom now
  */
 function canZoomIn(parts, width, minPx, zoom) {
+  if (zoom < 1) return parts.length > 0;
   const d = layout(parts, width, minPx, zoom * 2);
   return d.all > 0 && d.px / d.all <= MAX_PXS;
 }
@@ -250,4 +273,4 @@ function saying(r, b, off) {
   return '';
 }
 
-export { spans, fit, layout, canZoomIn, real, rate, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };
+export { spans, fit, layout, canZoomIn, zoomFit, real, rate, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };

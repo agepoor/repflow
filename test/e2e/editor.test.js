@@ -1058,9 +1058,7 @@ for (const [name, viewport] of [
 ])
   test.describe(`a long routine on ${name} (#270)`, () => {
     if (viewport) test.use({ viewport });
-    test('the timeline opens fitted; + zooms in with the playhead in view, Fit brings it all back', async ({
-      page,
-    }) => {
+    test('the timeline opens readable; + zooms in with the playhead in view, Fit shows it all', async ({ page }) => {
       await longRoutine(page);
       await page.reload();
       await openRoutine(page, 'Long');
@@ -1070,26 +1068,32 @@ for (const [name, viewport] of [
         zout = page.getByRole('button', { name: 'Zoom out' }),
         fitB = page.getByRole('group', { name: 'Zoom the timeline' }).getByRole('button', { name: 'Fit' });
       await expect(tiles).toHaveCount(15);
-      // at Fit: the 25 min step no wider than its share, every tile at least 4rem
+      // it opens readable: the 25 min step no wider than its share, every tile at least 4rem
       const widths = await tiles.evaluateAll((L) => L.map((e) => e.getBoundingClientRect().width));
       expect(Math.min(...widths)).toBeGreaterThanOrEqual(63.5);
-      await expect(zout).toBeDisabled();
-      await expect(fitB).toBeDisabled();
       const scrolls = () => S.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
-      // on a computer the whole routine is on screen: the cool-down's tile ends inside the view
       if (viewport) {
+        // on a computer that is the whole routine already: the cool-down's tile ends inside the view, nothing to zoom out to
         expect(await scrolls()).toBe(false);
         const box = await S.boundingBox(),
           last = await tiles.last().boundingBox();
         expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width + 1);
+        await expect(zout).toBeDisabled();
+        await expect(fitB).toBeDisabled();
+      } else {
+        // on a phone it scrolls, so − and Fit can show more of it (#284)
+        expect(await scrolls()).toBe(true);
+        await expect(zout).toBeEnabled();
+        await expect(fitB).toBeEnabled();
       }
-      const w0 = await page.locator('#e2TlIn').evaluate((e) => e.scrollWidth);
+      const wide = () => page.locator('#e2TlIn').evaluate((e) => e.scrollWidth);
+      const w0 = await wide();
       // the playhead to the long step, then zoom in: twice as wide, the playhead still in view
       await tiles.filter({ hasText: 'Long run' }).click();
       // on a phone the step opens in a sheet over the editor
       if (!viewport) await escSheet(page);
       await zin.click();
-      expect(await page.locator('#e2TlIn').evaluate((e) => e.scrollWidth)).toBeGreaterThan(w0 * 1.9);
+      expect(await wide()).toBeGreaterThan(w0 * 1.9);
       expect(await scrolls()).toBe(true);
       const inView = () =>
         page.evaluate(() => {
@@ -1102,13 +1106,80 @@ for (const [name, viewport] of [
       // all the way in: + turns off, and focus stays on the group
       while (await zin.isEnabled()) await zin.click();
       expect(await inView()).toBe(true);
-      // Fit: as it opened
+      // Fit: the whole routine, or as near as 24px a part allows on a phone; no wider than it opened
       await fitB.click();
-      expect(await page.locator('#e2TlIn').evaluate((e) => e.scrollWidth)).toBe(w0);
+      expect(await wide()).toBeLessThanOrEqual(w0);
+      if (viewport) expect(await scrolls()).toBe(false);
+      const thin = await tiles.evaluateAll((L) => Math.min(...L.map((e) => e.getBoundingClientRect().width)));
+      expect(thin).toBeGreaterThanOrEqual(23.5);
       await expect(zout).toBeDisabled();
+      await expect(fitB).toBeDisabled();
       await expect(zin).toBeEnabled();
     });
   });
+
+// many short parts (#284): 30 s get ready, then 10 rounds of 22 s, 22 s and a 10 s rest. Opened readable it scrolls
+// even on a computer; Fit shows all 30 parts, thinner, and + goes back to the readable size
+test.describe('many parts on a computer (#284)', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test('Fit shows the whole routine; + goes back to readable', async ({ page }) => {
+    await page.evaluate(() => {
+      const blocks = [
+        { id: 'a', type: 'timed', name: 'Left', work: 22 },
+        { id: 'b', type: 'timed', name: 'Right', work: 22, restAfter: 10 },
+      ];
+      localStorage.setItem(
+        'rf2_routines',
+        JSON.stringify([{ id: 'm', name: 'Many', cv: 3, rounds: 10, rest: 0, prep: 30, blocks }]),
+      );
+    });
+    await page.reload();
+    await openRoutine(page, 'Many');
+    const S = page.locator('#e2TlS'),
+      tiles = page.locator('#e2Tl .tls'),
+      zone = page.getByRole('group', { name: 'Zoom the timeline' });
+    const scrolls = () => S.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+    await expect(tiles).toHaveCount(30);
+    expect(await scrolls()).toBe(true);
+    await expect(zone.getByRole('button', { name: 'Zoom out' })).toBeEnabled();
+    await zone.getByRole('button', { name: 'Fit' }).click();
+    expect(await scrolls()).toBe(false);
+    const thin = await tiles.evaluateAll((L) => Math.min(...L.map((e) => e.getBoundingClientRect().width)));
+    expect(thin).toBeGreaterThanOrEqual(23.5);
+    await zone.getByRole('button', { name: 'Zoom in' }).click();
+    expect(await scrolls()).toBe(true);
+    expect(
+      await tiles.evaluateAll((L) => Math.min(...L.map((e) => e.getBoundingClientRect().width))),
+    ).toBeGreaterThanOrEqual(63.5);
+  });
+});
+
+// a short routine that fits and has nothing to zoom into: no zoom box, rather than three buttons that do nothing (#284)
+test('a short routine has no zoom box', async ({ page }) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([
+        {
+          id: 's',
+          name: 'Short',
+          cv: 3,
+          rounds: 1,
+          rest: 0,
+          prep: 0,
+          blocks: [
+            { id: 'a', type: 'timed', name: 'Plank', work: 45 },
+            { id: 'b', type: 'timed', name: 'Push-ups', work: 30 },
+          ],
+        },
+      ]),
+    ),
+  );
+  await page.reload();
+  await openRoutine(page, 'Short');
+  await expect(page.locator('#e2Tl .tls')).toHaveCount(2);
+  await expect(page.getByRole('group', { name: 'Zoom the timeline' })).toBeHidden();
+});
 
 test("a step's sheet has no Type; a duration field selects its time as you go in", async ({ page }) => {
   await newRoutine(page);

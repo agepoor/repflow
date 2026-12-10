@@ -1040,7 +1040,9 @@ for (const [name, viewport] of [
             .filter((b) => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)')
             .map((b) => b.textContent.trim()),
           zoomInHeading: !!zoom.closest('.tlhead'),
+          // hidden when there is nothing to zoom (#284)
           zoomUnderTiles:
+            zoom.hidden ||
             zoom.getBoundingClientRect().top >= document.getElementById('e2Tl').getBoundingClientRect().bottom,
         };
       });
