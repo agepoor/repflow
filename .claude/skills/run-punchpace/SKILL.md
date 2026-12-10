@@ -1,6 +1,6 @@
 ---
 name: run-punchpace
-description: Build, run, drive and screenshot PunchPace (the repflow repo's PWA routine timer). Use when asked to start the app, click through it, check a ui/ change in a real browser, take a screenshot, test offline, call a core/ function directly, or run its unit and browser tests.
+description: Build, run, drive and screenshot PunchPace (the punchpace repo's PWA routine timer, formerly repflow). Use when asked to start the app, click through it, check a ui/ change in a real browser, take a screenshot, test offline, call a core/ function directly, or run its unit and browser tests.
 ---
 
 PunchPace is a static PWA (plain ES modules, no bundler). An agent runs it by starting the repo's own server and

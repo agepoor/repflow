@@ -11,7 +11,7 @@ Don't open an issue: report it privately as [SECURITY.md](SECURITY.md) describes
 ## How a change gets in
 
 1. **Start from an issue.**
-   Pick an open [issue](https://github.com/agepoor/repflow/issues) (`good first issue` ones are a good start), or open one first for anything that isn't a small fix with the _Planned change_ template: what's wrong or missing, what you'd change, and when it's done.
+   Pick an open [issue](https://github.com/punchpace/punchpace/issues) (`good first issue` ones are a good start), or open one first for anything that isn't a small fix with the _Planned change_ template: what's wrong or missing, what you'd change, and when it's done.
    That way we agree on the change before you spend time on it.
    Comment on the issue so others know you're on it.
 2. **Fork and branch.**
@@ -48,11 +48,11 @@ You need git, bash, Python 3 and Node 22.12 or newer.
 There's no bundler: the app is plain JavaScript modules served as static files, and Node is only there for the checks.
 
 ```bash
-git clone https://github.com/<your-name>/repflow.git
+git clone https://github.com/<your-name>/punchpace.git
 ```
 
 ```bash
-cd repflow
+cd punchpace
 ```
 
 ```bash

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for letting us know. Found a security problem? Don't post it here: report it privately as [SECURITY.md](https://github.com/agepoor/repflow/blob/main/SECURITY.md) describes.
+        Thanks for letting us know. Found a security problem? Don't post it here: report it privately as [SECURITY.md](https://github.com/punchpace/punchpace/blob/main/SECURITY.md) describes.
   - type: textarea
     id: what
     attributes:

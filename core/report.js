@@ -3,7 +3,7 @@
    Never put routines, history or account details in a report. */
 
 export const REPORT_EMAIL = 'hello@punchpace.app';
-export const ISSUE_NEW = 'https://github.com/agepoor/repflow/issues/new';
+export const ISSUE_NEW = 'https://github.com/punchpace/punchpace/issues/new';
 export const MAX_ERRORS = 5;
 // some mail apps cut off longer mailto: links, and GitHub refuses very long issue links
 export const MAX_URL = 1800;
