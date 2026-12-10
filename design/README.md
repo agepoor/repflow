@@ -106,6 +106,9 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
     On a wide screen the panel's title lines up with the preview's heading.
 - **Every section has its heading** (#284): in the editor the Preview, the Timeline, Routine settings and the Steps each start with their `.sech` heading, on every screen.
   On a phone a heading has its own line; its buttons follow under it.
+- **A choice** (`.seg`: Then, Runs in, Counting, Mode, Timer; #282) is a row of options while every label fits an equal column, each with `--space-3` on its sides, so labels are never closer than 12px.
+  When one doesn't fit (long labels, a narrow panel, large text) it is a list, one option to a line, the picked one in its box (`fitChoice` in `ui/html.js` measures it).
+  `test/e2e/a11y.test.js` checks both.
 - **What changes the routine, what changes the view** (#270).
   A heading holds what changes the thing under it (the timeline's Get ready, rounds and the add-a-step buttons), each a button with a fill, one `--button-row-gap` apart and `--space-4` after the heading's name, which sets it apart from them.
   What only changes how it's shown (the timeline's zoom: − Fit +, one box in the same quiet fill) sits under it, at the end of the line with its legend.

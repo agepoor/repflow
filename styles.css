@@ -4341,7 +4341,7 @@ dialog.sheet > p {
   flex: 1 1 0; /* equal widths while they fit on one line */
   min-width: fit-content; /* never narrower than the label, up to the full width */
   white-space: normal; /* a label wider than the whole row wraps */
-  padding: 0 var(--space-1);
+  padding: 0 var(--space-3); /* room on each side, so options never crowd (#282) */
   font-size: var(--fs-sm);
   color: var(--text-muted);
   background: none;
@@ -4356,6 +4356,22 @@ dialog.sheet > p {
   font-weight: 600;
   background: var(--bg);
   border-color: var(--border);
+}
+/* a choice whose labels don't all fit an equal column is a list, one option to a line (#282; ui/html.js fitChoice).
+   .measure lays the options out at their own width for a moment, to see whether they fit */
+.seg.measure button {
+  flex: none;
+  min-width: 0;
+  white-space: nowrap;
+  font-weight: 600; /* as wide as a label gets: picking an option doesn't make the row overflow */
+}
+.seg.list {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.seg.list button {
+  flex: none;
+  text-align: start;
 }
 .lsw {
   flex: none;

@@ -1004,6 +1004,64 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
   });
 });
 
+// A choice (#282, design/README.md): a row only while every label fits an equal column, with at least 12px between
+// labels; otherwise a list, one option to a line. Then (the rounds sheet) is a list in the editor's panel
+const choiceProblems = (page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('.seg')]
+      .filter((s) => s.clientWidth > 0)
+      .flatMap((s) => {
+        const bs = [...s.children],
+          name = s.getAttribute('aria-label') || s.previousElementSibling?.textContent.trim() || s.className;
+        const ink = (b) => {
+          const r = document.createRange();
+          r.selectNodeContents(b);
+          return r.getBoundingClientRect();
+        };
+        if (s.classList.contains('list'))
+          return bs.some((b, i) => i && b.getBoundingClientRect().top < bs[i - 1].getBoundingClientRect().bottom - 1)
+            ? [`${name}: a list with options side by side`]
+            : [];
+        const out = [];
+        for (let i = 1; i < bs.length; i++) {
+          const a = ink(bs[i - 1]),
+            b = ink(bs[i]);
+          if (Math.abs(a.top - b.top) > 2) out.push(`${name}: a row on two lines`);
+          else if (b.left - a.right < 12) out.push(`${name}: ${Math.round(b.left - a.right)}px between labels`);
+        }
+        return out;
+      }),
+  );
+for (const [name, viewport] of [
+  ['a phone', null],
+  ['a computer', { width: 1280, height: 800 }],
+])
+  test.describe(`choices on ${name}`, () => {
+    if (viewport) test.use({ viewport });
+    test('a row with room between its labels, or a list', async ({ page }) => {
+      await page.goto('./');
+      await page.getByRole('button', { name: 'All routines' }).click();
+      await page.locator('#rlist button.info').first().click();
+      await page.locator('.tlhl .tlq', { has: page.locator('#e2RndT') }).click();
+      const then = page.getByRole('radiogroup', { name: 'Then' });
+      await expect(then).toBeVisible();
+      if (viewport) await expect(then).toHaveClass(/\blist\b/);
+      expect(await choiceProblems(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+      await page.locator('#e2Tl .tls.work').first().click();
+      await page.locator('#edSheet details.more > summary').click();
+      expect(await choiceProblems(page)).toEqual([]);
+      await check(page, '#edit');
+      await page.goto('./');
+      // Settings: Home's gear on a phone, the side bar on a computer
+      await (
+        viewport ? page.locator('.navl').getByRole('button', { name: 'Settings' }) : page.locator('#setBtn')
+      ).click();
+      await expect(page.getByRole('radiogroup', { name: 'Mode' })).toBeVisible();
+      expect(await choiceProblems(page)).toEqual([]);
+    });
+  });
+
 // The timeline (#270, design/README.md): its heading holds what changes the routine, each a button with a fill, one gap
 // apart on a line and 16px after the heading's name (on a phone, the name has its own line: #284); what changes the
 // view (zoom) sits under the tiles
