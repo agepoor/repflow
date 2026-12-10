@@ -12,6 +12,7 @@ import {
   showAt,
   spans,
   ticks,
+  zoomFit,
 } from '../core/preview.js';
 import { newBlock } from '../core/routine.js';
 import { timeline } from '../core/timeline.js';
@@ -159,6 +160,35 @@ describe('a long routine on the timeline: Fit and zoom (issue 270)', () => {
     // a two-minute routine is already wide enough at Fit
     expect(canZoomIn(timeline(routine([timed('A', 60), timed('B', 60)])), 1280, 64, 1)).toBe(false);
     expect(canZoomIn([], 1280, 64, 1)).toBe(false);
+  });
+});
+
+describe('many parts: Fit shows the whole routine (issue 284)', () => {
+  // 30 s get ready, then 10 rounds of 22 s, 22 s and a 10 s rest (none after the last): 30 parts, like the issue's
+  const P = timeline(routine([timed('L', 22), timed('R', 22, { restAfter: 10 })], { prep: 30, rounds: 10, rest: 0 }));
+  const tile = (d) => d.spans.map((s) => (s.len / d.all) * d.px);
+
+  it('opens readable and scrolls; Fit fits the width with thinner parts, none under 24px', () => {
+    expect(P.length).toBe(30);
+    const open = layout(P, 1000, 64);
+    expect(open.px).toBeGreaterThan(1000);
+    expect(Math.min(...tile(open))).toBeGreaterThanOrEqual(64 - 1e-6);
+    const z = zoomFit(P, 1000, 64);
+    expect(z).toBeLessThan(1);
+    const all = layout(P, 1000, 64, z);
+    expect(all.px).toBeCloseTo(1000, 6);
+    expect(Math.min(...tile(all))).toBeGreaterThanOrEqual(24 - 1e-6);
+    // from there + goes back to the readable size
+    expect(canZoomIn(P, 1000, 64, z)).toBe(true);
+  });
+  it('a phone too narrow even at 24px a part still scrolls, at that size', () => {
+    const z = zoomFit(P, 343, 64),
+      d = layout(P, 343, 64, z);
+    expect(d.px).toBeCloseTo(1.25 * 30 * 24, 6);
+    expect(Math.min(...tile(d))).toBeGreaterThanOrEqual(24 - 1e-6);
+  });
+  it('a routine that fits readable: Fit is where it opens', () => {
+    expect(zoomFit(timeline(routine([timed('A', 60), timed('B', 90)])), 1000, 64)).toBe(1);
   });
 });
 

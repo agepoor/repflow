@@ -989,7 +989,8 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
       'header → preview': gap(q('#edit > .edhead'), q('#e2Pv')),
       'preview → timeline': gap(q('#e2Pv'), q('#edNew .tl')),
       'timeline → card': gap(q('#edNew .tl'), q('#e2About')),
-      'card → first step': gap(q('#e2About'), tiles[0]),
+      'card → Steps': gap(q('#e2About'), q('#e2ListT')),
+      'Steps → first step': gap(q('#e2ListT'), tiles[0]),
       'step → step': gap(tiles[0], tiles[1]),
     };
   });
@@ -997,7 +998,8 @@ test('the editor is spaced by what things are to each other', async ({ page }) =
     'header → preview': 24,
     'preview → timeline': 24,
     'timeline → card': 24,
-    'card → first step': 24,
+    'card → Steps': 24,
+    'Steps → first step': 8,
     'step → step': 4,
   });
 });
@@ -1061,7 +1063,8 @@ for (const [name, viewport] of [
   });
 
 // The timeline (#270, design/README.md): its heading holds what changes the routine, each a button with a fill, one gap
-// apart on a line and 16px after the heading's name; what changes the view (zoom) sits under the tiles
+// apart on a line and 16px after the heading's name (on a phone, the name has its own line: #284); what changes the
+// view (zoom) sits under the tiles
 for (const [name, viewport] of [
   ['a phone', null],
   ['a computer', { width: 1280, height: 800 }],
@@ -1095,11 +1098,26 @@ for (const [name, viewport] of [
             .filter((b) => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)')
             .map((b) => b.textContent.trim()),
           zoomInHeading: !!zoom.closest('.tlhead'),
+          // hidden when there is nothing to zoom (#284)
           zoomUnderTiles:
+            zoom.hidden ||
             zoom.getBoundingClientRect().top >= document.getElementById('e2Tl').getBoundingClientRect().bottom,
         };
       });
       expect(got).toEqual({ uneven: [], unfilled: [], zoomInHeading: false, zoomUnderTiles: true });
+      // on a phone each section's heading has its own line (#284): Timeline over its buttons, Steps over the rows
+      const heads = await page.evaluate(() => {
+        const r = (e) => e.getBoundingClientRect();
+        const tl = r(document.querySelector('.tlhl .sech')),
+          first = r(document.querySelector('.tlhl .tlq')),
+          steps = document.getElementById('e2ListT'),
+          row = r(document.querySelector('#e2List .olrow'));
+        return {
+          timelineAlone: tl.bottom <= first.top,
+          steps: steps.getBoundingClientRect().height > 0 && r(steps).bottom <= row.top,
+        };
+      });
+      expect(heads).toEqual({ timelineAlone: !viewport, steps: true });
       await check(page, '#edit');
     });
   });
