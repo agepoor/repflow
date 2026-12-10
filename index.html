@@ -304,6 +304,28 @@
                 <button class="ghost tlq" data-on="click:edSheet" data-args='["rounds"]'>
                   <span id="e2RndT" class="tnum"></span>
                 </button>
+                <!-- zoom (issue 270): it opens fitted to the width; − and + draw it half or twice as wide, Fit back -->
+                <span class="row tlzoom" role="group" aria-label="Zoom the timeline">
+                  <button
+                    id="e2ZOut"
+                    class="ghost"
+                    data-on="click:tlZoom"
+                    data-args="[-1]"
+                    title="Zoom out"
+                    aria-label="Zoom out"
+                  >
+                    <i data-ic="zout"></i></button
+                  ><button
+                    id="e2ZIn"
+                    class="ghost"
+                    data-on="click:tlZoom"
+                    data-args="[1]"
+                    title="Zoom in"
+                    aria-label="Zoom in"
+                  >
+                    <i data-ic="zin"></i></button
+                  ><button id="e2Fit" class="ghost" data-on="click:tlZoom" data-args="[0]">Fit</button>
+                </span>
               </div>
               <div id="e2Add" class="row e2add" role="group" aria-label="Add a step">
                 <button class="ib" data-on="click:e2Add" data-args='["reps"]'><i data-ic="plus"></i>Reps</button>

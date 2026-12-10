@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  canZoomIn,
   clockAt,
   fit,
   layout,
@@ -103,18 +104,61 @@ describe('a minimum length: short parts stay readable and keep their real time (
     expect(fit(P, 1 / 10)).toBe(null);
     expect(fit([], 0.1)).toBe(0);
   });
-  it('layout: fits a computer screen, scrolls on a phone, no tile under the minimum', () => {
-    const wide = layout(P, 1600, 64, 2.5);
+  it('layout: fits the width when the parts have room, scrolls when there are too many, no tile under the minimum', () => {
+    const tile = (d) => d.spans.map((s) => (s.len / d.all) * d.px);
+    // 19 parts at 64 px need 1520 px of room
+    const wide = layout(P, 1600, 64);
     expect(wide.px).toBe(1600);
-    expect(wide.spans.every((s) => (s.len / wide.all) * wide.px >= 64 - 1e-6)).toBe(true);
-    const phone = layout(P, 360, 64, 2.5);
-    expect(phone.px).toBeCloseTo(phone.all * 2.5, 9);
-    expect(phone.spans.every((s) => s.len * 2.5 >= 64 - 1e-6)).toBe(true);
-    // not on screen yet: as on a phone
-    expect(layout(P, 0, 64, 2.5).all).toBe(phone.all);
-    // a short routine of long parts still fills the width, nothing stretched
+    expect(Math.min(...tile(wide))).toBeGreaterThanOrEqual(64 - 1e-6);
+    const phone = layout(P, 360, 64);
+    expect(phone.px).toBeGreaterThan(360);
+    expect(Math.min(...tile(phone))).toBeGreaterThanOrEqual(64 - 1e-6);
+    // not on screen yet: as narrow as a phone's
+    expect(layout(P, 0, 64).px).toBe(phone.px);
+    // a short routine of long parts fills the width, nothing stretched
     const few = timeline(routine([timed('A', 60), timed('B', 90)]));
-    expect(layout(few, 1600, 64, 2.5).spans.map((s) => s.len)).toEqual([60, 90]);
+    expect(layout(few, 1600, 64).spans.map((s) => s.len)).toEqual([60, 90]);
+  });
+});
+
+describe('a long routine on the timeline: Fit and zoom (issue 270)', () => {
+  // a 25 min step among a dozen short ones, as in the issue
+  const blocks = [timed('Warm up', 300)];
+  for (let k = 0; k < 6; k++) blocks.push(timed(`S${k}`, 30, { restAfter: 15 }));
+  blocks.push(timed('Long', 1500), timed('Cool down', 120));
+  const P = timeline(routine(blocks)),
+    tile = (d) => d.spans.map((s) => (s.len / d.all) * d.px);
+
+  it('at Fit the whole routine is on screen, the long step as long as it runs next to the others', () => {
+    const d = layout(P, 1280, 64);
+    expect(d.px).toBe(1280);
+    expect(Math.min(...tile(d))).toBeGreaterThanOrEqual(64 - 1e-6);
+    // drawn to scale: the 25 min step five times the 5 min warm-up
+    const len = (l) => d.spans[P.findIndex((p) => p.label === l)].len;
+    expect(len('Long') / len('Warm up')).toBeCloseTo(5, 9);
+    // and the steps after it still on screen: the last ends at the drawing's end
+    const last = d.spans[d.spans.length - 1];
+    expect(((last.at + last.len) / d.all) * d.px).toBeCloseTo(1280, 6);
+  });
+  it('each zoom in draws it twice as wide, no tile under the minimum, the same order', () => {
+    const one = layout(P, 1280, 64),
+      two = layout(P, 1280, 64, 2);
+    expect(two.px).toBe(2 * one.px);
+    expect(Math.min(...tile(two))).toBeGreaterThanOrEqual(64 - 1e-6);
+    expect(two.spans.map((s) => s.run)).toEqual(one.spans.map((s) => s.run));
+    // zooming out past Fit draws it at Fit
+    expect(layout(P, 1280, 64, 0.5).px).toBe(1280);
+  });
+  it('zooms in only while it is under 8 px a second', () => {
+    let z = 1;
+    while (canZoomIn(P, 1280, 64, z)) z *= 2;
+    const d = layout(P, 1280, 64, z);
+    expect(z).toBeGreaterThan(1);
+    expect(d.px / d.all).toBeLessThanOrEqual(8);
+    expect(canZoomIn(P, 1280, 64, z)).toBe(false);
+    // a two-minute routine is already wide enough at Fit
+    expect(canZoomIn(timeline(routine([timed('A', 60), timed('B', 60)])), 1280, 64, 1)).toBe(false);
+    expect(canZoomIn([], 1280, 64, 1)).toBe(false);
   });
 });
 

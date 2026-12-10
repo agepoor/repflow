@@ -3511,6 +3511,20 @@ pre.report {
 .tlq:hover {
   color: var(--text);
 }
+/* zoom (issue 270): − and + as icon buttons, then Fit; turned off when there's no further to go */
+.tlzoom {
+  flex-wrap: nowrap;
+  gap: var(--button-row-gap);
+}
+.tlzoom button[aria-label] {
+  justify-content: center;
+  width: var(--size-target);
+  padding: 0;
+}
+.tlzoom button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 /* one row of add buttons: on a phone it scrolls sideways rather than taking a second line */
 .tlhead .e2add {
   flex-wrap: nowrap;
