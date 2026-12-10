@@ -23,6 +23,7 @@ The config in it is public; access is limited by `database.rules.json`.
 - App Check (`APP_CHECK`: a reCAPTCHA site key, public) proves requests come from the app's own pages.
   It and the database start only once someone is signed in, so signed-out visitors never load reCAPTCHA (the privacy policy says so).
   reCAPTCHA needs `https://www.google.com` in the policy's `script-src`, `frame-src` and `connect-src`.
+- Firebase Auth loads Google's sign-in script from `https://apis.google.com` (`script-src`), and that script sometimes calls back there, so it is in `connect-src` too: blocked, it is a console error that fails the browser tests (#286).
 - Testing locally against the real database: set `APP_CHECK_DEBUG` and add the printed token in Firebase → App Check.
 - The browser API key only allows the Identity Toolkit, Token Service and Firebase App Check APIs, from the app's own addresses.
 
