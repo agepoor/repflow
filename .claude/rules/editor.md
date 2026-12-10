@@ -24,7 +24,8 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
   A tap on a tile moves the preview to its start and opens the part, and never closes it.
   Pressing and dragging on the ruler or the rounds above the tiles scrubs the preview (`tlScrub`, at least 24px tall for WCAG 2.5.8), as Shift and an arrow do from the keyboard.
   The playhead is a head on the ruler with the preview's time and a line through the tiles (`#e2Head`).
-  The timeline scrolls sideways on a phone, and on a wide screen when it has too many parts to fit.
+  It opens fitted to the width however long the routine (#270: `layout`'s `zoom` 1, Fit), and scrolls sideways only when it has too many parts for each to keep its minimum.
+  − Fit + under the tiles, at the end of the legend's line (`tlZoom`, one `.seg`: the heading only holds what changes the routine) draw it half or twice as wide, up to 8px a second (`canZoomIn`), keeping the playhead where it was on screen; Fit goes back, and each routine opens at Fit.
 - A Routine settings card (its text from `core/about.js`) and the steps as rows in the routine's colour, only the steps numbered (new steps from `newBlock` in `core/routine.js`).
 - A test run stopped returns to the editor (`afterTest`).
 

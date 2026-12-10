@@ -944,7 +944,7 @@ test("the preview shows the step at the playhead, silently; a tap on a tile move
   await expect(page.locator('#pvName')).toHaveText('Get ready');
   await expect(page.locator('#pvLine')).toHaveText('Next: Plank');
   await expect(page.locator('#pvBig')).toHaveText('10');
-  // tiles to scale, a short one at least 4rem (#240): Plank (45 s) at 2.5px a second, Push-ups (20 s) at the minimum
+  // tiles to scale, a short one at least 4rem (#240): Plank (45 s) longer, Push-ups (20 s) at the minimum
   const [plank, push] = await Promise.all(
     [0, 1].map((i) =>
       page
@@ -953,7 +953,7 @@ test("the preview shows the step at the playhead, silently; a tap on a tile move
         .evaluate((e) => e.getBoundingClientRect().width),
     ),
   );
-  expect(plank).toBeCloseTo(45 * 2.5, 0);
+  expect(plank).toBeGreaterThan(push + 8);
   expect(push).toBeCloseTo(64, 0);
   // a tap in the middle of Plank: the playhead goes to its start, its head says when, and Plank opens
   await page.locator('#e2Tl .tls.work').first().click();
@@ -1036,6 +1036,77 @@ for (const [name, viewport] of [
       await page.getByRole('button', { name: 'Play preview' }).click();
       await expect(page.locator('#pvAt')).toHaveText('0:12', { timeout: 4500 });
       await page.getByRole('button', { name: 'Pause preview' }).click();
+    });
+  });
+
+// a long routine (#270): 5 min warm-up, 6 × (30 s, rest 15 s), a 25 min step, 2 min cool-down
+const longRoutine = (page) =>
+  page.evaluate(() => {
+    const blocks = [{ id: 'w', type: 'timed', name: 'Warm up', work: 300 }];
+    for (let k = 0; k < 6; k++)
+      blocks.push({ id: `s${k}`, type: 'timed', name: `Drill ${k + 1}`, work: 30, restAfter: 15 });
+    blocks.push({ id: 'l', type: 'timed', name: 'Long run', work: 1500 });
+    blocks.push({ id: 'c', type: 'timed', name: 'Cool down', work: 120 });
+    localStorage.setItem(
+      'rf2_routines',
+      JSON.stringify([{ id: 'l', name: 'Long', cv: 3, rounds: 1, rest: 0, prep: 0, blocks }]),
+    );
+  });
+for (const [name, viewport] of [
+  ['a phone', null],
+  ['a computer', { width: 1280, height: 800 }],
+])
+  test.describe(`a long routine on ${name} (#270)`, () => {
+    if (viewport) test.use({ viewport });
+    test('the timeline opens fitted; + zooms in with the playhead in view, Fit brings it all back', async ({
+      page,
+    }) => {
+      await longRoutine(page);
+      await page.reload();
+      await openRoutine(page, 'Long');
+      const S = page.locator('#e2TlS'),
+        tiles = page.locator('#e2Tl .tls');
+      const zin = page.getByRole('button', { name: 'Zoom in' }),
+        zout = page.getByRole('button', { name: 'Zoom out' }),
+        fitB = page.getByRole('group', { name: 'Zoom the timeline' }).getByRole('button', { name: 'Fit' });
+      await expect(tiles).toHaveCount(15);
+      // at Fit: the 25 min step no wider than its share, every tile at least 4rem
+      const widths = await tiles.evaluateAll((L) => L.map((e) => e.getBoundingClientRect().width));
+      expect(Math.min(...widths)).toBeGreaterThanOrEqual(63.5);
+      await expect(zout).toBeDisabled();
+      await expect(fitB).toBeDisabled();
+      const scrolls = () => S.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+      // on a computer the whole routine is on screen: the cool-down's tile ends inside the view
+      if (viewport) {
+        expect(await scrolls()).toBe(false);
+        const box = await S.boundingBox(),
+          last = await tiles.last().boundingBox();
+        expect(last.x + last.width).toBeLessThanOrEqual(box.x + box.width + 1);
+      }
+      const w0 = await page.locator('#e2TlIn').evaluate((e) => e.scrollWidth);
+      // the playhead to the long step, then zoom in: twice as wide, the playhead still in view
+      await tiles.filter({ hasText: 'Long run' }).click();
+      // on a phone the step opens in a sheet over the editor
+      if (!viewport) await escSheet(page);
+      await zin.click();
+      expect(await page.locator('#e2TlIn').evaluate((e) => e.scrollWidth)).toBeGreaterThan(w0 * 1.9);
+      expect(await scrolls()).toBe(true);
+      const inView = () =>
+        page.evaluate(() => {
+          const s = document.getElementById('e2TlS').getBoundingClientRect(),
+            h = document.getElementById('e2Head').getBoundingClientRect();
+          return h.left >= s.left - 1 && h.left <= s.right + 1;
+        });
+      expect(await inView()).toBe(true);
+      await expect(zout).toBeEnabled();
+      // all the way in: + turns off, and focus stays on the group
+      while (await zin.isEnabled()) await zin.click();
+      expect(await inView()).toBe(true);
+      // Fit: as it opened
+      await fitB.click();
+      expect(await page.locator('#e2TlIn').evaluate((e) => e.scrollWidth)).toBe(w0);
+      await expect(zout).toBeDisabled();
+      await expect(zin).toBeEnabled();
     });
   });
 

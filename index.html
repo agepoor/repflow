@@ -298,10 +298,10 @@
             <div class="tlhead">
               <div class="tlhl">
                 <h3 class="sech">Timeline</h3>
-                <button class="ghost tlq" data-on="click:edSheet" data-args='["prep"]'>
+                <button class="tlq" data-on="click:edSheet" data-args='["prep"]'>
                   Get ready <span id="e2PrepT" class="tnum"></span>
                 </button>
-                <button class="ghost tlq" data-on="click:edSheet" data-args='["rounds"]'>
+                <button class="tlq" data-on="click:edSheet" data-args='["rounds"]'>
                   <span id="e2RndT" class="tnum"></span>
                 </button>
               </div>
@@ -337,6 +337,16 @@
                 ><span class="tlk prep">Get ready</span>
               </p>
               <p id="e2Cap" class="tlcap"></p>
+              <!-- zoom (issue 270), under the tiles it changes: it opens fitted to the width; − and + draw it half or
+               twice as wide, Fit back -->
+              <div class="seg tlzoom" role="group" aria-label="Zoom the timeline">
+                <button id="e2ZOut" data-on="click:tlZoom" data-args="[-1]" title="Zoom out" aria-label="Zoom out">
+                  <i data-ic="zout"></i></button
+                ><button id="e2Fit" data-on="click:tlZoom" data-args="[0]">Fit</button
+                ><button id="e2ZIn" data-on="click:tlZoom" data-args="[1]" title="Zoom in" aria-label="Zoom in">
+                  <i data-ic="zin"></i>
+                </button>
+              </div>
             </div>
           </div>
           <!-- the card and the steps as rows: on a phone under the timeline, on a wide screen the panel's content when

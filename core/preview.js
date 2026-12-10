@@ -61,24 +61,40 @@ function fit(parts, share) {
   return null;
 }
 
+// at Fit, room for at least this many times the parts' minimum widths, so a drawing of many short parts still shows
+// which are longer (issue 270): fewer parts than that fill the width, more scroll
+const ROOM = 1.25;
+// zoomed in no further than this many px a second: a minute is then wider than most screens
+const MAX_PXS = 8;
+
 /**
- * The tile timeline in a view `width` px wide: every part at least `minPx` wide. It fits the width when it can (the
- * short parts stretched, the long ones a little shorter); otherwise it scrolls at `pxs` px a second, the short parts
- * drawn `minPx` wide. px: the drawing's width.
+ * The tile timeline in a view `width` px wide, every part at least `minPx` wide. At `zoom` 1 (Fit) the whole routine
+ * fits the width, however long it is (issue 270): the short parts stretched to the minimum, the long ones as long as
+ * they run in what's left. Only a routine with too many parts for that is drawn wider, and scrolls. Each zoom in
+ * (`zoom` 2, 4, …) draws it that many times as wide, the short parts still at least `minPx`. px: the drawing's width.
  * @param {Part[]} parts
  * @param {number} width px, 0 when it isn't on screen
  * @param {number} minPx
- * @param {number} pxs px a second when it scrolls
+ * @param {number} [zoom] 1: Fit
  * @returns {{ spans: Span[], all: number, px: number }}
  */
-function layout(parts, width, minPx, pxs) {
-  const m = width > 0 ? fit(parts, minPx / width) : null;
-  if (m != null) {
-    const d = spans(parts, m);
-    if (d.all * pxs <= width) return { ...d, px: width };
-  }
-  const d = spans(parts, minPx / pxs);
-  return { ...d, px: Math.max(width, d.all * pxs) };
+function layout(parts, width, minPx, zoom = 1) {
+  const px = Math.max(width, ROOM * parts.length * minPx) * Math.max(1, zoom);
+  // always found: ROOM leaves every part less than its share of the drawing
+  const m = fit(parts, minPx / px) ?? 0;
+  return { ...spans(parts, m), px };
+}
+
+/**
+ * Whether zooming in once more (twice as wide) is still worth it: under MAX_PXS px a second.
+ * @param {Part[]} parts
+ * @param {number} width px
+ * @param {number} minPx
+ * @param {number} zoom the zoom now
+ */
+function canZoomIn(parts, width, minPx, zoom) {
+  const d = layout(parts, width, minPx, zoom * 2);
+  return d.all > 0 && d.px / d.all <= MAX_PXS;
 }
 
 /**
@@ -234,4 +250,4 @@ function saying(r, b, off) {
   return '';
 }
 
-export { spans, fit, layout, real, rate, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };
+export { spans, fit, layout, canZoomIn, real, rate, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };

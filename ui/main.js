@@ -144,6 +144,7 @@ import {
   tlScrub,
   tlLeave,
   tlPick,
+  tlZoom,
 } from './outline.js';
 
 // light or dark as set on this device, before anything is drawn (ui/theme.js)
@@ -168,6 +169,7 @@ plainActs({
   e2Del,
   e2UndoIt,
   pvToggle,
+  tlZoom,
   edSheetClose: closeSheet,
   addToday,
   copyReport,
