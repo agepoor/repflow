@@ -151,6 +151,7 @@ The checks catch some of these; the rest break the app for real users if missed.
 - **Plain, short text.**
   Step cues say what to do ("Right knee: lift forward, swing out, down"), not exercise jargon.
 - **User-facing change:** update the [README](README.md) if it describes it.
+  Keep its _What it does_ to one short line per point.
 
 [`CLAUDE.md`](CLAUDE.md) has the full list, with the reasons, and [`.claude/rules/`](.claude/rules/) has the details for each part of the code.
 It's written for AI coding assistants too, so if you use one, it already knows these rules.
