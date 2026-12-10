@@ -87,6 +87,7 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - Follow the existing style: Prettier formatting, a short comment at the top of each module saying what it does, comments that explain _why_.
 - Markdown has one sentence per line, so two branches editing the same paragraph rarely touch the same line.
 - Update `README.md` when a user-facing feature changes.
+  Its _What it does_ is one short line per point, saying what it does for you, not which buttons do it: how things work goes in the guides (#85).
   A change to a screen the README shows (home, run, editor, week) also refreshes its screenshots: `npm run screenshots`, then check the new pictures and commit them.
 - `CONTRIBUTING.md` is the short version of these rules and commands for contributors: keep it in step when they change.
 
