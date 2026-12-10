@@ -3445,14 +3445,13 @@ pre.report {
 .e2panel {
   display: contents;
 }
-/* the steps as rows; their heading only in the panel, where the timeline isn't right above them */
+/* the steps as rows, under their heading: on a phone too, so they don't read as a second timeline (#284) */
 .e2body {
   display: flex;
   flex-direction: column;
   gap: var(--space-2); /* a heading and what it heads */
 }
 .e2listt {
-  display: none;
   margin: 0;
 }
 /* Add a step: a button for each kind */
@@ -3498,6 +3497,16 @@ pre.report {
 /* the heading names the group: set apart from its buttons by more than they are from each other */
 .tlhl .sech {
   margin-inline-end: calc(var(--space-4) - var(--button-row-gap));
+}
+/* on a phone the heading has its own line, as every section's does (#284): Get ready and the rounds on the next */
+@media (max-width: 47.99em) {
+  .tlhl {
+    flex-basis: 100%;
+  }
+  .tlhl .sech {
+    flex-basis: 100%;
+    margin-inline-end: 0;
+  }
 }
 /* Get ready and the rounds: the timeline heading's details, in its small type, that open their sheets. Not text
    buttons (design/README.md, Buttons): at a button's size they no longer fit beside the heading */
@@ -4026,9 +4035,6 @@ dialog.sheet > p {
     padding: 0;
     background: none;
     border-radius: 0;
-  }
-  #edit .e2listt {
-    display: block;
   }
   /* the rows' number and arrow on the panel's content edges, their highlight reaching past them */
   #edit #e2List {
