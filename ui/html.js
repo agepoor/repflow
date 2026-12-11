@@ -133,8 +133,9 @@ function nsTag(t, title, s = 13) {
 }
 /* A choice (.seg, issue 282) is a row while every option's label fits an equal column, and a list, one option to a line,
    when one doesn't (long labels, a narrow panel, large text): options squeezed to their words would crowd together.
-   Measured whenever a choice appears or changes width. The timeline's zoom and Type / List keep their own row */
-const LONE = '.tlzoom, .lsw';
+   Measured whenever a choice appears or changes width. The timeline's zoom, Readable / To scale and Type / List keep
+   their own row */
+const LONE = '.tlzoom, .tlscale, .lsw';
 function fitChoice(seg) {
   const w = seg.clientWidth;
   if (!w || seg.dataset.w === String(w)) return;
