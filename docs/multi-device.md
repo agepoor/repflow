@@ -66,6 +66,7 @@ On a phone a window in the background answers late but goes on playing its queue
 Reopening the app after closing it is a new window too, so it also needs a tap to play: it needed one for sound already (_Tap for sound_).
 _Open_ on a workout of this device, _Play here_ or any control moves it to this window; the window that played it goes quiet and follows.
 A window that follows on this device doesn't remove the saved workout when it closes it (`unstore`): the window that plays saved it.
+A window doesn't hear its own messages, so when it changes the workout itself (stops it, takes it over) it forgets what the other windows said about it (`ownRun`); otherwise Home would still show the workout it just stopped as running in another window.
 
 ### What each control does
 
