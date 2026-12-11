@@ -18,7 +18,7 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
   Edits autosave, so Back and Done both keep them.
 - A silent preview (`ui/preview.js`; what it shows comes from `core/preview.js`): the step at the playhead as the run screen would show it, with play and a clock.
   It never makes a sound.
-- The timeline from `core/timeline.js` as tiles drawn to scale.
+- The timeline from `core/timeline.js` as tiles, roughly to scale (or exactly, To scale).
   A short part is at least 4rem wide so its time shows and a tap finds it (#240: `layout` in `core/preview.js`); the preview still plays it at its real pace (`rate`).
   It has Get ready, the rounds (their own sheet, `rounds`; with two or more each round is marked above its tiles, `#e2Bands`) and chips to add a step in its heading.
   A tap on a tile moves the preview to its start and opens the part, and never closes it.
@@ -29,6 +29,9 @@ The editor is `ui/outline.js` (#152; the only one since #191, the Focus layout s
   Fit, and − all the way, show the whole routine (#284: `zoomFit`, below 1 when the readable size scrolls): parts get thinner than 4rem, never under 24px (`FLOOR`), so a phone with very many parts still scrolls a little.
   Each routine opens at the readable size, not at Fit; + from Fit goes back to it.
   The zoom box is hidden (`#e2Zoom`) when − and + would both do nothing: a routine that fits and is too short to zoom into.
+  Before it, Readable / To scale (#288: `tlScale`, `#e2Scale`, remembered on the device in `S.tlScale`): to scale, `layout` gives no part a minimum, so every second is the same width, the whole routine fits the width at zoom 1 (`zoomFit` is 1) and + still zooms in.
+  A part narrower than a tile's padding is a strip (`.tls.tiny`); the timeline's arrows and the step list still reach it.
+  The switch is hidden when both would look the same (`scaleDiffers`); switching goes back to zoom 1.
 - A Routine settings card (its text from `core/about.js`) and the steps as rows in the routine's colour, only the steps numbered (new steps from `newBlock` in `core/routine.js`).
 - A test run stopped returns to the editor (`afterTest`).
 

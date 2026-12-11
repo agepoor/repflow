@@ -337,15 +337,24 @@
                 ><span class="tlk prep">Get ready</span>
               </p>
               <p id="e2Cap" class="tlcap"></p>
-              <!-- zoom (issue 270), under the tiles it changes: it opens fitted to the width; − and + draw it half or
-               twice as wide, Fit back -->
-              <div id="e2Zoom" class="seg tlzoom" role="group" aria-label="Zoom the timeline">
-                <button id="e2ZOut" data-on="click:tlZoom" data-args="[-1]" title="Zoom out" aria-label="Zoom out">
-                  <i data-ic="zout"></i></button
-                ><button id="e2Fit" data-on="click:tlZoom" data-args="[0]">Fit</button
-                ><button id="e2ZIn" data-on="click:tlZoom" data-args="[1]" title="Zoom in" aria-label="Zoom in">
-                  <i data-ic="zin"></i>
-                </button>
+              <!-- how it's drawn, under the tiles it changes: readable or to scale (issue 288), and zoom (issue 270): it
+               opens fitted to the width; − and + draw it half or twice as wide, Fit back -->
+              <div class="tlview">
+                <div id="e2Scale" class="seg tlscale" role="radiogroup" aria-label="Draw the timeline">
+                  <button type="button" role="radio" id="e2ScaleR" data-on="click:tlScale" data-args="[false]">
+                    Readable</button
+                  ><button type="button" role="radio" id="e2ScaleS" data-on="click:tlScale" data-args="[true]">
+                    To scale
+                  </button>
+                </div>
+                <div id="e2Zoom" class="seg tlzoom" role="group" aria-label="Zoom the timeline">
+                  <button id="e2ZOut" data-on="click:tlZoom" data-args="[-1]" title="Zoom out" aria-label="Zoom out">
+                    <i data-ic="zout"></i></button
+                  ><button id="e2Fit" data-on="click:tlZoom" data-args="[0]">Fit</button
+                  ><button id="e2ZIn" data-on="click:tlZoom" data-args="[1]" title="Zoom in" aria-label="Zoom in">
+                    <i data-ic="zin"></i>
+                  </button>
+                </div>
               </div>
             </div>
           </div>

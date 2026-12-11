@@ -1123,6 +1123,64 @@ for (const [name, viewport] of [
     });
   });
 
+// to scale (#288): every second the same width, the whole routine on screen; remembered on this device. Readable, a
+// 15 s rest is as wide as a 30 s drill; to scale it is half as wide, and still reachable from the keyboard and the list
+test.describe('the timeline to scale on a phone (#288)', () => {
+  test('Readable / To scale: widths in proportion to time, ruler even, remembered', async ({ page }) => {
+    await longRoutine(page);
+    await page.reload();
+    await openRoutine(page, 'Long');
+    const S = page.locator('#e2TlS'),
+      tiles = page.locator('#e2Tl .tls'),
+      choice = page.getByRole('radiogroup', { name: 'Draw the timeline' }),
+      readable = choice.getByRole('radio', { name: 'Readable' }),
+      scaled = choice.getByRole('radio', { name: 'To scale' });
+    await expect(readable).toHaveAttribute('aria-checked', 'true');
+    // the switch sits under the tiles, as it only changes the view
+    const below = await page.evaluate(
+      () =>
+        document.getElementById('e2Scale').getBoundingClientRect().top >=
+        document.getElementById('e2Tl').getBoundingClientRect().bottom,
+    );
+    expect(below).toBe(true);
+    await scaled.click();
+    await expect(scaled).toHaveAttribute('aria-checked', 'true');
+    const scrolls = () => S.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+    await expect.poll(scrolls).toBe(false);
+    // each tile's width in proportion to its time: px a second the same for every part
+    const pxs = await tiles.evaluateAll((L) => {
+      const d = { 'Warm up': 300, 'Drill 1': 30, Rest: 15, 'Long run': 1500, 'Cool down': 120 };
+      return L.filter((e) => d[e.querySelector('.tln').textContent]).map(
+        (e) => e.getBoundingClientRect().width / d[e.querySelector('.tln').textContent],
+      );
+    });
+    expect(Math.max(...pxs) - Math.min(...pxs)).toBeLessThan(0.02);
+    // the ruler's marks evenly spaced
+    const marks = await page
+      .locator('#e2Marks span:not(.mn)')
+      .evaluateAll((L) => L.map((e) => e.getBoundingClientRect().left));
+    expect(marks.length).toBeGreaterThan(2);
+    const gaps = marks.slice(1).map((x, i) => x - marks[i]);
+    expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(1.5);
+    // zoom still works: + draws it twice as wide
+    await page.getByRole('button', { name: 'Zoom in' }).click();
+    expect(await scrolls()).toBe(true);
+    // a thin rest is still reached from the keyboard: the timeline's arrows pick it
+    await page.locator('#e2Tl').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#e2Cap')).toContainText('Rest');
+    // remembered on this device
+    await page.reload();
+    await expect(scaled).toHaveAttribute('aria-checked', 'true');
+    await readable.click();
+    expect(
+      await tiles.evaluateAll((L) => Math.min(...L.map((e) => e.getBoundingClientRect().width))),
+    ).toBeGreaterThanOrEqual(63.5);
+  });
+});
+
 // many short parts (#284): 30 s get ready, then 10 rounds of 22 s, 22 s and a 10 s rest. Opened readable it scrolls
 // even on a computer; Fit shows all 30 parts, thinner, and + goes back to the readable size
 test.describe('many parts on a computer (#284)', () => {
@@ -1184,6 +1242,8 @@ test('a short routine has no zoom box', async ({ page }) => {
   await openRoutine(page, 'Short');
   await expect(page.locator('#e2Tl .tls')).toHaveCount(2);
   await expect(page.getByRole('group', { name: 'Zoom the timeline' })).toBeHidden();
+  // drawn to scale it would look the same: no switch either (#288)
+  await expect(page.getByRole('radiogroup', { name: 'Draw the timeline' })).toBeHidden();
 });
 
 test("a step's sheet has no Type; a duration field selects its time as you go in", async ({ page }) => {
