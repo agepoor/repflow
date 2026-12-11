@@ -1,6 +1,19 @@
 /* The routine editor. */
 import { does } from './actions.js';
-import { bDur, holdMode, iconKey, logMode, CV, isNewer, mig, newBlock, norm, seqSteps, uid } from '../core/routine.js';
+import {
+  bDur,
+  hasEstimate,
+  holdMode,
+  iconKey,
+  logMode,
+  CV,
+  isNewer,
+  mig,
+  newBlock,
+  norm,
+  seqSteps,
+  uid,
+} from '../core/routine.js';
 import { DN, DOW, PARTS, WHEN, partOf, rDays } from '../core/schedule.js';
 import { callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/steps.js';
 import { durStepSize, durWords, fmtDur, mmss, parseDur } from '../core/time.js';
@@ -399,9 +412,8 @@ function vMeasure(id) {
 function seqInfo(b) {
   const L = seqSteps(b);
   if (!L.length) return '';
-  const tp = L.filter((x) => x.tap).length,
-    bad = L.filter((x) => x.bad);
-  return `<span>${L.length} move${L.length !== 1 ? 's' : ''} · ${mmss(bDur(b))}${tp ? ` + ${tp} tap${tp > 1 ? 's' : ''}` : ''}</span>${bad.length ? `<br><span class="warn">${svgi('alert', 14, 2.5)} Not understood: ${bad.map((x) => `“@${esc(x.v)}”`).join(', ')} · use @6, @1.5, @1:30 or @tap</span>` : ''}`;
+  const bad = L.filter((x) => x.bad);
+  return `<span>${L.length} move${L.length !== 1 ? 's' : ''} · ${hasEstimate(b) ? 'about ' : ''}${mmss(bDur(b))}</span>${bad.length ? `<br><span class="warn">${svgi('alert', 14, 2.5)} Not understood: ${bad.map((x) => `“@${esc(x.v)}”`).join(', ')} · use @6, @1.5, @1:30 or @tap</span>` : ''}`;
 }
 function cueInfo(b) {
   const n = (b.cues || '')

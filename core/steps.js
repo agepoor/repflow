@@ -11,7 +11,8 @@ import { holdMode, inRound, seqSteps } from './routine.js';
  * @property {'prep' | 'work' | 'rest'} kind
  * @property {string} label
  * @property {number} round
- * @property {number} [dur] s; a tap reps step: 0
+ * @property {number} [dur] s; a tap reps step: 0; a sequence's wait: its estimate (est), which the timer doesn't wait for
+ * @property {boolean} [est]
  * @property {number} [reps]
  * @property {number} [counts]
  * @property {number} [tempo] s per count
@@ -38,9 +39,11 @@ import { holdMode, inRound, seqSteps } from './routine.js';
  * @property {number} [sn] steps in the sequence
  */
 const rTot = (/** @type {Routine} */ r) => build(r).reduce((a, s) => a + (s.dur || 0), 0);
+// some of the steps' time is an estimate (a sequence's wait for a tap, issue 248): its total reads as approximate
+const hasEst = (/** @type {Step[]} */ steps, i = 0) => steps.slice(i).some((s) => s.est);
 /**
  * Seconds of the workout still to go, t seconds into step i: what's left of that step plus every step after it. Steps
- * without a length (a tap to start, reps you tap) count as nothing, as in rTot. The run screen's bar shows it.
+ * without a length (a tap to start, reps you tap) count as nothing, as in rTot; a sequence's wait as its estimate. The run screen's bar shows it.
  * @param {Step[]} steps
  * @param {number} i
  * @param {number} t
@@ -116,7 +119,9 @@ function build(r) {
         const L = seqSteps(b);
         L.forEach((x, j) =>
           P({
-            ...(x.tap ? { type: 'wait', kind: 'prep' } : { type: 'time', kind: 'work', dur: x.dur }),
+            ...(x.tap
+              ? { type: 'wait', kind: 'prep', dur: x.dur, est: true }
+              : { type: 'time', kind: 'work', dur: x.dur }),
             label: x.t,
             ...(x.q ? { q: true } : {}),
             seq: true,
@@ -224,6 +229,7 @@ const moveTones = (c, tm) =>
 const callTxt = (c) => spoken(c).replace(/-/g, ' ');
 export {
   rTot,
+  hasEst,
   timeLeft,
   build,
   stepLen,

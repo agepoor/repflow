@@ -67,9 +67,10 @@ import { parseDur } from './time.js';
  * @property {number} [upd] last change (ms since 1970)
  */
 /**
- * One line of a sequence block: its text and time (s); tap: waits for a tap · bad: the time v couldn't be read ·
+ * One line of a sequence block: its text and time (s); tap: waits for a tap, and dur is an estimate (def: the default
+ * one, TAP_EST, as the line gives none) · bad: the time v couldn't be read ·
  * q: a silent pause
- * @typedef {{ t: string, dur?: number, tap?: boolean, bad?: boolean, v?: string, q?: boolean }} SeqStep
+ * @typedef {{ t: string, dur: number, tap?: boolean, def?: boolean, bad?: boolean, v?: string, q?: boolean }} SeqStep
  */
 const ROUTINE_ICONS = [
   'activity',
@@ -389,7 +390,11 @@ const sig = (/** @type {Routine} */ r) => {
   return JSON.stringify(x);
 };
 /* Sequence block: one step per line, spoken and shown as typed. "@6" (s), "@1.5", "@1:30" or "@tap" at the end of a line
-   gives it its own time or waits for a tap; other lines get the block's time per step; a line with only a time is a silent pause */
+   gives it its own time or waits for a tap; other lines get the block's time per step; a line with only a time is a silent pause.
+   A line that waits for a tap may give a time too, "@1:00 @tap": an estimate of how long it takes, for the timeline and the
+   routine's length; the workout still waits for the tap (issue 248). Without one it counts as TAP_EST. "@tap @1:00" reads the same. */
+// how long a step that waits for a tap counts when it doesn't say (s): about as long as "Ready? @tap" takes
+const TAP_EST = 10;
 /** @param {string} v */
 function stepSec(v) {
   v = v.replace(/,/g, '.');
@@ -409,23 +414,35 @@ function seqSteps(b) {
     .map((l) => l.trim())
     .filter(Boolean)
     .map((l) => {
-      const m = l.match(/^(.*?)\s*@\s*([^@]*)$/);
-      if (!m) return { t: l, dur: d };
-      const t = m[1].trim(),
-        v = m[2].trim().toLowerCase();
-      if (v === 'tap') return { t, tap: true };
-      const s = stepSec(v);
-      if (!(s > 0)) return { t: l, dur: d, bad: true, v: m[2].trim() };
-      return t ? { t, dur: s } : { t: 'Pause', dur: s, q: true };
+      // a time after @tap reads as if it came before it
+      const sw = l.match(/^(.*?)\s*@\s*tap\s*(@[^@]*)$/i);
+      if (sw) l = `${sw[1]} ${sw[2]} @tap`.trim();
+      const tap = l.match(/^(.*?)\s*@\s*tap$/i);
+      if (!tap) return seqLine(l, d);
+      const x = seqLine(tap[1], 0);
+      if (!/@/.test(tap[1]) || x.bad)
+        return { t: tap[1], tap: true, dur: TAP_EST, def: true, ...(x.bad ? { bad: true, v: x.v } : {}) };
+      return { t: x.q ? '' : x.t, tap: true, dur: x.dur };
     });
 }
+// one line of a sequence without @tap: its own time after the last @, or the block's time per step d
+function seqLine(/** @type {string} */ l, /** @type {number} */ d) {
+  const m = l.match(/^(.*?)\s*@\s*([^@]*)$/);
+  if (!m) return { t: l, dur: d };
+  const t = m[1].trim(),
+    s = stepSec(m[2].trim().toLowerCase());
+  if (!(s > 0)) return { t: l, dur: d, bad: true, v: m[2].trim() };
+  return t ? { t, dur: s } : { t: 'Pause', dur: s, q: true };
+}
+// a block's length includes an estimate (a sequence line that waits for a tap): it reads as approximate
+const hasEstimate = (/** @type {Block} */ b) => b.type === 'seq' && seqSteps(b).some((x) => x.tap);
 /**
  * @param {Block} b
  * @param {Routine} r
  * @returns {number | null} s; null: a tap reps block (as long as it takes)
  */
 function bDur(b, r) {
-  if (b.type === 'seq') return seqSteps(b).reduce((a, x) => a + (x.tap ? 0 : x.dur), 0);
+  if (b.type === 'seq') return seqSteps(b).reduce((a, x) => a + x.dur, 0);
   if (b.type === 'reps') {
     if (b.mode === 'tap') return null;
     const t = b.tempo > 0 ? b.tempo : r.sec || 1,
@@ -494,6 +511,8 @@ export {
   canon,
   sig,
   seqSteps,
+  TAP_EST,
+  hasEstimate,
   bDur,
   inRound,
   holdMode,

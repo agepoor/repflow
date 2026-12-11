@@ -40,6 +40,7 @@ A step opens in its own sheet (`#edSheet`, `ui/sheets.js`: one per kind of step,
 Its basics are in view, everything else under one More settings fold whose title, like the line under the name, names what's changed (`changes`).
 Its title is the step's number, its name the first field; Delete shows Undo for a few seconds.
 Combos, count words and a sequence's moves are plain text with the old syntax (Type, the default) or rows (List; the device remembers a switch to List per kind of list in `S.typeIn`).
+A sequence's move that waits for a tap has an optional About how long field (#248): it writes `Move @6 @tap`; empty, the line counts as `TAP_EST`.
 A text box writes through `setB` without drawing the sheet again, so typing keeps its place.
 
 From 48em wide (#156; the Focus board since #151) the editor fills the screen and the side bar makes way:

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PRESETS, mig, norm } from '../core/routine.js';
+import { PRESETS, TAP_EST, mig, norm } from '../core/routine.js';
 import { build, rTot } from '../core/steps.js';
 import { timeline, tlTotal } from '../core/timeline.js';
 
@@ -8,7 +8,8 @@ const timed = (id, work, extra = {}) => ({ id, type: 'timed', name: id, work, ..
 const routine = (blocks, extra = {}) => ({ id: 'r', name: 'R', rounds: 1, rest: 0, prep: 0, blocks, ...extra });
 const kinds = (r) => timeline(r).map((p) => `${p.kind}:${p.bid || p.after || p.label}@${p.round}`);
 // What build() plays: the time, and how many steps wait for a tap
-const played = (r) => ({ time: rTot(r), taps: build(r).filter((s) => s.type === 'wait').length });
+// a sequence's own waits count by their estimate in the time; the other waits (Continue) are counted as taps
+const played = (r) => ({ time: rTot(r), taps: build(r).filter((s) => s.type === 'wait' && !s.seq).length });
 
 describe('timeline: the parts a routine runs, for the editor', () => {
   it('get ready, then each round, with rest between rounds but not after the last', () => {
@@ -64,15 +65,16 @@ describe('timeline: the parts a routine runs, for the editor', () => {
     expect(kinds(r)).toEqual(['work:W@1', 'work:A@1', 'work:A@2', 'work:A@3', 'work:F@3']);
   });
 
-  it('reps counted by tapping and sequence taps have no fixed length', () => {
+  it('reps counted by tapping have no fixed length; a sequence counts its taps at their estimate (issue 248)', () => {
     const r = routine([
       { id: 'P', type: 'reps', name: 'P', reps: 10, counts: 2, mode: 'tap' },
       { id: 'S', type: 'seq', name: 'S', work: 5, steps: 'Ready @tap\nOne\nTwo @10\nDone? @tap' },
     ]);
     const [p, s] = timeline(r);
     expect(p).toMatchObject({ kind: 'work', dur: null });
-    expect(s).toMatchObject({ kind: 'work', dur: 15, taps: 2, start: 0 });
-    expect(tlTotal(timeline(r))).toEqual({ time: 15, taps: 2, open: 1 });
+    expect(s).toMatchObject({ kind: 'work', dur: 15 + 2 * TAP_EST, est: true, start: 0 });
+    expect(tlTotal(timeline(r))).toEqual({ time: 15 + 2 * TAP_EST, est: true, taps: 0, open: 1 });
+    expect(tlTotal(timeline(routine([timed('A', 30)])))).toEqual({ time: 30, est: false, taps: 0, open: 0 });
   });
 
   it('Continue: wait for a tap before each next round, after its rest', () => {

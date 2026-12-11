@@ -1,6 +1,6 @@
 /* The editor's preview and tile timeline (issue 151): where each part of the timeline sits on the drawing, the ruler's
    marks, and what the silent preview shows at a moment of the routine, as the run screen would: what kind of step, its
-   name, what it says right then and the time left. A part without a fixed length (a wait for a tap, reps counted by
+   name, what it says right then and the time left. A part without a fixed length (a Continue wait, reps counted by
    tapping) gets a short piece of its own, so it can be seen and picked; the clock skips it. Every part is drawn at least
    a minimum length (issue 240), so a short step can still be read and tapped: it keeps its real time, and the preview
    crosses it faster (`rate`) so it still plays at its real pace. */
@@ -262,10 +262,10 @@ function saying(r, b, off) {
     return callTxt(L[k]);
   }
   if (b.type === 'seq') {
-    const L = seqSteps(b).filter((x) => !x.tap);
+    const L = seqSteps(b);
     let t = off;
     for (const x of L) {
-      if (t < x.dur) return x.t;
+      if (t < x.dur) return x.tap && !x.t ? 'Waits for a tap' : x.t;
       t -= x.dur;
     }
     return L.length ? L[L.length - 1].t : '';

@@ -3,11 +3,11 @@
    ui/editor.js reads (readHead): the routine settings are in Routine settings, the rest in a hidden holder (#edFields),
    and a step opens in a sheet, or in the panel beside the outline on a wide screen. */
 import { does } from './actions.js';
-import { bDur } from '../core/routine.js';
+import { bDur, hasEstimate } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
 import { canZoomIn, layout, zoomFit, minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
-import { addBlock, cur, ds, dur, durIn, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
+import { addBlock, cur, ds, dur, durIn, durOut, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
 import { drawing, playing, pvNudge, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
@@ -116,7 +116,7 @@ function renderOutline() {
           ++no,
           'olwork',
           `<b>${esc(b.name)}</b>${when}`,
-          time(bDur(b, cur)),
+          (hasEstimate(b) ? '~' : '') + time(bDur(b, cur)),
           does('click:edSheet', 'step', b.id),
         ),
       );
@@ -174,7 +174,7 @@ function renderTimeline() {
     pc = (x) => (all ? (x / all) * 100 : 0);
   e2TlIn.style.setProperty('--tlw', `${Math.round(px)}px`);
   e2Tl.innerHTML = PARTS.map((p, i) => {
-    const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : mmss(p.dur);
+    const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : `${p.est ? '~' : ''}${mmss(p.dur)}`;
     // its name and time as a tooltip too: a tile too narrow shows neither (tiny)
     return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" title="${esc(p.label)} · ${time}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
   }).join('');
@@ -274,8 +274,9 @@ function caption(p) {
   const r = Math.max(1, cur.rounds | 0) > 1 ? `Round ${p.round} · ` : '';
   if (p.kind === 'wait') return `${r}waits for a tap`;
   const what = p.after ? `Rest after ${(cur.blocks.find((b) => b.id === p.after) || {}).name}` : p.label;
-  const when = p.dur == null ? 'as long as it takes' : `${mmss(p.start)}–${mmss(p.start + p.dur)}`;
-  return `${r}${what} · ${when}${p.taps ? ` + ${p.taps} tap${p.taps > 1 ? 's' : ''}` : ''}`;
+  const when =
+    p.dur == null ? 'as long as it takes' : `${p.est ? 'about ' : ''}${mmss(p.start)}–${mmss(p.start + p.dur)}`;
+  return `${r}${what} · ${when}`;
 }
 /* the picked tile is ringed (the step's other tiles marked too), the line under it says what and when, and its row in
    the outline lights up */
@@ -732,8 +733,10 @@ const SHEET_ACTS = {
       id,
       'steps',
       SH.seqEdit(blk(id), (L) => {
+        // a time carries over between Own time and the estimate of a wait for a tap
+        if (kind === 'tap') L[i].est = L[i].kind === 'own' ? L[i].dur : 0;
+        if (kind === 'own') L[i].dur = L[i].kind === 'tap' && L[i].est ? L[i].est : L[i].dur || each;
         L[i].kind = kind;
-        if (kind === 'own' && !L[i].dur) L[i].dur = each;
       }),
     );
     again(`${id}-sq${i}-${kind}`);
@@ -766,6 +769,22 @@ const SHEET_ACTS = {
         SH.seqEdit(blk(id), (L) => (L[i].dur = s)),
       ),
     ),
+  // a wait for a tap's estimate: empty (or 0) gives none, so the line counts as the default
+  seqEst: (el, e, id, i) => {
+    durIn(el, (s) =>
+      setB(
+        id,
+        'steps',
+        SH.seqEdit(blk(id), (L) => (L[i].est = s)),
+      ),
+    );
+    const h = el.closest('.durw').parentNode.querySelector('.dh');
+    if (!el.value.trim() && h) h.textContent = '· optional';
+  },
+  seqEstOut: (el) => {
+    if (+el.dataset.v > 0) durOut(el);
+    else el.value = '';
+  },
   seqMove: (el, e, id, i) => {
     setB(
       id,
