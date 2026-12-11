@@ -1,13 +1,14 @@
 /* Account & sync: Google / GitHub sign-in (Firebase, in cloud.js) for routines, history and the running workout. */
 import { does } from './actions.js';
-import { runDevice, runLive, unbox } from '../core/engine.js';
+import { runLive, unbox } from '../core/engine.js';
 import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
 import { PRESETS } from '../core/routine.js';
-import { WIPE_KEY, appKeys, storageChange } from '../core/windows.js';
+import { WIPE_KEY, appKeys, latest, runWhere, storageChange } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
 import { COLORS, esc, svgi, toast } from './html.js';
 import {
   DEV,
+  ME,
   LAST,
   LASTDOC,
   MINI,
@@ -16,6 +17,7 @@ import {
   adopt,
   closeRun,
   finish,
+  heard,
   liveCard,
   stepOf,
   liveUI,
@@ -31,6 +33,10 @@ import {
   showCall,
   showDone,
   stepUI,
+  liveTap,
+  post,
+  unstore,
+  whoAmI,
 } from './runner.js';
 import { bgOn, hush } from './sound.js';
 import {
@@ -799,7 +805,7 @@ function onRemoteRun(v) {
       }
     } else if (CR && !CR.end) {
       adopt(CR);
-      toast(`${runName(CR)} started on ${runDevice(CR, DEV)}`, true);
+      toast(`${runName(CR)} started ${runWhere(CR, ME())}`, true);
     } else if (CR) {
       if (!closeRun()) show('lib');
     }
@@ -808,11 +814,52 @@ function onRemoteRun(v) {
   banner();
   if (document.hidden) bgOn();
 } // in the background: queue the beeps again for the new state
+/* the workout as another window of this device plays it (#79), told over the channel (fromWindow): the same as a
+   change from the account, but it says which window plays it (w), and reaches the windows also when signed out */
+let LW = null;
+function onWindowRun(v) {
+  if (!v || !v.sid) return;
+  LW = v.end ? null : v;
+  const L = X && X.steps ? X : null;
+  if (L && L.sid === v.sid) {
+    if (v.u !== L.u || v.by !== L.by || (v.w || null) !== (L.w || null)) {
+      if (v.end) remoteEnd(v);
+      else applySame(v);
+    }
+  } else if (L && !v.end) {
+    adopt(v);
+    toast(`${runName(v)} started ${runWhere(v, ME())}`, true);
+  }
+  banner();
+  if (document.hidden) bgOn();
+}
+/* a message from another window of this device (ui/runner.js post): what it plays (run), a question what this one
+   plays (who) and the answers to it (me), or that it closed while playing (bye: nobody plays it now) */
+function fromWindow(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.t === 'who') {
+    const me = whoAmI();
+    if (me) post(me);
+  } else if (m.t === 'me') {
+    heard(m);
+    if (m.d) onWindowRun(m.d);
+  } else if (m.t === 'run') onWindowRun(m.d);
+  else if (m.t === 'bye') {
+    if (LW && LW.sid === m.sid && LW.w === m.w) LW = { ...LW, w: null };
+    if (X && X.steps && X.sid === m.sid && X.w === m.w) {
+      X.w = null;
+      liveUI();
+    }
+    banner();
+  }
+}
 function applySame(v) {
   X.bq = null;
   const was = mine(),
     st = (v.i | 0) !== X.i || +v.s0 !== X.s0;
   X.u = +v.u || 0;
+  // the window that plays: another window says; the account doesn't know, so it stays as it was for the same device
+  X.w = 'w' in v ? v.w || null : v.by === X.by ? X.w : null;
   X.by = v.by;
   X.dn = v.dn || '';
   X.t0 = +v.t0;
@@ -831,8 +878,8 @@ function applySame(v) {
   }
   if (was && !mine()) {
     hush();
-    localStorage.removeItem('rf2_run');
-  } else if (mine()) store(localStorage, 'rf2_run', JSON.stringify(v));
+    unstore();
+  } else if (mine()) store(localStorage, 'rf2_run', JSON.stringify({ ...v, w: X.w }));
   ppIcon();
   liveUI();
   render();
@@ -847,16 +894,23 @@ function remoteEnd(v) {
     finish(f, Math.max(0, NOW() - f), true);
   } else {
     if (!closeRun()) show('lib');
-    toast(`Workout stopped on ${runDevice(v, DEV)}`, true);
+    toast(`Workout stopped ${runWhere(v, ME())}`, true);
   }
 }
 function runActive(v) {
   return runLive(v, NOW());
 }
-// the routine of a workout running or paused on another device (its row above Up next), or null
+/* a workout running or paused elsewhere: in another window of this device (LW) or on another device (CR), not the
+   one this window shows; the latest when they differ (core/windows.js latest) */
+function runElsewhere() {
+  const own = X && X.steps ? X.sid : null;
+  const ok = (v) => (v && v.sid && v.sid !== own && runActive(v) ? v : null);
+  return latest([ok(LW), ok(CR)]);
+}
+// the routine of a workout running or paused elsewhere (its row above Up next), or null
 function liveElsewhere() {
-  const v = CR;
-  if (!v || (X && X.steps && X.sid === v.sid) || !runActive(v)) return null;
+  const v = runElsewhere();
+  if (!v) return null;
   try {
     return (JSON.parse(v.r) || {}).id || null;
   } catch (e) {
@@ -874,19 +928,19 @@ function banner() {
     LID = lid;
     if (document.querySelector('#lib.on')) renderList();
   }
-  const v = CR;
+  const v = runElsewhere();
   let h = '';
   /* a workout minimized here, or one running on another device: a banner above Up next (issue 215), not a list but a
      notice: where it is on top, the routine and its step under it. The other device's banner has one action, play: it
      opens the workout, and stopping it happens there, on the run screen, where you see what you stop */
   if (MINI && X && X.steps) h = liveCard();
-  else if (v && !(X && X.steps && X.sid === v.sid) && runActive(v)) {
+  else if (v) {
     let r = {};
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
     const c = COLORS[r.color] || COLORS.blue;
-    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} on ${esc(runDevice(v, DEV))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
+    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} ${esc(runWhere(v, ME()))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;
@@ -894,8 +948,13 @@ function banner() {
     if (MINI) miniTx();
   }
 }
+/* Open: a workout on another device opens here, following it. One of this device's moves here (#79): this window
+   plays it from now, the other window goes quiet, as when you tap Play here */
 function openLive() {
-  if (CR && runActive(CR) && adopt(CR)) banner();
+  const v = runElsewhere();
+  if (!v || !adopt(v)) return;
+  if (v.by === DEV.id) liveTap();
+  banner();
 }
 export {
   SEEN,
@@ -921,7 +980,9 @@ export {
   syncCard,
   banner,
   liveElsewhere,
+  runElsewhere,
   openLive,
+  fromWindow,
   ask,
   localDoc,
   fromOtherWindow,

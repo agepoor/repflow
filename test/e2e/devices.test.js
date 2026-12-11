@@ -15,6 +15,14 @@ test.beforeEach(() => {
   hold = null; // a promise: the account answers a sync only once it resolves
 });
 test.afterEach(() => expect(errors, 'console errors').toEqual([]));
+// each test's devices go with it: one left open would still write the shared workout during the next test
+test.afterEach(async () => {
+  for (const p of pages)
+    await p
+      .context()
+      .close()
+      .catch(() => {});
+});
 
 // a stored value, as the database keeps it: without null fields
 const stored = (v) => (v ? JSON.parse(JSON.stringify(v, (k, x) => (x === null ? undefined : x))) : null);
@@ -415,4 +423,147 @@ test('a workout from the same kind of device under another code says another bro
   await phone.getByRole('button', { name: 'Open' }).click();
   await expect(live(phone)).toContainText('Sound on Android phone (another browser or app)');
   await expect(live(phone)).toBeVisible();
+});
+
+/* two windows of one browser (#79): tabs, or the installed app and a tab. They share the device code, so each window
+   has a code of its own, and only the window the workout names plays it. Signed out, so the windows only have each
+   other (no account): what one plays, the others learn from it directly */
+async function tab(ctx) {
+  const page = await ctx.newPage();
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('./');
+  await expect(page.locator('#list button.go').first()).toBeVisible();
+  return page;
+}
+test('two windows of one browser: one plays the workout, Open moves it, a reload doesn’t take it back', async ({
+  browser,
+  baseURL,
+}) => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL, serviceWorkers: 'block' });
+  await ctx.addInitScript((rs) => {
+    if (localStorage.getItem('rf2_routines') !== null) return;
+    localStorage.setItem('rf2_routines', JSON.stringify(rs.map((r) => ({ ...r, days: [0, 1, 2, 3, 4, 5, 6] }))));
+    localStorage.setItem('rf2_meta', JSON.stringify({ deleted: {}, orderTs: 0, parts: { off: true, ts: 1 } }));
+  }, TWO);
+  const a = await tab(ctx);
+  const b = await ctx.newPage();
+  b.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  // on opening, a window asks the others what they play and waits a moment (250 ms) for the answers: here until the
+  // test says, so the workout surely starts in the other window meanwhile (until the fix it took that workout as saved
+  // when it opened). ppAsked: its wait is over
+  await b.addInitScript(() => {
+    if (sessionStorage.getItem('ppHeld')) return; // only on opening, not on the reload below
+    sessionStorage.setItem('ppHeld', '1');
+    const st = window.setTimeout;
+    window.setTimeout = (f, t, ...x) => {
+      if (t !== 250 || window.ppAsked !== undefined) return st(f, t, ...x);
+      window.ppAsked = false;
+      window.ppGo = () => st(() => (f(...x), (window.ppAsked = true)), 0);
+      return 0;
+    };
+  });
+  await b.goto('./');
+
+  // started in one window meanwhile: the other shows it on Home, without a device name, and doesn't take it as saved
+  // when it opened (the workout wasn't, then)
+  await a.locator('#list button.go').first().click();
+  await expect(a.locator('#run')).toHaveClass(/\bon\b/);
+  await expect(banner(b).locator('.lbw')).toHaveText('Live in another window');
+  await b.evaluate(() => window.ppGo());
+  await b.waitForFunction(() => window.ppAsked);
+  await expect(b.locator('#run')).not.toHaveClass(/\bon\b/);
+  await expect(banner(b).locator('.lbw')).toHaveText('Live in another window');
+  await expect(live(a)).toBeHidden();
+
+  // Open moves it: this window plays it now, the first one goes quiet and follows
+  await banner(b).getByRole('button', { name: 'Open' }).click();
+  await expect(b.locator('#run')).toHaveClass(/\bon\b/);
+  await expect(live(b)).toBeHidden();
+  await expect(live(a)).toContainText('Sound in another window · Play here');
+
+  // a pause in the window that follows takes it back, and pauses it in both
+  await a.locator('#pp').click();
+  await expect(live(a)).toBeHidden();
+  await expect(live(b)).toContainText('Sound in another window');
+  await expect(b.locator('#pp')).toHaveAttribute('aria-label', 'Resume');
+
+  // the following window reloads: it doesn't take the workout over (until #79 it did), Home shows where it is
+  await b.reload();
+  await expect(banner(b).locator('.lbw')).toHaveText('Paused in another window');
+  await expect(b.locator('#run')).not.toHaveClass(/\bon\b/);
+  await expect(live(a)).toBeHidden();
+
+  // the window that plays reloads: it keeps it
+  await a.reload();
+  await expect(a.locator('#run')).toHaveClass(/\bon\b/);
+  await expect(a.locator('#pp')).toHaveAttribute('aria-label', 'Resume');
+  await expect(banner(b).locator('.lbw')).toHaveText('Paused in another window');
+
+  // it closes: nobody plays it, so the other window opens it as this device's, and it plays there
+  await a.close();
+  await expect(banner(b).locator('.lbw')).toHaveText('Paused on this device');
+  await banner(b).getByRole('button', { name: 'Open' }).click();
+  await expect(b.locator('#run')).toHaveClass(/\bon\b/);
+  await expect(live(b)).toBeHidden();
+
+  // Stop ends it in every window, without asking
+  const c = await tab(ctx);
+  await expect(banner(c).locator('.lbw')).toHaveText('Paused in another window');
+  await b.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(banner(c)).toBeEmpty();
+  await ctx.close();
+});
+
+// a duplicated tab copies sessionStorage, and with it the window code: the copy takes a code of its own
+test('a duplicated window doesn’t play the workout too', async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL, serviceWorkers: 'block' });
+  await ctx.addInitScript((rs) => {
+    if (localStorage.getItem('rf2_routines') !== null) return;
+    localStorage.setItem('rf2_routines', JSON.stringify(rs.map((r) => ({ ...r, days: [0, 1, 2, 3, 4, 5, 6] }))));
+  }, TWO);
+  const a = await tab(ctx);
+  await a.locator('#list button.go').first().click();
+
+  await expect(a.locator('#run')).toHaveClass(/\bon\b/);
+  const win = await a.evaluate(() => sessionStorage.getItem('rf2_win'));
+
+  const copy = await ctx.newPage();
+  copy.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await copy.addInitScript((w) => sessionStorage.setItem('rf2_win', w), win);
+  await copy.goto('./');
+  await expect(banner(copy).locator('.lbw')).toHaveText('Live in another window');
+  await expect(copy.locator('#run')).not.toHaveClass(/\bon\b/);
+  await expect(live(a)).toBeHidden();
+  await ctx.close();
+});
+
+// signed in: the account only knows the device; which of its windows plays stays on the device
+test('signed in, two windows of one browser and another device: one window plays, the account sees the device', async ({
+  browser,
+  baseURL,
+}) => {
+  const pc = await device(browser, baseURL, 'Desktop Chrome');
+  const tab2 = await pc.context().newPage();
+  tab2.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  pages.push(tab2);
+  await tab2.goto('./');
+  const phone = await device(browser, baseURL, 'Pixel 7');
+
+  await pc.locator('#list button.go').first().click();
+  await expect(banner(tab2).locator('.lbw')).toHaveText('Live in another window');
+  await expect(banner(phone).locator('.lbw')).toHaveText('Live on Windows PC');
+
+  await banner(tab2).getByRole('button', { name: 'Open' }).click();
+  await expect(live(tab2)).toBeHidden();
+  await expect(live(pc)).toContainText('Sound in another window');
+  await expect.poll(() => shared && shared.dn).toBe('Windows PC');
+  expect(shared.w).toBeUndefined(); // the window never reaches the account
+
+  // the phone takes over: both windows of the PC follow it
+  await banner(phone).getByRole('button', { name: 'Open' }).click();
+  await live(phone).click();
+  await expect.poll(() => shared.dn).toBe('Android phone');
+  await expect(live(tab2)).toContainText('Sound on Android phone');
+  await expect(live(pc)).toContainText('Sound on Android phone');
 });

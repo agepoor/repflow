@@ -18,7 +18,7 @@ import {
 } from '../core/voice.js';
 import { cur, queueAutosave, renderSnd, vfAll } from './editor.js';
 import { esc, info, svgi, toast } from './html.js';
-import { DEV, NOW, X, callGap, mine, nextCombo, showCall } from './runner.js';
+import { NOW, X, callGap, mine, nextCombo, showCall } from './runner.js';
 import { openSettings } from './settings.js';
 import { S, persist } from './storage.js';
 // a routine's own sound & voice replaces Settings, except the volume: one per device, for the whole app
@@ -63,7 +63,7 @@ function ac() {
   return AC;
 }
 const out = () => (ac(), OUT);
-const silentHere = () => !!(X && X.steps && X.by !== DEV.id); // another device plays this workout's sound
+const silentHere = () => !!(X && X.steps && !mine()); // another device or window plays this workout's sound
 function beep(f = 880, d = 0.08, type = 'sine', vol = 1, at) {
   if (!SV().beeps || muted || silentHere()) return;
   const c = ac(),

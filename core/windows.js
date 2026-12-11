@@ -1,6 +1,8 @@
 /* What a change to this device's storage, made by another window of the app (a browser tab or the installed app),
    means for this window. Each window keeps the data in memory and saves it whole, so one that holds an old copy
-   would write deleted routines back or upload them to the next account that signs in. No DOM: runs in Node. */
+   would write deleted routines back or upload them to the next account that signs in. Also which window plays a
+   running workout (#79). No DOM: runs in Node. */
+import { runDevice } from './engine.js';
 
 /* written when this device's data is cleared (Reset all, Delete account with its box ticked, Sign out and clear,
    switching to another account's data only), so the other windows start over from what's stored now */
@@ -21,4 +23,54 @@ function storageChange(key) {
    rf2_routines is missing, so clearing only rf2_* would bring v1 routines back). Other sites' keys on the same origin stay */
 const appKeys = (keys) => keys.filter((k) => typeof k === 'string' && (k.startsWith('rf2_') || k.startsWith('rf_')));
 
-export { DATA_KEYS, WIPE_KEY, appKeys, storageChange };
+/* A running workout across windows (#79). The windows of a browser share the device code (rf2_dev), so the account's
+   run record (by) can't tell them apart. Each window also has a code of its own (rf2_win, in sessionStorage so a reload
+   keeps it), and the window that plays is w: kept on this device only, in rf2_run and the messages between windows,
+   never in the account. A window plays only when its device is the controller and w is this window. */
+
+/** @typedef {{ sid?: string, by?: string, dn?: string, w?: string | null, u?: number, end?: string | null }} RunRef */
+
+/**
+ * does window win of device dev play workout v?
+ * @param {RunRef | null} v @param {string} dev @param {string} win
+ */
+const playsHere = (v, dev, win) => !!(v && dev && win && v.by === dev && v.w === win);
+
+/**
+ * on opening or reloading a window, what to do with the workout this device saved (d): 'play' it here, 'keep' it for
+ * the window that plays it (live: what another open window says it plays, or null), or 'drop' it: it ended, is from
+ * another device or is over 12 hours old. A saved workout whose window is gone (closed, or reloaded as this one) has
+ * nobody playing it, so this window takes it, as reopening the app always did
+ * @param {RunRef | null} d @param {string} dev @param {RunRef | null} live @param {number} now
+ * @returns {'play' | 'keep' | 'drop'}
+ */
+function restoreAs(d, dev, live, now) {
+  if (!d || !d.sid || d.end || d.by !== dev || now - (+d.u || 0) > 12 * 3600e3) return 'drop';
+  return live ? 'keep' : 'play';
+}
+
+/**
+ * of the workouts this window knows run elsewhere (another window's, the account's), the one to show: the latest
+ * change wins, and on a tie another window's, which knows which window plays it
+ * @template {RunRef} T
+ * @param {(T | null)[]} vs in order of preference
+ * @returns {T | null}
+ */
+function latest(vs) {
+  let best = null;
+  for (const v of vs) if (v && (!best || (+v.u || 0) > (+best.u || 0))) best = v;
+  return best;
+}
+
+/**
+ * where workout v plays, as the user reads it after "Live" or "Sound", seen from window me ({id, name, win}).
+ * A workout of this device without a window that plays it (closed, or unknown when it came from the account) is
+ * on this device
+ * @param {RunRef} v @param {{ id: string, name: string, win?: string }} me
+ */
+function runWhere(v, me) {
+  if (v.by && v.by === me.id) return v.w && me.win && v.w !== me.win ? 'in another window' : 'on this device';
+  return `on ${runDevice(v, me)}`;
+}
+
+export { DATA_KEYS, WIPE_KEY, appKeys, latest, playsHere, restoreAs, runWhere, storageChange };

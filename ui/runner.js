@@ -1,17 +1,8 @@
 /* The run screen: plays a workout with the timer engine (core/engine.js), shows it, and keeps it in sync across devices. */
 import { does } from './actions.js';
-import {
-  advance,
-  boxStr,
-  comboGap,
-  drawCombo,
-  guidedAt,
-  runDevice,
-  runLive,
-  secondCues,
-  unbox,
-} from '../core/engine.js';
+import { advance, boxStr, comboGap, drawCombo, guidedAt, secondCues, unbox } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
+import { playsHere, restoreAs, runWhere } from '../core/windows.js';
 import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
@@ -41,7 +32,7 @@ import {
 } from './sound.js';
 import { H, HDEL, R, S, store } from './storage.js';
 import { count } from './stats.js';
-import { CLOUD, CR, CR1, CU, SEEN, SWITCH, ask, banner } from './sync.js';
+import { CLOUD, CR1, CU, SEEN, SWITCH, ask, banner, runElsewhere } from './sync.js';
 import { partsOn, refocus, remember, renderList, show, upNext } from './views.js';
 /* The timer runs on the wall clock: a workout is stored as start times (ms, on the sync server's clock), so it survives
    reloads, locked screens and closed apps, and every signed-in device shows the same moment. One device plays the
@@ -80,9 +71,28 @@ const DEV = (() => {
   }
   return d;
 })();
+/* this window's own code (core/windows.js, #79): the windows of a browser share DEV, and only the one whose code the
+   workout names plays it. Kept in sessionStorage, so a reload keeps the workout playing here. The windows tell each
+   other about the workout over a BroadcastChannel (ui/sync.js fromWindow): what it does, and who plays it */
+let WIN = '';
+function newWin() {
+  WIN = uid() + uid();
+  store(sessionStorage, 'rf2_win', WIN);
+}
+try {
+  WIN = sessionStorage.getItem('rf2_win') || '';
+} catch (e) {}
+if (!WIN) newWin();
+const BC = typeof BroadcastChannel === 'function' ? new BroadcastChannel('rf2_win') : null;
+function post(m) {
+  try {
+    if (BC) BC.postMessage(m);
+  } catch (e) {}
+}
+const ME = () => ({ id: DEV.id, name: DEV.name, win: WIN }); // for runWhere
 let OFF = +DEV.off || 0;
 const NOW = () => Date.now() + OFF; // server-aligned clock
-const mine = () => !!(X && X.steps && X.by === DEV.id);
+const mine = () => !!(X && X.steps && playsHere(X, DEV.id, WIN));
 function runDoc(end) {
   return {
     sid: X.sid,
@@ -103,6 +113,27 @@ function runDoc(end) {
     fin: X.fin || null,
   };
 }
+// the workout as this device keeps it and tells its other windows: with the window that plays it, which the account never gets
+const localDoc = (end) => ({ ...runDoc(end), w: X.w || null });
+/* forget the workout this device saved, unless another window of this device plays it (x, the workout as this window
+   knows it, or what's saved): that one keeps it. What's saved can lag behind what the other window said over the
+   channel (browsers pass on another window's storage writes a little later), so this window's own word counts first */
+function unstore(x = X) {
+  if (x && x.steps && x.by === DEV.id && x.w && x.w !== WIN) return;
+  let d = null;
+  try {
+    d = JSON.parse(localStorage.getItem('rf2_run') || 'null');
+  } catch (e) {}
+  if (d && !d.end && d.by === DEV.id && d.w && d.w !== WIN) return;
+  localStorage.removeItem('rf2_run');
+}
+/* save the workout this window plays, and tell the other windows, without a change to send to the account (a window
+   that takes back the workout of a window that's gone) */
+function announce() {
+  const d = localDoc();
+  store(localStorage, 'rf2_run', JSON.stringify(d));
+  post({ t: 'run', d });
+}
 let LASTDOC = null,
   UNLOCKED = false,
   LOOP = false,
@@ -113,8 +144,10 @@ function pushRun(end) {
   X.u = Math.max(NOW(), (X.u || 0) + 1);
   const d = runDoc(end);
   LASTDOC = d;
-  if (end || !mine()) localStorage.removeItem('rf2_run');
-  else store(localStorage, 'rf2_run', JSON.stringify(d));
+  const l = localDoc(end);
+  if (end || !mine()) unstore();
+  else store(localStorage, 'rf2_run', JSON.stringify(l));
+  post({ t: 'run', d: l });
   if (CU && CLOUD && CR1 && !SWITCH) CLOUD.setRun(d, SEEN).catch(() => {});
 }
 function kick() {
@@ -262,16 +295,18 @@ function openRun() {
 /* one workout at a time per account: ask before replacing the one this device shows, or one that runs on another
    device and is only on the home screen here (it would otherwise be replaced without a word, and not logged) */
 function replaceOk(r) {
-  let w = X && X.steps ? { name: X.r.name, id: X.r.id, by: X.by, dn: X.dn } : null;
-  if (!w && CR && CR.sid && runLive(CR, NOW())) {
+  let w = X && X.steps ? { name: X.r.name, id: X.r.id, by: X.by, dn: X.dn, w: X.w } : null;
+  const v = runElsewhere();
+  if (!w && v) {
     let cr = {};
     try {
-      cr = JSON.parse(CR.r) || {};
+      cr = JSON.parse(v.r) || {};
     } catch (e) {}
-    w = { name: cr.name || 'Workout', id: cr.id, by: CR.by, dn: CR.dn };
+    w = { name: cr.name || 'Workout', id: cr.id, by: v.by, dn: v.dn, w: v.w };
   }
   if (!w) return true;
-  const where = w.by && w.by !== DEV.id ? ` on ${runDevice(w, DEV)}` : '';
+  const at = w.by ? runWhere(w, ME()) : 'on this device',
+    where = at === 'on this device' ? '' : ` ${at}`;
   if (w.id === r.id)
     return confirm(where ? `Stop “${w.name}”${where} and start it again here?` : `Restart “${w.name}”?`);
   return confirm(`Stop “${w.name}”${where} and start “${r.name}”?`);
@@ -311,6 +346,7 @@ function startRun(id, test, from) {
     box: {},
     by: DEV.id,
     dn: DEV.name,
+    w: WIN,
     u: 0,
     lastCount: -1,
     lastSec: null,
@@ -352,6 +388,7 @@ function adopt(d) {
     box: unbox(d.box),
     by: d.by || DEV.id,
     dn: d.dn || '',
+    w: d.w || null, // only from this device's other windows (core/windows.js)
     u: +d.u || 0,
     lastCount: -1,
     lastSec: null,
@@ -363,20 +400,72 @@ function adopt(d) {
   render();
   return true;
 }
+/* on opening: ask the other windows first (hello). One of them may play the saved workout: then it stays there and
+   Home shows it (#79; until then a reloaded second tab took it over). Nobody does: its window reloaded (this one) or is
+   gone, so it plays here, as reopening the app always did. Only what was saved when this window opened: a workout
+   started in another window while it waits for the answers is that window's, and reaches this one from it */
 function restoreRun() {
+  const raw = localStorage.getItem('rf2_run');
   let d = null;
   try {
-    d = JSON.parse(localStorage.getItem('rf2_run') || 'null');
+    d = JSON.parse(raw || 'null');
   } catch (e) {}
-  if (!d || !d.sid || d.end || d.by !== DEV.id || NOW() - (+d.u || 0) > 12 * 3600e3) {
-    localStorage.removeItem('rf2_run');
+  hello().then((live) => {
+    const a = restoreAs(d, DEV.id, live, NOW());
+    if (a === 'drop') {
+      if (localStorage.getItem('rf2_run') === raw) localStorage.removeItem('rf2_run');
+    } else if (a === 'play' && !(X && X.steps) && !playedElsewhere(d.sid) && adopt({ ...d, w: WIN })) announce();
+    banner();
+  });
+}
+// another window said it plays workout sid since this one opened (a late answer, or a change it sent)
+function playedElsewhere(sid) {
+  const v = runElsewhere();
+  return !!(v && v.sid === sid && v.by === DEV.id && v.w && v.w !== WIN);
+}
+/* ask the other open windows of this device what they play. Resolves after a moment with the workout one of them plays,
+   or null. A window that answers with this window's code is a copy of it (a duplicated tab copies sessionStorage), so
+   this one takes a new code */
+let HELLO = null;
+function hello() {
+  if (!BC) return Promise.resolve(null);
+  HELLO = [];
+  post({ t: 'who', w: WIN });
+  return new Promise((res) =>
+    setTimeout(() => {
+      const r = HELLO || [];
+      HELLO = null;
+      if (r.some((m) => m.w === WIN)) newWin();
+      const p = r.find((m) => m.d && !m.d.end);
+      res(p ? p.d : null);
+    }, 250),
+  );
+}
+// an answer to hello, from another window
+function heard(m) {
+  if (HELLO) HELLO.push(m);
+}
+/* what this window answers when another one asks (hello): its code, and the workout it plays. Nothing once it's
+   leaving: a reloading window's old page would otherwise answer its new one with its own code, as a copy would */
+let LEAVING = false;
+const whoAmI = () => (LEAVING ? null : { t: 'me', w: WIN, d: mine() ? localDoc() : null });
+/* a window that plays a workout says so when it closes or reloads, so the others know nobody plays it now. Back from
+   the browser's back-forward cache it answers again, and asks what happened meanwhile */
+function bye(e) {
+  if (e && e.type === 'pageshow') {
+    if (e.persisted && LEAVING) {
+      LEAVING = false;
+      hello();
+    }
     return;
   }
-  adopt(d);
+  LEAVING = true;
+  if (mine()) post({ t: 'bye', sid: X.sid, w: WIN });
 }
 function closeRun() {
   if (MORPH) MORPH();
-  const m = MINI;
+  const m = MINI,
+    x = X;
   if (X && X.wl) X.wl.release().catch(() => {});
   X = null;
   MINI = false;
@@ -386,7 +475,7 @@ function closeRun() {
   run.classList.remove('on', 'fin');
   run.style.background = 'var(--bg)';
   runSay.textContent = '';
-  localStorage.removeItem('rf2_run');
+  unstore(x);
   if (editOn()) vfAll();
   return m;
 } // m: was minimized (stay where you are) · editor: voice notes with what the voice learned
@@ -400,7 +489,7 @@ function stopRun() {
 function askStop() {
   ask({
     title: 'Stop this workout?',
-    text: `<p>It’s ${X.p != null ? 'paused' : 'playing'} on <b>${esc(runDevice(X, DEV))}</b>. Stop it there too, or only close it here?</p>`,
+    text: `<p>It’s ${X.p != null ? 'paused' : 'playing'} <b>${esc(runWhere(X, ME()))}</b>. Stop it there too, or only close it here?</p>`,
     buttons: [
       {
         label: 'Stop everywhere',
@@ -436,13 +525,14 @@ function leaveRun() {
   if (!X || !X.steps || !mine() || !(CU && CLOUD && CR1 && !SWITCH)) return Promise.resolve();
   X.u = Math.max(NOW(), (X.u || 0) + 1);
   LASTDOC = runDoc(); // what this device still runs
-  store(localStorage, 'rf2_run', JSON.stringify(LASTDOC));
+  store(localStorage, 'rf2_run', JSON.stringify(localDoc()));
   return Promise.race([CLOUD.setRun(runDoc('stop'), SEEN).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
 }
 function claim() {
   if (!X || !X.steps || mine()) return;
   X.by = DEV.id;
   X.dn = DEV.name;
+  X.w = WIN; // also from another window of this device, which goes quiet when it hears (ui/sync.js applySame)
   liveUI();
 }
 function ppIcon() {
@@ -619,7 +709,8 @@ function back() {
 }
 function finish(end, late = 0, remote) {
   end = Math.round(end ?? NOW());
-  const r = X.r;
+  const r = X.r,
+    x = X;
   if (mine() && !remote) {
     X.fin = end;
     pushRun('done');
@@ -651,7 +742,7 @@ function finish(end, late = 0, remote) {
   if (r.streak === false) entry.streak = false; // Log only: in history, not in the streak
   X = { done: true };
   run.style.background = 'var(--bg)';
-  localStorage.removeItem('rf2_run');
+  unstore(x);
   const ask = !r.nolog && late > 15 * 60e3 && !H.some((h) => h.id === entry.id) && !HDEL[entry.id]; // ended long before the app was opened again: ask instead of logging
   const mr = MINI && shown(document.getElementById('mcard')); // finished while minimized: the done screen grows out of the card
   LAST = { r, entry, ask, min: MINI, L: r.nolog || ask ? null : logWorkout(entry) };
@@ -705,8 +796,11 @@ function liveUI() {
   if (!el) return;
   let h = '';
   if (X && X.steps) {
-    if (!mine()) h = `${svgi('mute', 15)}<span>Sound on ${esc(runDevice(X, DEV))} · <b>Play here</b></span>`;
-    else if (!UNLOCKED) h = `${svgi('vol', 15)}<span><b>Tap for sound</b></span>`;
+    if (!mine()) {
+      // a window that's gone plays nothing: then there's no sound anywhere until a tap here
+      const at = runWhere(X, ME());
+      h = `${svgi('mute', 15)}<span>${at === 'on this device' ? 'No sound' : `Sound ${esc(at)}`} · <b>Play here</b></span>`;
+    } else if (!UNLOCKED) h = `${svgi('vol', 15)}<span><b>Tap for sound</b></span>`;
   }
   el.innerHTML = h;
   el.hidden = !h;
@@ -1076,6 +1170,14 @@ function setLAST(v) {
 export {
   X,
   DEV,
+  WIN,
+  ME,
+  BC,
+  post,
+  heard,
+  whoAmI,
+  bye,
+  unstore,
   NOW,
   mine,
   LASTDOC,
