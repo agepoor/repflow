@@ -54,12 +54,14 @@ The windows talk over a `BroadcastChannel` (`post` in `ui/runner.js`, `fromWindo
 
 - `run`: the window that plays sends the workout whenever it changes (with `pushRun`); the others apply it as a change from the account (`onWindowRun`).
 - `who` and `me`: a window that opens asks what the others play, and each answers with its code and, if it plays one, the workout.
-  An answer with the asker's own code means the asker is a copy (a duplicated tab copies `sessionStorage`), so it takes a new code.
+  Every message also carries the sender's window code and its page: an id and when it opened, which a duplicated tab doesn't copy.
+  A window that hears its own code from a page that opened earlier is a duplicate (a duplicated tab copies `sessionStorage`): it takes a code of its own and, if it took the workout for its own, goes quiet and follows (`isCopy`, `heardFrom`).
+  This also works when the answer comes late.
 - `bye`: the window that plays closes or reloads (`pagehide`), so the others know nobody plays it now: Home says _Live on this device_, as when the app was closed.
 
 On opening, a window waits a moment for the answers before it picks up the saved workout (`restoreAs`).
 If another window says it plays it, Home shows it.
-If nobody answers, the window picks it up and plays it only if it saved it itself (a reload); a workout another window saved opens here silently, with _No sound · Play here_.
+If nobody answers, the window picks it up and plays it only if it saved it itself and the browser says the page reloaded; otherwise (another window saved it, or this is a duplicated or reopened tab with the same code) it opens here silently, with _No sound · Play here_.
 On a phone a window in the background answers late but goes on playing its queued beeps, so taking the sound without a tap would play the workout twice (found on Android while testing #79).
 Reopening the app after closing it is a new window too, so it also needs a tap to play: it needed one for sound already (_Tap for sound_).
 _Open_ on a workout of this device, _Play here_ or any control moves it to this window; the window that played it goes quiet and follows.

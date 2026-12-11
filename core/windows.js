@@ -38,19 +38,33 @@ const playsHere = (v, dev, win) => !!(v && dev && win && v.by === dev && v.w ===
 
 /**
  * on opening or reloading a window (win), what to do with the workout this device saved (d):
- * - 'play' it here: this window saved it and reloaded, or it's from before windows had codes;
+ * - 'play' it here: this window saved it and the browser says it reloaded (reload), or it's from before windows had
+ *   codes;
  * - 'keep' it for the window that plays it (live: what another open window says it plays, or null): Home shows it;
- * - 'follow' it, silently, with Play here: another window saved it and didn't answer. It may be closed, or on a phone
- *   only in the background, where it answers late but goes on playing: taking the sound without a tap would play the
- *   workout twice (#79);
+ * - 'follow' it, silently, with Play here: nobody answered, and it isn't this window reloading. Its window may be
+ *   closed, or only slow to answer and still playing: in the background, or the tab this one is a duplicate of (a
+ *   duplicate has its code). Taking the sound without a tap would play the workout twice (#79);
  * - 'drop' it: it ended, is from another device or is over 12 hours old.
- * @param {RunRef | null} d @param {string} dev @param {string} win @param {RunRef | null} live @param {number} now
+ * @param {RunRef | null} d @param {string} dev @param {string} win @param {boolean} reload
+ * @param {RunRef | null} live @param {number} now
  * @returns {'play' | 'follow' | 'keep' | 'drop'}
  */
-function restoreAs(d, dev, win, live, now) {
+function restoreAs(d, dev, win, reload, live, now) {
   if (!d || !d.sid || d.end || d.by !== dev || now - (+d.u || 0) > 12 * 3600e3) return 'drop';
   if (live) return 'keep';
-  return !d.w || d.w === win ? 'play' : 'follow';
+  return !d.w || (d.w === win && reload) ? 'play' : 'follow';
+}
+
+/**
+ * is this page (me) a copy of the page that sent message m? Both have the same window code: a duplicated tab copies it.
+ * Each page also has an id of its own (i) and the time it opened (b), which aren't copied; the younger page is the
+ * copy, takes a new code and goes quiet. Late answers (a window in the background) are caught this way too
+ * @param {{ win: string, i: string, b: number }} me @param {{ s?: string, i?: string, b?: number } | null} m
+ */
+function isCopy(me, m) {
+  if (!m || !m.s || m.s !== me.win || !m.i || m.i === me.i) return false;
+  const b = +m.b || 0;
+  return b < me.b || (b === me.b && m.i < me.i);
 }
 
 /**
@@ -77,4 +91,4 @@ function runWhere(v, me) {
   return `on ${runDevice(v, me)}`;
 }
 
-export { DATA_KEYS, WIPE_KEY, appKeys, latest, playsHere, restoreAs, runWhere, storageChange };
+export { DATA_KEYS, WIPE_KEY, appKeys, isCopy, latest, playsHere, restoreAs, runWhere, storageChange };

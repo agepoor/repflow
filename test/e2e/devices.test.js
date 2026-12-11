@@ -515,7 +515,8 @@ test('two windows of one browser: one plays the workout, Open moves it, a reload
   await ctx.close();
 });
 
-// a duplicated tab copies sessionStorage, and with it the window code: the copy takes a code of its own
+// a duplicated tab copies sessionStorage, and with it the window code: the copy takes a code of its own, and leaves the
+// sound to the original, also when the original answers late (in the background) and the copy took it for its own
 test('a duplicated window doesn’t play the workout too', async ({ browser, baseURL }) => {
   const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL, serviceWorkers: 'block' });
   await ctx.addInitScript((rs) => {
@@ -524,16 +525,33 @@ test('a duplicated window doesn’t play the workout too', async ({ browser, bas
   }, TWO);
   const a = await tab(ctx);
   await a.locator('#list button.go').first().click();
-
   await expect(a.locator('#run')).toHaveClass(/\bon\b/);
   const win = await a.evaluate(() => sessionStorage.getItem('rf2_win'));
+  const duplicate = async () => {
+    const copy = await ctx.newPage();
+    copy.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    await copy.addInitScript((w) => sessionStorage.setItem('rf2_win', w), win);
+    await copy.goto('./');
+    return copy;
+  };
 
-  const copy = await ctx.newPage();
-  copy.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await copy.addInitScript((w) => sessionStorage.setItem('rf2_win', w), win);
-  await copy.goto('./');
+  // the original answers in time: the copy shows it on Home
+  const copy = await duplicate();
   await expect(banner(copy).locator('.lbw')).toHaveText('Live in another window');
   await expect(copy.locator('#run')).not.toHaveClass(/\bon\b/);
+  await expect(live(a)).toBeHidden();
+  await copy.close();
+
+  // the original answers a second late: the copy opens it without sound, then learns it's a copy and who plays
+  await a.evaluate(async () => {
+    const { BC } = await import('./ui/runner.js');
+    const h = BC.onmessage;
+    BC.onmessage = (e) => setTimeout(() => h(e), 1000);
+  });
+  const late = await duplicate();
+  await expect(late.locator('#run')).toHaveClass(/\bon\b/);
+  await expect(live(late)).toContainText('Sound in another window · Play here');
+  expect(await late.evaluate(() => sessionStorage.getItem('rf2_win'))).not.toBe(win);
   await expect(live(a)).toBeHidden();
   await ctx.close();
 });

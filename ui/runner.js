@@ -2,7 +2,7 @@
 import { does } from './actions.js';
 import { advance, boxStr, comboGap, drawCombo, guidedAt, secondCues, unbox } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
-import { playsHere, restoreAs, runWhere } from '../core/windows.js';
+import { isCopy, playsHere, restoreAs, runWhere } from '../core/windows.js';
 import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
@@ -84,11 +84,36 @@ try {
 } catch (e) {}
 if (!WIN) newWin();
 const BC = typeof BroadcastChannel === 'function' ? new BroadcastChannel('rf2_win') : null;
+// this page, which a duplicated tab doesn't copy (core/windows.js isCopy): an id, and when it opened
+const PAGE = { i: uid() + uid(), b: Math.round(performance.timeOrigin) };
+// every message says which window and page sent it (s, i, b), so a copy with the same code finds out (heardFrom)
 function post(m) {
   try {
-    if (BC) BC.postMessage(m);
+    if (BC) BC.postMessage({ ...m, s: WIN, ...PAGE });
   } catch (e) {}
 }
+/* a message from a page with this window's code that opened earlier: this page is a duplicate of it. It takes a code
+   of its own, so a workout it took for its own (it plays it) is the other page's again: it goes quiet and follows */
+function heardFrom(m) {
+  if (!isCopy({ win: WIN, ...PAGE }, m)) return false;
+  const was = mine();
+  newWin();
+  if (was) {
+    hush();
+    bgOff();
+    liveUI();
+  }
+  return true;
+}
+// whether the browser says this page was reloaded (not opened, duplicated or restored)
+const RELOAD = (() => {
+  try {
+    const n = performance.getEntriesByType('navigation')[0];
+    return !!n && n.type === 'reload';
+  } catch (e) {
+    return false;
+  }
+})();
 const ME = () => ({ id: DEV.id, name: DEV.name, win: WIN }); // for runWhere
 let OFF = +DEV.off || 0;
 const NOW = () => Date.now() + OFF; // server-aligned clock
@@ -413,7 +438,7 @@ function restoreRun() {
     d = JSON.parse(raw || 'null');
   } catch (e) {}
   hello().then((live) => {
-    const a = restoreAs(d, DEV.id, WIN, live, NOW());
+    const a = restoreAs(d, DEV.id, WIN, RELOAD, live, NOW());
     if (a === 'drop') {
       if (localStorage.getItem('rf2_run') === raw) localStorage.removeItem('rf2_run');
     } else if (!(X && X.steps) && !playedElsewhere(d.sid)) {
@@ -429,8 +454,7 @@ function playedElsewhere(sid) {
   return !!(v && v.sid === sid && v.by === DEV.id && v.w && v.w !== WIN);
 }
 /* ask the other open windows of this device what they play. Resolves after a moment with the workout one of them plays,
-   or null. A window that answers with this window's code is a copy of it (a duplicated tab copies sessionStorage), so
-   this one takes a new code */
+   or null. An answer from a page with this window's code makes this one take a code of its own first (heardFrom) */
 let HELLO = null;
 function hello() {
   if (!BC) return Promise.resolve(null);
@@ -440,7 +464,6 @@ function hello() {
     setTimeout(() => {
       const r = HELLO || [];
       HELLO = null;
-      if (r.some((m) => m.w === WIN)) newWin();
       const p = r.find((m) => m.d && !m.d.end);
       res(p ? p.d : null);
     }, 250),
@@ -1176,6 +1199,7 @@ export {
   X,
   DEV,
   WIN,
+  heardFrom,
   ME,
   BC,
   post,

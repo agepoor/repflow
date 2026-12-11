@@ -18,6 +18,7 @@ import {
   closeRun,
   finish,
   heard,
+  heardFrom,
   liveCard,
   stepOf,
   liveUI,
@@ -837,6 +838,7 @@ function onWindowRun(v) {
    plays (who) and the answers to it (me), or that it closed while playing (bye: nobody plays it now) */
 function fromWindow(m) {
   if (!m || typeof m !== 'object') return;
+  heardFrom(m); // first: this page may be a duplicate of the sender
   if (m.t === 'who') {
     const me = whoAmI();
     if (me) post(me);
