@@ -12,6 +12,7 @@ import {
   mig,
   norm,
   seqSteps,
+  TAP_EST,
   sndCopy,
 } from '../core/routine.js';
 
@@ -226,9 +227,30 @@ describe('seqSteps: the Sequence block', () => {
       { t: 'Decimal', dur: 1.5 },
       { t: 'Clock', dur: 90 },
       { t: 'Words', dur: 10 },
-      { t: 'Wait', tap: true },
+      { t: 'Wait', tap: true, dur: TAP_EST, def: true },
       { t: 'Pause', dur: 4, q: true },
     ]);
+  });
+
+  it('a line that waits for a tap takes a time as its estimate, before or after @tap (issue 248)', () => {
+    expect(seqSteps({ work: 3, steps: 'Hold @6s @tap\nBands @1:00 @tap\nSwap @tap @6\n@5 @tap\nReady @TAP' })).toEqual([
+      { t: 'Hold', tap: true, dur: 6 },
+      { t: 'Bands', tap: true, dur: 60 },
+      { t: 'Swap', tap: true, dur: 6 },
+      { t: '', tap: true, dur: 5 },
+      { t: 'Ready', tap: true, dur: TAP_EST, def: true },
+    ]);
+    expect(TAP_EST).toBe(10);
+  });
+
+  it('a tap line with a time it cannot read waits for the tap at the default estimate, and flags the time', () => {
+    expect(seqSteps({ steps: 'Hold @soon @tap' })).toEqual([
+      { t: 'Hold @soon', tap: true, dur: TAP_EST, def: true, bad: true, v: 'soon' },
+    ]);
+  });
+
+  it('without @tap a time is an ordinary step', () => {
+    expect(seqSteps({ steps: 'Hold @6s' })).toEqual([{ t: 'Hold', dur: 6 }]);
   });
 
   it('keeps a line with a time it cannot read as typed, and flags it', () => {
@@ -245,7 +267,8 @@ describe("what a routine's settings mean", () => {
     expect(bDur({ type: 'timed', work: 30 }, {})).toBe(30);
     expect(bDur({ type: 'reps', mode: 'guided', reps: 3, counts: 4, repPause: 2 }, { sec: 1 })).toBe(16);
     expect(bDur({ type: 'reps', mode: 'tap', reps: 3 }, {})).toBeNull();
-    expect(bDur({ type: 'seq', work: 2, steps: 'a\nb @5\nc @tap' }, {})).toBe(7);
+    expect(bDur({ type: 'seq', work: 2, steps: 'a\nb @5\nc @tap' }, {})).toBe(7 + TAP_EST);
+    expect(bDur({ type: 'seq', work: 2, steps: 'a\nc @30 @tap' }, {})).toBe(32);
   });
 
   it('inRound: every round, warm-up or finisher', () => {

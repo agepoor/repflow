@@ -5,7 +5,7 @@
    (issue 151). Every field writes through ui/editor.js's setB,
    so the routine format is the one it always was. */
 import { does } from './actions.js';
-import { bDur, seqSteps } from '../core/routine.js';
+import { bDur, hasEstimate, seqSteps, TAP_EST } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { BT, cueInfo, cur, dur, num, poolPreview, seqInfo, vfNote } from './editor.js';
 import { esc, svgi } from './html.js';
@@ -71,7 +71,12 @@ function moreTitle(b) {
 /* the line under the name: kind, where it runs, how long, and what's changed under More settings */
 function sumLine(b) {
   const d = bDur(b, cur);
-  return [BT[b.type][1], WHERE[runsOf(b)], d == null ? 'as long as it takes' : mmss(d), ...changes(b)].join(' · ');
+  return [
+    BT[b.type][1],
+    WHERE[runsOf(b)],
+    d == null ? 'as long as it takes' : `${hasEstimate(b) ? 'about ' : ''}${mmss(d)}`,
+    ...changes(b),
+  ].join(' · ');
 }
 
 /* a list (combos, count words, a sequence's moves) as plain text to type, as before the redesign, or as chips or rows.
@@ -177,7 +182,8 @@ function rows(b, field, addLabel) {
 }
 
 /* a sequence's moves, one per row: the words, and a time chip (the step's Each move time, its own time, or wait for a
-   tap). The routine stores them as before, one line each with an @ time when it has its own. */
+   tap, with an optional estimate of how long it takes: issue 248). The routine stores them as before, one line each with
+   an @ time when it has its own. */
 function seqRows(b) {
   const each = +b.work > 0 ? +b.work : 3;
   const L = seqLines(b);
@@ -196,19 +202,20 @@ function seqRows(b) {
         ],
         x.kind,
         ['click:seqKind', b.id, i],
-      )}${x.kind === 'own' ? `<div><label for="${b.id}-sqd${i}">Its time</label><div class="durw"><input id="${b.id}-sqd${i}" class="dur" inputmode="decimal" autocomplete="off" data-min="0.1" data-v="${x.dur}" value="${mmss(x.dur)}" ${does('input:seqDur blur:durOut', b.id, i)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>` : ''}<div class="seqacts">${i > 0 ? `<button type="button" class="shq ib" ${does('click:seqMove', b.id, i)}>${svgi('up', 18)}Move up</button>` : ''}${remove('Remove', does('click:seqDel', b.id, i), `aria-label="Remove move ${i + 1}"`)}</div></div>`;
-    return `<div class="lrow${open ? ' open' : ''}"><input id="${b.id}-sq${i}t" aria-label="Move ${i + 1}" value="${esc(x.t)}" placeholder="${x.kind === 'own' && !x.t ? 'Silent pause' : ''}" ${does('input:seqText blur:seqBlur', b.id, i)}><button type="button" class="seqt${x.kind === 'same' ? '' : ' own'}" id="${b.id}-sq${i}c" aria-expanded="${open}" aria-label="Time for move ${i + 1}: ${x.kind === 'tap' ? 'waits for a tap' : t}" ${does('click:seqOpen', b.id, i)}>${t}</button></div>${opts}`;
+      )}${x.kind === 'own' ? `<div><label for="${b.id}-sqd${i}">Its time</label><div class="durw"><input id="${b.id}-sqd${i}" class="dur" inputmode="decimal" autocomplete="off" data-min="0.1" data-v="${x.dur}" value="${mmss(x.dur)}" ${does('input:seqDur blur:durOut', b.id, i)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="Less">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="More">+</button></div></div>` : ''}${x.kind === 'tap' ? `<div><label for="${b.id}-sqe${i}">About how long <span class="dh">· optional</span></label><div class="durw"><input id="${b.id}-sqe${i}" class="dur" inputmode="decimal" autocomplete="off" data-min="0" data-v="${x.est}" value="${x.est ? mmss(x.est) : ''}" placeholder="${mmss(TAP_EST)}" ${does('input:seqEst blur:seqEstOut', b.id, i)}><button type="button" class="ds" tabindex="-1" data-d="-1" aria-label="About how long, shorter">−</button><button type="button" class="ds" tabindex="-1" data-d="1" aria-label="About how long, longer">+</button></div></div>` : ''}<div class="seqacts">${i > 0 ? `<button type="button" class="shq ib" ${does('click:seqMove', b.id, i)}>${svgi('up', 18)}Move up</button>` : ''}${remove('Remove', does('click:seqDel', b.id, i), `aria-label="Remove move ${i + 1}"`)}</div></div>`;
+    return `<div class="lrow${open ? ' open' : ''}"><input id="${b.id}-sq${i}t" aria-label="Move ${i + 1}" value="${esc(x.t)}" placeholder="${x.kind === 'own' && !x.t ? 'Silent pause' : ''}" ${does('input:seqText blur:seqBlur', b.id, i)}><button type="button" class="seqt${x.kind === 'same' ? '' : ' own'}" id="${b.id}-sq${i}c" aria-expanded="${open}" aria-label="Time for move ${i + 1}: ${x.kind === 'tap' ? `waits for a tap, about ${mmss(x.est || TAP_EST)}` : t}" ${does('click:seqOpen', b.id, i)}>${t}</button></div>${opts}`;
   }).join('');
   return `<div class="lrows">${rows}${addRow(`${b.id}-sq-add`, 'Move', does('click:seqAdd', b.id))}</div>`;
 }
-// a sequence's lines as the rows show them: kind same (the Each move time), own (dur s) or tap; words without the @ time
+// a sequence's lines as the rows show them: kind same (the Each move time), own (dur s) or tap (est: its estimate in s,
+// 0 when it gives none); words without the @ time
 function seqLines(b) {
   const raw = (b.steps || '')
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
   return seqSteps(b).map((x, i) => {
-    if (x.tap) return { t: x.t, kind: 'tap' };
+    if (x.tap) return { t: x.t, kind: 'tap', est: x.def ? 0 : x.dur };
     if (x.bad) return { t: raw[i], kind: 'same' }; // a time it couldn't read stays in the words, as typed
     if (x.q) return { t: '', kind: 'own', dur: x.dur };
     return /@/.test(raw[i]) ? { t: x.t, kind: 'own', dur: x.dur } : { t: x.t, kind: 'same' };
@@ -216,7 +223,11 @@ function seqLines(b) {
 }
 function seqText(L) {
   return L.map((x) =>
-    x.kind === 'tap' ? `${x.t} @tap`.trim() : x.kind === 'own' ? `${x.t} @${+(+x.dur).toFixed(2)}`.trim() : x.t,
+    x.kind === 'tap'
+      ? `${x.t}${x.est > 0 ? ` @${+(+x.est).toFixed(2)}` : ''} @tap`.trim()
+      : x.kind === 'own'
+        ? `${x.t} @${+(+x.dur).toFixed(2)}`.trim()
+        : x.t,
   ).join('\n');
 }
 

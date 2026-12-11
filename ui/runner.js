@@ -12,7 +12,7 @@ import {
   unbox,
 } from '../core/engine.js';
 import { iconKey, isNewer, mig, norm, uid } from '../core/routine.js';
-import { build, callTxt, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
+import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft } from '../core/steps.js';
 import { fmt, fmtDur } from '../core/time.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
@@ -1061,7 +1061,8 @@ function render() {
     const all = timeLeft(X.steps, 0, 0),
       left = timeLeft(X.steps, X.i, s.type === 'time' || s.mode === 'guided' ? t : 0);
     pBar.style.width = (all ? (1 - left / all) * 100 : byStep) + '%';
-    pLeft.textContent = `${fmtDur(left)} left`;
+    // about: some of what's left is an estimate of a step that waits for a tap (issue 248)
+    pLeft.textContent = `${hasEst(X.steps, X.i) ? 'about ' : ''}${fmtDur(left)} left`;
   }
   if (MINI) miniTx();
 }

@@ -241,11 +241,13 @@ describe('showAt: what the preview shows', () => {
     expect(showAt(r, P, 0, 3.5).line).toBe('1 2 3');
     expect(showAt(r, P, 0, 7.5).line).toBe('1 2');
   });
-  it('a sequence: the move at that moment, skipping the ones that wait for a tap', () => {
-    const r = routine([{ id: 's', type: 'seq', name: 'Seq', work: 3, steps: 'Ready @tap\nOne\nTwo @5' }]);
+  it('a sequence: the move at that moment, a wait for a tap for its estimate (issue 248)', () => {
+    const r = routine([{ id: 's', type: 'seq', name: 'Seq', work: 3, steps: 'Ready @4 @tap\nOne\nTwo @5\n@tap' }]);
     const P = timeline(r);
-    expect(showAt(r, P, 0, 1).line).toBe('One');
-    expect(showAt(r, P, 0, 4).line).toBe('Two');
+    expect(showAt(r, P, 0, 1).line).toBe('Ready');
+    expect(showAt(r, P, 0, 5).line).toBe('One');
+    expect(showAt(r, P, 0, 8).line).toBe('Two');
+    expect(showAt(r, P, 0, 13)).toMatchObject({ line: 'Waits for a tap', left: 4 + 3 + 5 + 10 - 13 });
   });
   it('rest between rounds and a wait for a tap', () => {
     const r = routine([timed('A', 10)], { rounds: 2, rest: 30, hold: 'rounds' });

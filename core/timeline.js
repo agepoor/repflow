@@ -9,8 +9,8 @@ import { bDur, holdMode, inRound, seqSteps } from './routine.js';
 /**
  * One part of the timeline. kind: prep (get ready), work (a step), rest (a Rest block, or a step's Rest after: then
  * after is that step's id), round (rest between rounds), wait (waits for a tap: Continue in the routine's settings).
- * dur: s, or null when it has no fixed length (a wait, reps counted by tapping). taps: how many lines of a sequence
- * wait for a tap, on top of dur.
+ * dur: s, or null when it has no fixed length (a wait, reps counted by tapping). est: dur includes an estimate (a line
+ * of a sequence that waits for a tap, issue 248).
  * @typedef {object} Part
  * @property {'prep' | 'work' | 'rest' | 'round' | 'wait'} kind
  * @property {number} round 1-based
@@ -19,7 +19,7 @@ import { bDur, holdMode, inRound, seqSteps } from './routine.js';
  * @property {string} [after] a Rest after: the block it follows
  * @property {number} start s from the start, counting only parts with a fixed length
  * @property {number | null} dur
- * @property {number} [taps]
+ * @property {boolean} [est]
  */
 
 /**
@@ -50,8 +50,8 @@ function timeline(r) {
         if (hm === 'blocks' && held && !startsWithTap(b))
           P({ kind: 'wait', round: k, label: k !== held ? 'Next round' : 'Next block', dur: null });
         held = k;
-        const taps = L ? L.filter((x) => x.tap).length : 0;
-        P({ kind: 'work', round: k, label: b.name, bid: b.id, dur: bDur(b, r), ...(taps ? { taps } : {}) });
+        const est = !!L && L.some((x) => x.tap);
+        P({ kind: 'work', round: k, label: b.name, bid: b.id, dur: bDur(b, r), ...(est ? { est } : {}) });
       }
       if (b.restAfter > 0 && b.type !== 'rest' && !(last && bi === bl.length - 1))
         P({ kind: 'rest', round: k, label: 'Rest', after: b.id, dur: b.restAfter });
@@ -67,18 +67,22 @@ function timeline(r) {
 const startsWithTap = (/** @type {Block} */ b) => !!b && b.type === 'seq' && !!(seqSteps(b)[0] || {}).tap;
 
 /**
- * The timeline's totals: the time with a fixed length, and how many parts wait for a tap or have no fixed length.
+ * The timeline's totals: the time with a fixed or estimated length (est: some of it estimated), and how many parts
+ * wait for a tap or have no fixed length.
  * @param {Part[]} parts
- * @returns {{ time: number, taps: number, open: number }}
+ * @returns {{ time: number, est: boolean, taps: number, open: number }}
  */
 function tlTotal(parts) {
+  /** @type {{ time: number, est: boolean, taps: number, open: number }} */
+  const zero = { time: 0, est: false, taps: 0, open: 0 };
   return parts.reduce(
     (a, p) => ({
       time: a.time + (p.dur || 0),
-      taps: a.taps + (p.kind === 'wait' ? 1 : 0) + (p.taps || 0),
+      est: a.est || !!p.est,
+      taps: a.taps + (p.kind === 'wait' ? 1 : 0),
       open: a.open + (p.kind !== 'wait' && p.dur == null ? 1 : 0),
     }),
-    { time: 0, taps: 0, open: 0 },
+    zero,
   );
 }
 

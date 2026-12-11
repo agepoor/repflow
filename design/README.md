@@ -174,6 +174,7 @@ The app is read at arm's length in the middle of a workout, so text is short and
   Uppercase comes from CSS (`text-transform` on section heads, the run screen's phase label, small captions), never typed in caps.
 - **Separators:** a spaced middle dot `·` joins facts ("3 rounds · 6:30 · Mon Wed Fri"), `×` counts sets ("Boxing 3 × 3 min", "8 × 12"), an em dash marks an aside ("Burpees — max reps").
 - **Times** are `m:ss` in fields and stats (`1:15`) and spelled out in hints ("1 min 15 s", `core/time.js`).
+  A time that includes an estimate (a step that waits for a tap, #248) reads as approximate: `~` on rows and tiles (`~2:40`), `≈` in the editor's total, "about" in a sentence ("about 3:53 left").
 - **No emoji in the UI.**
   Use the stroke icons; old emoji routine icons are mapped to icons when a routine loads (`core/routine.js`).
 - **Help is titled as the user's question** ("What is count length?") and answered in one or two sentences.

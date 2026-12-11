@@ -397,6 +397,11 @@ test('each kind of step saves what its sheet changes, in the routine format as b
     .getByRole('button', { name: /Time for move 3/ })
     .click();
   await sheet(page).getByRole('radio', { name: 'Wait for a tap' }).click();
+  // a wait for a tap takes an optional estimate, written before @tap (issue 248)
+  await sheet(page)
+    .getByRole('textbox', { name: /About how long/ })
+    .fill('6');
+  await expect(sheet(page).locator('#shSum')).toContainText('about');
   await sheet(page).getByRole('button', { name: 'Add move' }).click();
   await page.keyboard.type('Jumping jacks');
   await done();
@@ -419,7 +424,7 @@ test('each kind of step saves what its sheet changes, in the routine format as b
   const [reps, timed, seq, box] = (await stored(page, 'Every sheet')).blocks;
   expect(reps).toMatchObject({ reps: 8, mode: 'tap', cues: 'down, up', display: 'cue', repPause: 1.5 });
   expect(timed).toMatchObject({ work: 45, cue: 'Elbows under shoulders', lastOnly: true });
-  expect(seq.steps).toBe('Ready @tap\nArm circles\nStep two @tap\nHold @10\nJumping jacks');
+  expect(seq.steps).toBe('Ready @tap\nArm circles\nStep two @6 @tap\nHold @10\nJumping jacks');
   expect(box).toMatchObject({ combos: '1-6-3-2\n1-2-3\n1-1-2', order: 'sequence', vfit: 'tones', repeat: 2 });
 });
 

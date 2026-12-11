@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { MOVES, build, moveId, moveTones, moves, movesOf, rTot, stepLen, timeLeft, toneMap } from '../core/steps.js';
+import {
+  MOVES,
+  build,
+  hasEst,
+  moveId,
+  moveTones,
+  moves,
+  movesOf,
+  rTot,
+  stepLen,
+  timeLeft,
+  toneMap,
+} from '../core/steps.js';
 
 const timed = (name, work, extra = {}) => ({ id: name, type: 'timed', name, work, ...extra });
 const routine = (blocks, extra = {}) => ({ id: 'r', name: 'R', rounds: 1, rest: 0, prep: 0, blocks, ...extra });
@@ -162,10 +174,18 @@ describe('build: the steps a routine plays', () => {
       ['time', 'Cow', 6],
       ['time', 'Pause', 2],
       ['time', 'Hold', 90],
-      ['wait', 'Ready?', undefined],
+      ['wait', 'Ready?', 10],
     ]);
     expect(st[2].q).toBe(true);
     expect(st.map((s) => s.si)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("a sequence's tap step waits for the tap, and its estimate counts in the length and time left (issue 248)", () => {
+    const st = build(routine([{ id: 's', type: 'seq', name: 'S', work: 4, steps: 'Bands @1:00 @tap\nGo @20' }]));
+    expect(st[0]).toMatchObject({ type: 'wait', label: 'Bands', dur: 60, est: true });
+    expect(stepLen(st[0])).toBe(Infinity);
+    expect(timeLeft(st, 0, 0)).toBe(80);
+    expect([hasEst(st), hasEst(st, 1)]).toEqual([true, false]);
   });
 });
 
