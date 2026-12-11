@@ -37,16 +37,20 @@ const appKeys = (keys) => keys.filter((k) => typeof k === 'string' && (k.startsW
 const playsHere = (v, dev, win) => !!(v && dev && win && v.by === dev && v.w === win);
 
 /**
- * on opening or reloading a window, what to do with the workout this device saved (d): 'play' it here, 'keep' it for
- * the window that plays it (live: what another open window says it plays, or null), or 'drop' it: it ended, is from
- * another device or is over 12 hours old. A saved workout whose window is gone (closed, or reloaded as this one) has
- * nobody playing it, so this window takes it, as reopening the app always did
- * @param {RunRef | null} d @param {string} dev @param {RunRef | null} live @param {number} now
- * @returns {'play' | 'keep' | 'drop'}
+ * on opening or reloading a window (win), what to do with the workout this device saved (d):
+ * - 'play' it here: this window saved it and reloaded, or it's from before windows had codes;
+ * - 'keep' it for the window that plays it (live: what another open window says it plays, or null): Home shows it;
+ * - 'follow' it, silently, with Play here: another window saved it and didn't answer. It may be closed, or on a phone
+ *   only in the background, where it answers late but goes on playing: taking the sound without a tap would play the
+ *   workout twice (#79);
+ * - 'drop' it: it ended, is from another device or is over 12 hours old.
+ * @param {RunRef | null} d @param {string} dev @param {string} win @param {RunRef | null} live @param {number} now
+ * @returns {'play' | 'follow' | 'keep' | 'drop'}
  */
-function restoreAs(d, dev, live, now) {
+function restoreAs(d, dev, win, live, now) {
   if (!d || !d.sid || d.end || d.by !== dev || now - (+d.u || 0) > 12 * 3600e3) return 'drop';
-  return live ? 'keep' : 'play';
+  if (live) return 'keep';
+  return !d.w || d.w === win ? 'play' : 'follow';
 }
 
 /**

@@ -51,19 +51,23 @@ describe('playsHere: only one window of a device plays a workout (#79)', () => {
 describe('restoreAs: a saved workout when a window opens or reloads (#79)', () => {
   const now = 1e12;
   const d = { sid: 's', by: 'dev', w: 'win1', u: now - 1000, end: null };
-  it('plays it when no other window plays it: its window reloaded, or was closed', () => {
-    expect(restoreAs(d, 'dev', null, now)).toBe('play');
-    expect(restoreAs({ ...d, w: 'gone' }, 'dev', null, now)).toBe('play');
-  });
+  it('plays it when this window saved it and reloaded, and no other window plays it', () =>
+    expect(restoreAs(d, 'dev', 'win1', null, now)).toBe('play'));
+  it('plays one saved before windows had codes', () =>
+    expect(restoreAs({ ...d, w: undefined }, 'dev', 'win2', null, now)).toBe('play'));
+  it('follows, without sound, one another window saved and that window didn’t answer: closed, or in the background', () =>
+    expect(restoreAs(d, 'dev', 'win2', null, now)).toBe('follow'));
   it('keeps it for another open window that plays it, also when this window saved it last', () => {
-    expect(restoreAs(d, 'dev', { sid: 's', by: 'dev', w: 'win2' }, now)).toBe('keep');
+    const live = { sid: 's', by: 'dev', w: 'win2' };
+    expect(restoreAs(d, 'dev', 'win1', live, now)).toBe('keep');
+    expect(restoreAs(d, 'dev', 'win3', live, now)).toBe('keep');
   });
   it('drops one that ended, is from another device, is over 12 hours old, or is broken', () => {
-    expect(restoreAs({ ...d, end: 'stop' }, 'dev', null, now)).toBe('drop');
-    expect(restoreAs({ ...d, by: 'other' }, 'dev', null, now)).toBe('drop');
-    expect(restoreAs({ ...d, u: now - 13 * 3600e3 }, 'dev', null, now)).toBe('drop');
-    expect(restoreAs({ ...d, sid: '' }, 'dev', null, now)).toBe('drop');
-    expect(restoreAs(null, 'dev', null, now)).toBe('drop');
+    expect(restoreAs({ ...d, end: 'stop' }, 'dev', 'win1', null, now)).toBe('drop');
+    expect(restoreAs({ ...d, by: 'other' }, 'dev', 'win1', null, now)).toBe('drop');
+    expect(restoreAs({ ...d, u: now - 13 * 3600e3 }, 'dev', 'win1', null, now)).toBe('drop');
+    expect(restoreAs({ ...d, sid: '' }, 'dev', 'win1', null, now)).toBe('drop');
+    expect(restoreAs(null, 'dev', 'win1', null, now)).toBe('drop');
   });
 });
 

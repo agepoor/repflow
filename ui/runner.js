@@ -401,9 +401,11 @@ function adopt(d) {
   return true;
 }
 /* on opening: ask the other windows first (hello). One of them may play the saved workout: then it stays there and
-   Home shows it (#79; until then a reloaded second tab took it over). Nobody does: its window reloaded (this one) or is
-   gone, so it plays here, as reopening the app always did. Only what was saved when this window opened: a workout
-   started in another window while it waits for the answers is that window's, and reaches this one from it */
+   Home shows it (#79; until then a reloaded second tab took it over). Nobody answers: this window picks it up again only
+   if it saved it (a reload). Saved by another window, it opens here silently with Play here: that window may only be
+   in the background, slow to answer but still playing (a phone), and taking the sound without a tap would play it
+   twice. Only what was saved when this window opened: a workout started in another window while it waits for the
+   answers is that window's, and reaches this one from it */
 function restoreRun() {
   const raw = localStorage.getItem('rf2_run');
   let d = null;
@@ -411,10 +413,13 @@ function restoreRun() {
     d = JSON.parse(raw || 'null');
   } catch (e) {}
   hello().then((live) => {
-    const a = restoreAs(d, DEV.id, live, NOW());
+    const a = restoreAs(d, DEV.id, WIN, live, NOW());
     if (a === 'drop') {
       if (localStorage.getItem('rf2_run') === raw) localStorage.removeItem('rf2_run');
-    } else if (a === 'play' && !(X && X.steps) && !playedElsewhere(d.sid) && adopt({ ...d, w: WIN })) announce();
+    } else if (!(X && X.steps) && !playedElsewhere(d.sid)) {
+      if (a === 'play' && adopt({ ...d, w: WIN })) announce();
+      else if (a === 'follow') adopt({ ...d, w: null }); // no window known to play it: No sound · Play here
+    }
     banner();
   });
 }

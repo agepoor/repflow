@@ -567,3 +567,31 @@ test('signed in, two windows of one browser and another device: one window plays
   await expect(live(tab2)).toContainText('Sound on Android phone');
   await expect(live(pc)).toContainText('Sound on Android phone');
 });
+
+/* on a phone a window in the background goes on playing but answers late, or not before the next one has decided:
+   a window that opens then follows the workout silently, and takes the sound only with a tap (#79) */
+test('a window opening while the one that plays doesn’t answer follows it without sound', async ({
+  browser,
+  baseURL,
+}) => {
+  const ctx = await browser.newContext({ ...devices['Pixel 7'], baseURL, serviceWorkers: 'block' });
+  await ctx.addInitScript((rs) => {
+    if (localStorage.getItem('rf2_routines') !== null) return;
+    localStorage.setItem('rf2_routines', JSON.stringify(rs.map((r) => ({ ...r, days: [0, 1, 2, 3, 4, 5, 6] }))));
+    localStorage.setItem('rf2_meta', JSON.stringify({ deleted: {}, orderTs: 0, parts: { off: true, ts: 1 } }));
+  }, TWO);
+  const a = await tab(ctx);
+  await a.locator('#list button.go').first().click();
+  await expect(a.locator('#run')).toHaveClass(/\bon\b/);
+  await a.evaluate(async () => (await import('./ui/runner.js')).BC.close()); // it still plays, but hears and says nothing
+
+  const b = await tab(ctx);
+  await expect(b.locator('#run')).toHaveClass(/\bon\b/);
+  await expect(live(b)).toContainText('No sound · Play here');
+  await expect(live(a)).toBeHidden(); // a still has the sound
+
+  // a tap takes it
+  await live(b).click();
+  await expect(live(b)).toBeHidden();
+  await ctx.close();
+});
