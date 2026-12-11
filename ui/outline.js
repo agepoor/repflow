@@ -6,13 +6,23 @@ import { does } from './actions.js';
 import { bDur, hasEstimate } from '../core/routine.js';
 import { mmss } from '../core/time.js';
 import { timeline, tlTotal } from '../core/timeline.js';
-import { canZoomIn, layout, zoomFit, minorTicks, onDrawing, partAt as atDrawing, ticks } from '../core/preview.js';
+import {
+  canZoomIn,
+  layout,
+  scaleDiffers,
+  zoomFit,
+  minorTicks,
+  onDrawing,
+  partAt as atDrawing,
+  ticks,
+} from '../core/preview.js';
 import { addBlock, cur, ds, dur, durIn, durOut, playCombo, renderBlocks, rm, setB, setRun, summary } from './editor.js';
 import { drawing, playing, pvNudge, pvReset, pvSeek, pvSeekPart, pvStop, pvSet, pvShare } from './preview.js';
 import * as SH from './sheets.js';
 import { COLORS, esc, svgi } from './html.js';
 import { aboutRoutine } from '../core/about.js';
 import { partsOn } from './views.js';
+import { S, store } from './storage.js';
 /* wide enough for two columns (issue 156): what you open shows in a panel beside the outline instead of a sheet over
    it. In em, so a larger text size keeps the phone layout longer */
 const WIDE = matchMedia('(min-width: 48em)');
@@ -152,7 +162,9 @@ function renderOutline() {
    its name and time on it, under a ruler, with the preview's playhead. A short part is drawn at least TL_MIN wide, so
    its time shows and a tap finds it (issue 240; core/preview.js layout). It opens fitted to the width, however long the
    routine (issue 270); only a routine with too many parts for that scrolls sideways. + zooms in, − out, and Fit shows
-   the whole routine, its short parts thinner when it has many (issue 284). With nothing to zoom, the buttons hide */
+   the whole routine, its short parts thinner when it has many (issue 284). With nothing to zoom, the buttons hide.
+   To scale (issue 288, S.tlScale: this device remembers it) every second is the same width and short parts can be thin
+   strips; the switch hides when that would look the same as readable */
 const TL_MIN = 4; // rem: the narrowest tile, so it grows with the text size
 let ZOOM = 1; // 1: readable, where it opens; 2, 4, …: that many times as wide; under 1: zoomed out, down to ZFIT
 let ZFIT = 1; // the zoom that shows the whole routine (core/preview.js zoomFit)
@@ -166,9 +178,10 @@ function renderTimeline() {
   e2Shape.textContent = `${steps} step${steps !== 1 ? 's' : ''}`;
   const min = TL_MIN * parseFloat(getComputedStyle(document.documentElement).fontSize);
   LAID = e2TlS.clientWidth;
-  ZFIT = zoomFit(PARTS, LAID, min);
+  const scale = !!S.tlScale;
+  ZFIT = zoomFit(PARTS, LAID, min, scale);
   ZOOM = Math.max(ZOOM, ZFIT);
-  const d = layout(PARTS, LAID, min, ZOOM);
+  const d = layout(PARTS, LAID, min, ZOOM, scale);
   pvSet(cur, PARTS, t.time, follow, d);
   const { spans, all, px } = d,
     pc = (x) => (all ? (x / all) * 100 : 0);
@@ -210,9 +223,18 @@ function renderTimeline() {
   e2Tl.setAttribute('aria-valuemin', '0');
   e2Tl.setAttribute('aria-valuemax', String(Math.max(0, PARTS.length - 1)));
   e2ZOut.disabled = e2Fit.disabled = ZOOM <= ZFIT + 1e-6;
-  e2ZIn.disabled = !canZoomIn(PARTS, LAID, min, ZOOM);
+  e2ZIn.disabled = !canZoomIn(PARTS, LAID, min, ZOOM, scale);
   // nothing to zoom (a short routine that fits): no buttons that do nothing
   e2Zoom.hidden = e2ZOut.disabled && e2ZIn.disabled;
+  // to scale would look the same as readable (every part already as long as it runs, nothing scrolls): no switch
+  e2Scale.hidden = !scaleDiffers(PARTS, LAID, min);
+  [
+    [e2ScaleR, !scale],
+    [e2ScaleS, scale],
+  ].forEach(([b, on]) => {
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
   follow(pvShare(), playing());
   requestAnimationFrame(tiny);
 }
@@ -228,6 +250,18 @@ function tlZoom(dir) {
   e2TlS.scrollLeft = e2Head.offsetLeft - (was >= 0 && was <= w ? was : w / 2);
   // the button pressed can turn off (all the way in or out): focus stays in the group
   if (document.activeElement && document.activeElement.disabled) (e2ZIn.disabled ? e2ZOut : e2ZIn).focus();
+}
+/* Readable (false) or To scale (true): remembered on this device. It opens fitted to the width again, the playhead in
+   view */
+function tlScale(on) {
+  if (!!S.tlScale === on) return;
+  S.tlScale = on;
+  store(localStorage, 'rf2_set', JSON.stringify(S));
+  ZOOM = 1;
+  renderTimeline();
+  const w = e2TlS.clientWidth,
+    x = e2Head.offsetLeft;
+  if (x < e2TlS.scrollLeft || x > e2TlS.scrollLeft + w) e2TlS.scrollLeft = Math.max(0, x - w / 2);
 }
 // a tile too narrow for its name and time shows only its colour
 function tiny() {
@@ -827,6 +861,7 @@ const SHEET_ACTS = {
 };
 export {
   tlZoom,
+  tlScale,
   SHEET_ACTS,
   edReset,
   renderOutline,

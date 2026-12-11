@@ -3,7 +3,8 @@
    name, what it says right then and the time left. A part without a fixed length (a Continue wait, reps counted by
    tapping) gets a short piece of its own, so it can be seen and picked; the clock skips it. Every part is drawn at least
    a minimum length (issue 240), so a short step can still be read and tapped: it keeps its real time, and the preview
-   crosses it faster (`rate`) so it still plays at its real pace. */
+   crosses it faster (`rate`) so it still plays at its real pace. Drawn to scale instead (issue 288), every second is the
+   same width and a short part can be a thin strip. */
 import { seqSteps } from './routine.js';
 import { callTxt, moves } from './steps.js';
 
@@ -77,14 +78,17 @@ const readable = (n, width, minPx) => Math.max(width, ROOM * n * minPx);
  * name and time can be read (issue 240), and the whole routine fits the width however long it is (issue 270): only a
  * routine with too many parts scrolls. Zoomed in (2, 4, …) it is that many times as wide. Zoomed out (under 1, down to
  * `zoomFit`) it is narrower, its shortest parts thinner, never under FLOOR px, so a routine of many parts fits the
- * width too. px: the drawing's width.
+ * width too. To scale (`scale`, issue 288) no part has a minimum: every second is the same width, at zoom 1 the
+ * whole routine fits the width, and zoomed in it is that many times as wide. px: the drawing's width.
  * @param {Part[]} parts
  * @param {number} width px, 0 when it isn't on screen
  * @param {number} minPx
  * @param {number} [zoom] 1: readable
+ * @param {boolean} [scale] every second the same width
  * @returns {{ spans: Span[], all: number, px: number }}
  */
-function layout(parts, width, minPx, zoom = 1) {
+function layout(parts, width, minPx, zoom = 1, scale = false) {
+  if (scale) return { ...spans(parts), px: width * Math.max(1, zoom) };
   const n = parts.length,
     px = Math.max(Math.max(width, ROOM * n * FLOOR), readable(n, width, minPx) * zoom),
     // the narrowest part: minPx, or less when zoomed out, keeping ROOM
@@ -100,8 +104,10 @@ function layout(parts, width, minPx, zoom = 1) {
  * @param {Part[]} parts
  * @param {number} width px
  * @param {number} minPx
+ * @param {boolean} [scale] to scale: it always fits at 1
  */
-function zoomFit(parts, width, minPx) {
+function zoomFit(parts, width, minPx, scale = false) {
+  if (scale) return 1;
   const n = parts.length;
   return Math.max(width, ROOM * n * FLOOR) / readable(n, width, minPx);
 }
@@ -113,11 +119,24 @@ function zoomFit(parts, width, minPx) {
  * @param {number} width px
  * @param {number} minPx
  * @param {number} zoom the zoom now
+ * @param {boolean} [scale] to scale
  */
-function canZoomIn(parts, width, minPx, zoom) {
+function canZoomIn(parts, width, minPx, zoom, scale = false) {
   if (zoom < 1) return parts.length > 0;
-  const d = layout(parts, width, minPx, zoom * 2);
+  const d = layout(parts, width, minPx, zoom * 2, scale);
   return d.all > 0 && d.px / d.all <= MAX_PXS;
+}
+
+/**
+ * Whether drawing the timeline to scale would look any different from the readable size (issue 288): a part drawn
+ * longer than it runs, or a drawing wider than the view. When it wouldn't, the switch isn't shown.
+ * @param {Part[]} parts
+ * @param {number} width px
+ * @param {number} minPx
+ */
+function scaleDiffers(parts, width, minPx) {
+  const d = layout(parts, width, minPx);
+  return d.px > width + 0.5 || d.spans.some((s) => s.len > s.run + 1e-9);
 }
 
 /**
@@ -273,4 +292,19 @@ function saying(r, b, off) {
   return '';
 }
 
-export { spans, fit, layout, canZoomIn, zoomFit, real, rate, partAt, clockAt, onDrawing, ticks, minorTicks, showAt };
+export {
+  spans,
+  fit,
+  layout,
+  canZoomIn,
+  scaleDiffers,
+  zoomFit,
+  real,
+  rate,
+  partAt,
+  clockAt,
+  onDrawing,
+  ticks,
+  minorTicks,
+  showAt,
+};

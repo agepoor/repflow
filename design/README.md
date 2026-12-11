@@ -113,7 +113,9 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
   A heading holds what changes the thing under it (the timeline's Get ready, rounds and the add-a-step buttons), each a button with a fill, one `--button-row-gap` apart and `--space-4` after the heading's name, which sets it apart from them.
   What only changes how it's shown (the timeline's zoom: − Fit +, one box in the same quiet fill) sits under it, at the end of the line with its legend.
   Fit shows the whole routine, letting parts go thinner than their 4rem, down to 24px; the timeline opens at the readable size (#284).
-  A control that can do nothing isn't shown: no zoom box when the routine fits and is too short to zoom into.
+  Readable / To scale sits on the same line, before the zoom (#288): Readable gives every part room for its name and time; To scale draws every second the same width, so short parts become thin strips, still reached from the keyboard and the step list.
+  The device remembers it.
+  A control that can do nothing isn't shown: no zoom box when the routine fits and is too short to zoom into, no Readable / To scale when both would look the same.
   `test/e2e/a11y.test.js` checks the timeline's heading and where its zoom is.
 - **Icons in a row, text on their own.**
   An action inside a list row (Home, the Routines page) is an icon, never a word: × (not now, stop), play, play again, + (put on today), ✓ (on today).

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canZoomIn,
+  scaleDiffers,
   clockAt,
   fit,
   layout,
@@ -189,6 +190,42 @@ describe('many parts: Fit shows the whole routine (issue 284)', () => {
   });
   it('a routine that fits readable: Fit is where it opens', () => {
     expect(zoomFit(timeline(routine([timed('A', 60), timed('B', 90)])), 1000, 64)).toBe(1);
+  });
+});
+
+describe('to scale: every second the same width (issue 288)', () => {
+  // a 10 s rest between 30 s steps, and a 25 min step: readable, the rest is as wide as a step
+  const P = timeline(
+    routine([timed('A', 30, { restAfter: 10 }), timed('B', 30, { restAfter: 10 }), timed('Long', 1500)]),
+  );
+  const tile = (d) => d.spans.map((s) => (s.len / d.all) * d.px);
+
+  it('each part as wide as its share of the routine, the whole routine on the width', () => {
+    const d = layout(P, 1000, 64, 1, true);
+    expect(d.px).toBe(1000);
+    const w = tile(d);
+    P.forEach((p, i) => expect(w[i]).toBeCloseTo((p.dur / 1580) * 1000, 6));
+    // thinner than readable allows: a 10 s rest is 6px
+    expect(Math.min(...w)).toBeLessThan(24);
+    // a second is the same width everywhere: the ruler's marks evenly spaced
+    const at = [0, 60, 120, 180].map((x) => (onDrawing(P, d.spans, x) / d.all) * d.px);
+    expect(at[2] - at[1]).toBeCloseTo(at[1] - at[0], 6);
+    expect(at[3] - at[2]).toBeCloseTo(at[1] - at[0], 6);
+  });
+  it('zooms in twice as wide, never out past the width; Fit is 1', () => {
+    expect(layout(P, 1000, 64, 2, true).px).toBe(2000);
+    expect(layout(P, 1000, 64, 0.5, true).px).toBe(1000);
+    expect(zoomFit(P, 1000, 64, true)).toBe(1);
+    expect(canZoomIn(P, 1000, 64, 1, true)).toBe(true);
+  });
+  it('a part without a fixed length keeps its short piece, so it can still be seen and picked', () => {
+    const W = timeline(routine([timed('A', 60), { id: 'w', type: 'reps', name: 'Taps', reps: 10, mode: 'tap' }]));
+    const d = layout(W, 1000, 64, 1, true);
+    expect(d.spans.every((s) => s.len > 0)).toBe(true);
+  });
+  it('scaleDiffers: only when the readable size stretches a part or scrolls', () => {
+    expect(scaleDiffers(P, 1000, 64)).toBe(true);
+    expect(scaleDiffers(timeline(routine([timed('A', 60), timed('B', 90)])), 1000, 64)).toBe(false);
   });
 });
 

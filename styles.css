@@ -3631,6 +3631,11 @@ pre.report {
 .tls.tiny > span {
   visibility: hidden;
 }
+/* drawn to scale (issue 288) a part can be narrower than a tile's padding: a strip as wide as its time, 1px apart */
+.tls.tiny {
+  padding: 0;
+  border-right-width: 1px;
+}
 .tls.prep {
   --kc: var(--step-prep);
 }
@@ -3753,12 +3758,22 @@ pre.report {
   font-size: var(--fs-xs);
   color: var(--text-muted);
 }
+/* how the timeline is drawn, at the end of the line under the tiles (issue 288): Readable / To scale, then the zoom */
+.tlview {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--button-row-gap);
+  margin-inline-start: auto; /* at the end of the line, also when it wraps onto its own */
+}
+.tlscale[hidden] {
+  display: none;
+}
 /* zoom (issue 270): − Fit + as one choice, at the end of the line under the tiles, as it changes the view and not
    the routine; a step it can't take is turned off */
 .seg.tlzoom {
   flex: none;
   flex-wrap: nowrap;
-  margin-inline-start: auto; /* at the end of the line, also when it wraps onto its own */
   gap: 0;
   padding: 0;
   border: none;
