@@ -512,6 +512,10 @@ test('two windows of one browser: one plays the workout, Open moves it, a reload
   await expect(banner(c).locator('.lbw')).toHaveText('Paused in another window');
   await b.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(banner(c)).toBeEmpty();
+  // also in the window that stopped it: no banner left over from what the other windows said about it, to open it again
+  await expect(b.locator('#run')).not.toHaveClass(/\bon\b/);
+  await expect(b.locator('#list button.go').first()).toBeVisible();
+  await expect(banner(b)).toBeEmpty();
   await ctx.close();
 });
 

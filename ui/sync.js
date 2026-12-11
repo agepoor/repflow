@@ -834,6 +834,12 @@ function onWindowRun(v) {
   banner();
   if (document.hidden) bgOn();
 }
+/* this window changed workout sid itself (ui/runner.js pushRun, announce): what the other windows said about it is out of
+   date, and a window doesn't hear its own messages. Left as it was, a workout stopped here would stay on Home as running
+   in another window, and could be opened again */
+function ownRun(sid) {
+  if (LW && LW.sid === sid) LW = null;
+}
 /* a message from another window of this device (ui/runner.js post): what it plays (run), a question what this one
    plays (who) and the answers to it (me), or that it closed while playing (bye: nobody plays it now) */
 function fromWindow(m) {
@@ -983,6 +989,7 @@ export {
   banner,
   liveElsewhere,
   runElsewhere,
+  ownRun,
   openLive,
   fromWindow,
   ask,

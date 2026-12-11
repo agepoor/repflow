@@ -32,7 +32,7 @@ import {
 } from './sound.js';
 import { H, HDEL, R, S, store } from './storage.js';
 import { count } from './stats.js';
-import { CLOUD, CR1, CU, SEEN, SWITCH, ask, banner, runElsewhere } from './sync.js';
+import { CLOUD, CR1, CU, SEEN, SWITCH, ask, banner, ownRun, runElsewhere } from './sync.js';
 import { partsOn, refocus, remember, renderList, show, upNext } from './views.js';
 /* The timer runs on the wall clock: a workout is stored as start times (ms, on the sync server's clock), so it survives
    reloads, locked screens and closed apps, and every signed-in device shows the same moment. One device plays the
@@ -157,6 +157,7 @@ function unstore(x = X) {
 function announce() {
   const d = localDoc();
   store(localStorage, 'rf2_run', JSON.stringify(d));
+  ownRun(d.sid);
   post({ t: 'run', d });
 }
 let LASTDOC = null,
@@ -172,6 +173,7 @@ function pushRun(end) {
   const l = localDoc(end);
   if (end || !mine()) unstore();
   else store(localStorage, 'rf2_run', JSON.stringify(l));
+  ownRun(l.sid);
   post({ t: 'run', d: l });
   if (CU && CLOUD && CR1 && !SWITCH) CLOUD.setRun(d, SEEN).catch(() => {});
 }
