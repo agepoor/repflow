@@ -15,7 +15,7 @@ paths:
 - A test waits on state (a class, a stored value, `history.state`), never a fixed time, and there are no retries.
 - Test runs are silent on purpose, so they can run in the background.
   Chromium starts with `--mute-audio` (beeps), and the app speaks at volume 0 when `navigator.webdriver` is set (`QUIET` in `ui/sound.js`), because speech goes through the system's voice engine, which no browser mute reaches.
-- `devices.test.js` runs one workout on two devices (browser contexts) without Firebase.
+- `devices.test.js` runs one workout on two devices (browser contexts) without Firebase, and in two windows of one browser (pages of one context, signed out, #79).
   It serves `test/e2e/fake-cloud.js` in place of `cloud.js`, which shares the running workout between them.
   The stand-in doesn't check the database rules, so a new or changed run field also needs a rules test.
   It covers the cases of `docs/multi-device.md` that behave as described.

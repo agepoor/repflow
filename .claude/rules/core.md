@@ -22,7 +22,7 @@ What each module holds:
 - `timeline.js`: the editor's timeline, a routine as the parts it runs, each with its block.
 - `preview.js`: what the editor's preview shows, and the timeline's `layout`.
 - `about.js`: what the editor's settings and notes card says.
-- `windows.js`: what another open window's storage change means.
+- `windows.js`: what another open window's storage change means, and which window of this device plays a running workout (`playsHere`, `restoreAs`, `isCopy`, `runWhere`; #79, `docs/multi-device.md`).
   Anything that clears this device's data writes `WIPE_KEY` so the other windows reload.
   A sync's answer is merged into what's stored now, read again first if another window wrote meanwhile (`staleData` in `ui/storage.js`, #260).
 - `stats.js`: usage counts (#129): the events that can be counted, the queue, the write that adds them, and `npm run stats`'s table.

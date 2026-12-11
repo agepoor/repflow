@@ -37,8 +37,10 @@ import { delHist, exportAll, importAll, openHist } from './history.js';
 import { infoToggle, svgi, watchChoices } from './html.js';
 import { forwardFromOldAddress, takeInMove } from './move.js';
 import {
+  BC,
   NOW,
   X,
+  bye,
   catchUp,
   initSoundUnlock,
   jump,
@@ -95,6 +97,7 @@ import {
   cloudP,
   deleteAcct,
   fromOtherWindow,
+  fromWindow,
   keepNewAcct,
   linkProv,
   openLive,
@@ -407,6 +410,10 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('storage', (e) => {
   if (e.storageArea === localStorage) fromOtherWindow(e.key);
 });
+// the running workout across this device's windows (#79): which one plays it, and what it does (ui/sync.js fromWindow)
+if (BC) BC.onmessage = (e) => fromWindow(e.data);
+addEventListener('pagehide', bye);
+addEventListener('pageshow', bye);
 addEventListener('online', () => {
   if (!cloudP && localStorage.getItem('rf2_acct')) cloud();
 });
