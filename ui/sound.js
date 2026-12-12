@@ -494,7 +494,7 @@ function vTimeInfo(o, k) {
   return info(
     'vtime' + k,
     `Voice timing: ${st}`,
-    `<p style="margin:0 0 var(--space-2)">While the voice speaks in a workout or test, the app times it. That's how the editor knows when a step, count or combo is too short to say. Phrases it has said are measured; new ones are estimated from how fast this voice speaks, more precisely the more it has heard. Measured is per voice speed: after a change, phrases are estimated again until the voice has said them at the new speed.</p><p class="m-0">${tip} Kept on this device, per voice.</p>`,
+    `<p class="m-0 mb-2">While the voice speaks in a workout or test, the app times it. That's how the editor knows when a step, count or combo is too short to say. Phrases it has said are measured; new ones are estimated from how fast this voice speaks, more precisely the more it has heard. Measured is per voice speed: after a change, phrases are estimated again until the voice has said them at the new speed.</p><p class="m-0">${tip} Kept on this device, per voice.</p>`,
   );
 }
 const sndVal = (c, v) =>

@@ -6,7 +6,7 @@ import { does } from './actions.js';
 import { WHEN, dayLine, heatLevels, partOf, streakOf, weekDays } from '../core/schedule.js';
 import { dayAdd, dk, kd, weekStart } from '../core/time.js';
 import { heatmap } from './history.js';
-import { COLORS, esc, svgi } from './html.js';
+import { esc, rc, svgi } from './html.js';
 // The shared data keeps its short names for now (H: history, R: routines): they are renamed in storage.js and every
 // module that uses them at once, in a later step of #71.
 import { H, R } from './storage.js';
@@ -65,7 +65,7 @@ function weekLine(start, today) {
 // a routine as the week shows it: the routine itself, or for one that is gone, its name and colour from the workout
 const look = (item, byId) => byId[item.rid] || { id: null, name: item.name || 'Removed routine', color: item.color };
 // a dot in the routine's colour: filled when done, a ring when not (the day's line says the same in words)
-const dot = (r, done) => `<i class="wdot${done ? ' on' : ''}" style="--c:${COLORS[r.color] || COLORS.blue}"></i>`;
+const dot = (r, done) => `<i class="wdot${done ? ' on' : ''} ${rc(r.color, 'blue')}"></i>`;
 
 function dayRow(day, byId) {
   const d = kd(day.key),

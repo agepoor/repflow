@@ -5,7 +5,7 @@ import { changed, docOf, itemsOf, merge, norm, print } from '../core/merge.js';
 import { PRESETS } from '../core/routine.js';
 import { WIPE_KEY, appKeys, latest, runWhere, storageChange } from '../core/windows.js';
 import { renderHist, streaks, updHistBtn } from './history.js';
-import { COLORS, esc, svgi, toast } from './html.js';
+import { esc, rc, svgi, toast } from './html.js';
 import {
   DEV,
   ME,
@@ -764,7 +764,7 @@ function syncCard() {
     miss = ['google', 'github'].filter((p) => !hasProvider(CU.providers, p));
   return (
     h +
-    `<p style="overflow-wrap:anywhere">${esc(CU.email || CU.name || 'Signed in')}</p>
+    `<p class="wrap-any">${esc(CU.email || CU.name || 'Signed in')}</p>
     <div class="sstat muted"><span id="syncStatus"></span><button class="ghost" title="Sync now" aria-label="Sync now" ${does('click:syncNow')}>${svgi('refresh', 16)}</button><button class="ghost" id="syncRetry" hidden ${does('click:syncNow')}>Retry</button></div>${msg}${SWITCH ? `<p class="amsg">Waiting for your choice about the routines and history from ${esc(SWITCH.email || 'another account')}. <button class="ghost link" ${does('click:askSwitch')}>Choose</button></p>` : ''}${NEWACCT && !SWITCH ? `<p class="amsg">This is a new account. Already use PunchPace with ${ms.length === 1 && miss.length ? pname(miss[0]) : 'another sign-in'}? Sign out and continue with that, so everything stays in one account. <button class="ghost link" ${does('click:keepNewAcct')}>I’m new, keep this</button></p>` : ''}
     <div><div class="acct-k">Sign-in methods</div>
     ${ms
@@ -947,8 +947,7 @@ function banner() {
     try {
       r = JSON.parse(v.r) || {};
     } catch (e) {}
-    const c = COLORS[r.color] || COLORS.blue;
-    h = `<div class="card rcard livebar" style="--c:${c}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} ${esc(runWhere(v, ME()))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
+    h = `<div class="card rcard livebar ${rc(r.color, 'blue')}"><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" ${does('click:openLive')}><span class="lbw">${v.p != null ? 'Paused' : 'Live'} ${esc(runWhere(v, ME()))}</span><span class="lbn"><b>${esc(r.name || 'Workout')}</b><span class="muted">${esc(stepOf(v))}</span></span></button><button class="go" ${does('click:openLive')} aria-label="Open this workout" title="Open this workout">${svgi('play', 20)}</button></div>`;
   }
   if (h !== BAN) {
     BAN = h;

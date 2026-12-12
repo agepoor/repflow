@@ -7,7 +7,7 @@ import { build, callTxt, hasEst, moves, rTot, spoken, stepLen, timeLeft } from '
 import { fmt, fmtDur } from '../core/time.js';
 import { afterTest, cur, editOn, saveRoutine, vfAll } from './editor.js';
 import { logWorkout, updHistBtn } from './history.js';
-import { COLORS, NEWER, esc, svgi, toast } from './html.js';
+import { COLORS, NEWER, esc, rc, svgi, toast } from './html.js';
 import {
   BGT,
   SAYB,
@@ -199,13 +199,12 @@ let MINI = false,
   MORPH = null;
 function liveCard() {
   const r = X.r,
-    c = COLORS[r.color] || COLORS.blue,
     p = X.p != null;
   /* the banner on Home above Up next (issue 215): "In progress" on top, the routine's dot, its name and where it is under
      it, then pause or play in its colour, and a thin bar for how far along it is. The whole banner opens the workout;
      its name is a button (no action of its own: the click reaches the banner's), so a keyboard and a screen reader
      reach it (issue 131) */
-  return `<div class="card rcard live" id="mcard" style="--c:${c}" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><span class="lbw">In progress</span><span class="lbn"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
+  return `<div class="card rcard live ${rc(r.color, 'blue')}" id="mcard" ${does('click:maxRun')}><span class="dot" aria-hidden="true"></span><button type="button" class="info tap" title="Open workout"><span class="lbw">In progress</span><span class="lbn"><b>${esc(r.name)}</b><span class="muted" id="mbTx"></span></span></button><button class="go" id="mbPP" ${does('click:pauseOnly')} aria-label="${p ? 'Resume' : 'Pause'}">${svgi(p ? 'play' : 'pause', 20)}</button><i id="mbP"></i></div>`;
 }
 // where a workout shared by another device is, for its row on Home (issue 215): its step and round, as the minimized
 // card says them; '' when it can't be read
@@ -666,10 +665,12 @@ function stepUI() {
     ? more
         .map(
           (m) =>
-            `<li style="--sc:${color(m)}"><span class="ell">${esc(m.label)}</span><span>${m.type === 'wait' ? 'Tap' : m.type === 'reps' ? m.reps + '×' : fmt(m.dur)}</span></li>`,
+            `<li><span class="ell">${esc(m.label)}</span><span>${m.type === 'wait' ? 'Tap' : m.type === 'reps' ? m.reps + '×' : fmt(m.dur)}</span></li>`,
         )
         .join('')
     : '<li class="last"><span>Last one — finish strong</span></li>';
+  // each step's colour as --sc, set here: the security policy blocks style="…" in HTML (#61)
+  more.forEach((m, k) => comingL.children[k].style.setProperty('--sc', color(m)));
   const tgt = bar ? 'the number' : 'the circle';
   tapHint.textContent =
     s.type === 'wait'
@@ -796,7 +797,7 @@ function showDone() {
   if (entry.reps) st.push([entry.reps, 'Reps']);
   if (entry.calls) st.push([entry.calls, 'Combos']);
   // Focus: Done with the slash in the routine's colour, its name, the time as the big number, the rest in a row
-  doneView.innerHTML = `<div class="dhead" style="--c:${COLORS[r.color] || ''}"><span class="dlab">Done</span><h2>${esc(r.name)}</h2></div><div class="dtime" aria-label="Time ${time}">${time}</div>${ask ? `<div class="streak text-muted">Ended while the app was closed · <button class="ghost" ${does('click:logLate')}>Log it</button></div>` : !L ? `<div class="streak text-muted">${svgi('nolog', 16)}${r.test ? 'Test run · not logged' : 'Not logged'}</div>` : (H.find((h) => h.id === entry.id) || entry).streak === false ? `<div class="streak text-muted">${svgi('nolog', 16)}Logged · not counted for streak</div>` : L.cur ? `<div class="streak">${svgi('flame', 16)}${L.cur}-day streak${L.newBest ? ' · new best!' : ''}</div>` : ''}
+  doneView.innerHTML = `<div class="dhead ${rc(r.color)}"><span class="dlab">Done</span><h2>${esc(r.name)}</h2></div><div class="dtime" aria-label="Time ${time}">${time}</div>${ask ? `<div class="streak text-muted">Ended while the app was closed · <button class="ghost" ${does('click:logLate')}>Log it</button></div>` : !L ? `<div class="streak text-muted">${svgi('nolog', 16)}${r.test ? 'Test run · not logged' : 'Not logged'}</div>` : (H.find((h) => h.id === entry.id) || entry).streak === false ? `<div class="streak text-muted">${svgi('nolog', 16)}Logged · not counted for streak</div>` : L.cur ? `<div class="streak">${svgi('flame', 16)}${L.cur}-day streak${L.newBest ? ' · new best!' : ''}</div>` : ''}
     <div class="stats">${st.map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('')}</div>
     ${nx ? `<button class="primary lg nextb" ${does('click:startRun', nx.id)}>${svgi('play', 20)}<span>Next: ${esc(nx.name)} · ~${fmt(rTot(nx))}</span></button>` : ''}
     <div class="acts"><button ${does('click:stopRun')}>${svgi('x', 18)}Close</button>${again ? `<button class="${nx ? '' : 'primary'}" ${does('click:startRun', r.id, !!r.test)}>${svgi('play', 18)}Again</button>` : ''}</div>`;

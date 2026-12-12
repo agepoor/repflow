@@ -128,8 +128,9 @@ Add or update its tests in `test/` (one file per module), and give new exported 
 The checks catch some of these; the rest break the app for real users if missed.
 
 - **No inline code.**
-  The security policy blocks `onclick="…"`, other inline handlers and `<script>` blocks.
+  The security policy blocks `onclick="…"`, other inline handlers, `<script>` blocks and `style="…"`.
   Buttons name an action instead (`data-on="click:startRun"`), registered in `ui/main.js`; see `ui/actions.js`.
+  Styles come from classes in `styles.css`; a value worked out in JS is set with `el.style` once the HTML is in the page.
 - **New external host** (a script, an API): add it to the security policy in both `firebase.json` and the `<meta>` tag in `index.html`.
   A test checks they match.
 - **New file the app loads:** add it to `FILES` in `sw.js`, or the app breaks offline.
