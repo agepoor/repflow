@@ -3,7 +3,7 @@ import { does } from './actions.js';
 import { isNewer, mig, norm, uid } from '../core/routine.js';
 import { heatLevels, streakOf } from '../core/schedule.js';
 import { dayAdd, dk, kd, mmss, weekStart } from '../core/time.js';
-import { COLORS, esc, nsTag, plural, svgi, toast } from './html.js';
+import { esc, nsTag, plural, rc, svgi, toast } from './html.js';
 // The shared data keeps its short names for now (H: history, HDEL: removed workouts, R: routines, S: settings):
 // they are renamed in storage.js and every module that uses them at once, in a later step of #71.
 import { H, HDEL, R, S, persist, saveH, setH, setS } from './storage.js';
@@ -134,7 +134,7 @@ function workoutRow(h) {
     '<details class="hitem">' +
     '<summary>' +
     `<span class="htime">${new Date(h.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>` +
-    `<i class="wdot on" style="--c:${COLORS[h.color] || COLORS.blue}"></i>` +
+    `<i class="wdot on ${rc(h.color, 'blue')}"></i>` +
     `<b class="ell" title="${esc(h.name)}">${esc(h.name)}</b><span class="hdur">${mmss(h.dur)}</span>` +
     '</summary>' +
     `<div class="hmore"><span class="muted">${bits.join(' · ')}</span>` +

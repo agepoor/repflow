@@ -161,8 +161,8 @@ Tests in `test/tokens.test.js` check the ones marked ✓.
 
 **Classes instead of inline styles**
 
-Styles that repeat in the HTML templates are classes, not `style="…"`: `.text`, `.text-muted`, `.fs-sm`, `.m-0`, `.mt-3`, `.mb-2`, `.mb-3`, `.span-all`, `.w-auto`, `.tap`, `.dim`, `.link`, `.ell` (at the end of `styles.css`).
-A one-off inline style is fine, but its sizes come from the tokens too.
+The security policy blocks `style="…"` (#61), so styles are classes: the utilities `.text`, `.text-muted`, `.fs-sm`, `.m-0`, `.mt-3`, `.mb-2`, `.mb-3`, `.span-all`, `.w-auto`, `.tap`, `.dim`, `.link`, `.ell`, `.wrap-any` (at the end of `styles.css`), a routine's colour as `--c` (`.rc-blue`, …) and a move's tone as `--t` (`.tone-jab`, …).
+A value worked out in JS (a position on the timeline) is set with `el.style` after the HTML is in the page; its sizes come from the tokens too.
 
 ## Voice and copy
 

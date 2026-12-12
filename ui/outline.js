@@ -169,6 +169,15 @@ const TL_MIN = 4; // rem: the narrowest tile, so it grows with the text size
 let ZOOM = 1; // 1: readable, where it opens; 2, 4, …: that many times as wide; under 1: zoomed out, down to ZFIT
 let ZFIT = 1; // the zoom that shows the whole routine (core/preview.js zoomFit)
 let LAID = -1; // the width the timeline was laid out for
+/* where each child of el sits on the timeline, in % of its width: [left] or [left, width]. Set here rather than in
+   style="…", which the security policy blocks (#61) */
+function place(el, at) {
+  at.forEach(([left, width], i) => {
+    const c = el.children[i].style;
+    c.left = `${left}%`;
+    if (width != null) c.width = `${width}%`;
+  });
+}
 function renderTimeline() {
   PARTS = timeline(cur);
   if (SEL >= PARTS.length) SEL = -1;
@@ -189,8 +198,12 @@ function renderTimeline() {
   e2Tl.innerHTML = PARTS.map((p, i) => {
     const time = p.kind === 'wait' ? 'Tap' : p.dur == null ? 'Tap' : `${p.est ? '~' : ''}${mmss(p.dur)}`;
     // its name and time as a tooltip too: a tile too narrow shows neither (tiny)
-    return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" title="${esc(p.label)} · ${time}" style="left:${pc(spans[i].at)}%;width:${pc(spans[i].len)}%"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
+    return `<span class="tls ${p.kind}${p.dur == null ? ' open' : ''}" data-i="${i}" title="${esc(p.label)} · ${time}"><span class="tln">${esc(p.label)}</span><span class="tlt tnum">${time}</span></span>`;
   }).join('');
+  place(
+    e2Tl,
+    spans.map((s) => [pc(s.at), pc(s.len)]),
+  );
   // the rounds over the tiles: each round's stretch, from its first part to its last (Get ready belongs to none)
   const n = Math.max(1, cur.rounds | 0);
   const bands = [];
@@ -200,26 +213,29 @@ function renderTimeline() {
       const b = bands[p.round - 1] || (bands[p.round - 1] = { at: spans[i].at, end: 0 });
       b.end = spans[i].at + spans[i].len;
     });
-  e2Bands.innerHTML = bands
-    .map((b, k) => `<span style="left:${pc(b.at)}%;width:${pc(b.end - b.at)}%">Round ${k + 1}</span>`)
-    .join('');
+  e2Bands.innerHTML = bands.map((b, k) => `<span>Round ${k + 1}</span>`).join('');
+  place(
+    e2Bands,
+    bands.map((b) => [pc(b.at), pc(b.end - b.at)]),
+  );
   e2Bands.hidden = !bands.length;
   e2PrepT.textContent = mmss(cur.prep || 0);
   e2RndT.textContent = `${n} round${n > 1 ? 's' : ''}`;
   // a labelled mark too close to the one before it (short parts drawn wider squeeze the long ones) is left out
   let last = -Infinity;
+  const major = ticks(t.time).filter((x) => {
+      const at = all ? (onDrawing(PARTS, spans, x) / all) * px : 0;
+      if (at - last < min) return false;
+      last = at;
+      return true;
+    }),
+    minor = minorTicks(t.time);
   e2Marks.innerHTML =
-    ticks(t.time)
-      .map((x) => {
-        const at = all ? (onDrawing(PARTS, spans, x) / all) * px : 0;
-        if (at - last < min) return '';
-        last = at;
-        return `<span style="left:${pc(onDrawing(PARTS, spans, x))}%">${mmss(x)}</span>`;
-      })
-      .join('') +
-    minorTicks(t.time)
-      .map((x) => `<span class="mn" style="left:${pc(onDrawing(PARTS, spans, x))}%"></span>`)
-      .join('');
+    major.map((x) => `<span>${mmss(x)}</span>`).join('') + minor.map(() => '<span class="mn"></span>').join('');
+  place(
+    e2Marks,
+    [...major, ...minor].map((x) => [pc(onDrawing(PARTS, spans, x))]),
+  );
   e2Tl.setAttribute('aria-valuemin', '0');
   e2Tl.setAttribute('aria-valuemax', String(Math.max(0, PARTS.length - 1)));
   e2ZOut.disabled = e2Fit.disabled = ZOOM <= ZFIT + 1e-6;

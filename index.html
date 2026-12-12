@@ -6,7 +6,7 @@
          for hosts that can't send headers (GitHub Pages); test/csp.test.js keeps them in step -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://*.europe-west1.firebasedatabase.app; connect-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://*.googleapis.com https://*.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app; frame-src https://punchpace.app https://www.google.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://*.europe-west1.firebasedatabase.app; connect-src 'self' https://www.gstatic.com https://www.google.com https://apis.google.com https://*.googleapis.com https://*.europe-west1.firebasedatabase.app wss://*.europe-west1.firebasedatabase.app; frame-src https://punchpace.app https://www.google.com; img-src 'self' data:; style-src 'self'; font-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <!-- the same as the --bg token in each mode (design/tokens.json); a meta tag cannot use CSS variables.
@@ -563,12 +563,7 @@
               <button class="ib" data-on="click:testAudio"><i data-ic="vol"></i>Test sound & voice</button
               ><button class="ib ghost" data-on="click:resetAudio"><i data-ic="refresh"></i>Reset to defaults</button>
             </div>
-            <div
-              id="vdiag"
-              hidden
-              class="muted"
-              style="font-size: var(--fs-xs); line-height: 1.5; word-break: break-word"
-            ></div>
+            <div id="vdiag" hidden class="muted"></div>
             <p class="muted fs-sm">
               Reset restores these settings to their defaults. Volume, vibrate, keep screen on and routines with their
               own sound &amp; voice stay as they are.
@@ -587,17 +582,7 @@
             <p class="muted">Save your routines to a file, or load them from one.</p>
             <div class="row">
               <button class="ib" data-on="click:exportAll">Export JSON</button>
-              <label
-                class="ib"
-                style="
-                  cursor: pointer;
-                  border: 1px solid var(--border);
-                  background: var(--surface);
-                  border-radius: var(--radius-md);
-                  padding: var(--space-2) var(--space-4);
-                  color: var(--text);
-                  font-size: var(--fs-md);
-                "
+              <label class="ib btn"
                 >Import JSON<input type="file" accept=".json" hidden data-on="change:importAll"
               /></label>
             </div>

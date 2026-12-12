@@ -25,7 +25,7 @@ import { autoT, autosave, cur, fillEditor, openEditor, readHead, saveRoutine, se
 import { openHist, updHistBtn } from './history.js';
 import { layerOff, layerPop } from './outline.js';
 import { homeSide, openWeek, renderWeek } from './week.js';
-import { COLORS, NEWER, esc, nsTag, svgi, toast } from './html.js';
+import { NEWER, esc, nsTag, rc, svgi, toast } from './html.js';
 import { MINI, X, minRun, miniTx, stopRun } from './runner.js';
 import { openSettings, switchRow } from './settings.js';
 import { buzz } from './sound.js';
@@ -305,11 +305,11 @@ function renderList() {
      icons, in the same two places on every row (design/README.md) */
   const full = (r) => {
     if (skip(r))
-      return `<div class="card rcard today skipped" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
+      return `<div class="card rcard today skipped ${rc(r.color)}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b><span class="muted">Skipped</span></button>
    <span class="nogo" aria-hidden="true"></span><button class="ghost tg" ${does('click:skipToday', r.id, false)} aria-label="Undo skip: ${esc(r.name)}" title="Skipped today · add it back">${svgi('plus', 20)}</button></div>`;
     const ok = done(r);
-    return `<div class="card rcard ${ok ? 'done' : 'today'}" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}
+    return `<div class="card rcard ${ok ? 'done' : 'today'} ${rc(r.color)}" data-id="${r.id}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id)}><b>${esc(r.name)}</b>${ok ? `<span class="ok" title="Done today">${svgi('check', 14, 2.5)}</span>` : ''}<span class="muted">${meta(r)}</span></button>
    ${ok ? `<span class="nogo" aria-hidden="true"></span><button class="go again" ${does('click:startRun', r.id)} aria-label="Play ${esc(r.name)} again">${svgi('again', 20)}</button>` : off(r) + go(r)}</div>`;
   };
@@ -325,7 +325,7 @@ function renderList() {
     const notNow = added(r)
       ? `${does('click:addToday', r.id, false)} aria-label="Not now: take ${esc(r.name)} off today"`
       : `${does('click:skipToday', r.id, true)} aria-label="Not now: skip ${esc(r.name)} today"`;
-    return `<section class="nxhero" style="--c:${COLORS[r.color]};--nxw:${nameFit(r.name)}" data-id="${r.id}" aria-label="Up next">
+    return `<section class="nxhero ${rc(r.color)}" data-nxw="${nameFit(r.name)}" data-id="${r.id}" aria-label="Up next">
    <div class="sech nxhead"><span class="nxwhen">Up next${w ? ` · ${WHEN[w]}` : ''}</span></div>
    <div class="nxbody"><div class="nxnm"><button type="button" class="info tap nxname${r.name.length > LONG_NAME ? ' long' : ''}" title="${esc(r.name)}" ${does('click:openEditor', r.id)}><span>${esc(r.name)}</span></button></div>
    <button class="go primary lg" ${does('click:startRun', r.id, false, 'next')} aria-label="Start ${esc(r.name)}">${svgi('play', 18)}Start</button>
@@ -375,6 +375,8 @@ function renderList() {
         : rest.length
           ? today(rest, `Today · ${DN[wd]}`)
           : head(`Today · ${DN[wd]}`) + none) + all;
+  // Up next's name size from its letter count (styles.css .nxname): set here, as style="…" is blocked by the policy (#61)
+  for (const e of document.querySelectorAll('#list [data-nxw]')) e.style.setProperty('--nxw', e.dataset.nxw);
   document.getElementById('homeSide').innerHTML = homeSide();
   // the day so far, Home's first line (issue 215): how many of today's routines are done, a bar each
   const tc = todayCount(R, H, new Date());
@@ -438,20 +440,20 @@ function renderRoutines() {
   el.innerHTML = act.length
     ? `<div class="grp">${sorted(act)
         .map(
-          (r) => `<div class="card rcard rrow" style="--c:${COLORS[r.color]}" data-id="${r.id}">${dotHtml()}${grip}
+          (r) => `<div class="card rcard rrow ${rc(r.color)}" data-id="${r.id}">${dotHtml()}${grip}
    <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}${move ? ` aria-description="Drag, or press and hold, to move; or Alt and the arrow keys"` : ''}><b>${esc(r.name)}</b><span class="muted">${detail(r)}</span></button>${tg(r)}</div>`,
         )
         .join('')}</div>`
     : `<p class="muted">${arc.length ? 'All routines are archived.' : 'No routines yet.'}</p>`;
   const ab = arc.length
-    ? `<div class="lfoot"><button class="ghost" ${does('click:toggleArch')} aria-expanded="${archOpen}">Archived (${arc.length})<span style="display:inline-flex;transition:transform .15s;transform:rotate(${archOpen ? 90 : 0}deg)">${svgi('right', 16)}</span></button></div>`
+    ? `<div class="lfoot"><button class="ghost" ${does('click:toggleArch')} aria-expanded="${archOpen}">Archived (${arc.length})<span class="chev">${svgi('right', 16)}</span></button></div>`
     : '';
   document.getElementById('arch').innerHTML =
     ab +
     (archOpen
       ? arc
           .map(
-            (r) => `<div class="card rcard arch" style="--c:${COLORS[r.color]}">${dotHtml()}
+            (r) => `<div class="card rcard arch ${rc(r.color)}">${dotHtml()}
    <button type="button" class="info tap" ${does('click:openEditor', r.id, 'routines')}><b>${esc(r.name)}</b><span class="muted">${r.rounds} round${r.rounds > 1 ? 's' : ''} · ${r.blocks.length} block${r.blocks.length !== 1 ? 's' : ''}</span></button>
    <button ${does('click:setArchived', r.id, false)}>Unarchive</button></div>`,
           )

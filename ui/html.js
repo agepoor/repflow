@@ -92,8 +92,12 @@ const COLORS = Object.fromEntries(
   ['orange', 'red', 'blue', 'green', 'purple', 'yellow', 'teal', 'pink'].map((c) => [c, `var(--routine-${c})`]),
 );
 const tint = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
-// a move tone's tag colour: known moves by id, then the free ones in order (design/tokens.json theme.color.tone)
-const toneColor = (i) => `var(--tone-${i < MOVES.length ? MOVES[i] : 'free-' + (i - MOVES.length + 1)})`;
+/* the class that gives an element a routine's colour as --c (styles.css, .rc-*): a class, not style="--c:…", which the
+   security policy blocks (#61). An unknown colour takes the fallback, or none */
+const rc = (name, fallback) => (COLORS[name] ? `rc-${name}` : fallback ? `rc-${fallback}` : '');
+// a move tone's tag colour as --t (styles.css, .tone-*): known moves by id, then the free ones in order
+// (design/tokens.json theme.color.tone)
+const toneClass = (i) => `tone-${i < MOVES.length ? MOVES[i] : 'free-' + (i - MOVES.length + 1)}`;
 /* a routine from a newer version of the app (core/routine.js isNewer, issue 155) can't be changed or started here */
 const NEWER =
   'This routine comes from a newer version of PunchPace. Update the app to change or start it: close it and open it again.';
@@ -162,4 +166,4 @@ function watchChoices() {
   new MutationObserver(scan).observe(document.body, { childList: true, subtree: true });
   scan();
 }
-export { svgi, COLORS, tint, toneColor, toast, esc, plural, infoToggle, info, nsTag, NEWER, watchChoices };
+export { svgi, COLORS, rc, tint, toneClass, toast, esc, plural, infoToggle, info, nsTag, NEWER, watchChoices };

@@ -19,7 +19,7 @@ import { callTxt, mkey, moves, movesOf, spoken, toneMap } from '../core/steps.js
 import { durStepSize, durWords, fmtDur, mmss, parseDur } from '../core/time.js';
 import { rk, vSlow } from '../core/voice.js';
 import { openWeek } from './week.js';
-import { COLORS, NEWER, esc, svgi, toast, toneColor } from './html.js';
+import { COLORS, NEWER, esc, rc, svgi, toast, toneClass } from './html.js';
 import { boxRate, startRun } from './runner.js';
 import {
   SAYB,
@@ -171,10 +171,10 @@ function openEditor(id, from) {
   show('edit');
 }
 function renderSwatches() {
-  eColorPick.innerHTML = Object.entries(COLORS)
+  eColorPick.innerHTML = Object.keys(COLORS)
     .map(
-      ([n, c]) =>
-        `<button role="radio" aria-checked="${n === eColor.value}" aria-label="${cap(n)}" title="${cap(n)}" class="${n === eColor.value ? 'on' : ''}" style="--c:${c}" ${does('click:pickColor', n)}>${n === eColor.value ? svgi('check', 16, 3) : ''}</button>`,
+      (n) =>
+        `<button role="radio" aria-checked="${n === eColor.value}" aria-label="${cap(n)}" title="${cap(n)}" class="${rc(n)}${n === eColor.value ? ' on' : ''}" ${does('click:pickColor', n)}>${n === eColor.value ? svgi('check', 16, 3) : ''}</button>`,
     )
     .join('');
 }
@@ -625,7 +625,7 @@ function poolPreview0(id) {
     return `<div class="pvrow"><button class="pvp" ${does('click:playCombo', id, n)} title="${vo ? 'Play as in the workout' : 'Play as tones'}" aria-label="${vo ? 'Play as in the workout' : 'Play as tones'}">${svgi('play', 18)}</button><div class="pvwhat"><div class="pvtags">${m
       .map((t) => {
         const i = tm.get(mkey(t));
-        return `<span class="tag${i >= 0 ? ` t" style="--t:${toneColor(i)}` : ''}">${esc(spoken(t))}</span>`;
+        return `<span class="tag${i >= 0 ? ` t ${toneClass(i)}` : ''}">${esc(spoken(t))}</span>`;
       })
       .join(
         '',

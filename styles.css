@@ -85,7 +85,7 @@ textarea {
   --fill-hover: var(--surface-raised); /* a lighter hover would take a fold's muted words under 4.5:1 */
 }
 button,
-a.btn {
+:is(a, label).btn {
   gap: var(--button-icon-gap); /* with an icon (.ib) */
   min-height: var(--button-height);
   padding: var(--button-padding-block) var(--button-padding-inline);
@@ -100,7 +100,7 @@ a.btn {
 /* hover: a fill one step lighter. A plain selector on purpose: a kind or a component's own rule (a ghost's none, a
    list row's) comes later with the same weight and keeps its background */
 button:hover,
-a.btn:hover {
+:is(a, label).btn:hover {
   background: var(--fill-hover);
 }
 button.primary {
@@ -595,6 +595,31 @@ h2 {
 .srow .volrow {
   flex: 1;
   max-width: 20rem;
+}
+/* a routine's colour as --c, by its name (ui/html.js rc): classes, as the security policy blocks style="…" (#61) */
+.rc-orange {
+  --c: var(--routine-orange);
+}
+.rc-red {
+  --c: var(--routine-red);
+}
+.rc-blue {
+  --c: var(--routine-blue);
+}
+.rc-green {
+  --c: var(--routine-green);
+}
+.rc-purple {
+  --c: var(--routine-purple);
+}
+.rc-yellow {
+  --c: var(--routine-yellow);
+}
+.rc-teal {
+  --c: var(--routine-teal);
+}
+.rc-pink {
+  --c: var(--routine-pink);
 }
 .rcard {
   display: flex;
@@ -1572,6 +1597,59 @@ label .dh.bad {
   background: color-mix(in srgb, var(--t) 12%, transparent);
   color: color-mix(in srgb, var(--t) 85%, var(--text));
 }
+/* the tone by move (ui/html.js toneClass): known moves by id, then the free ones in order; one per --tone-* token
+   (test/csp.test.js checks) */
+.tone-jab {
+  --t: var(--tone-jab);
+}
+.tone-cross {
+  --t: var(--tone-cross);
+}
+.tone-lead_hook {
+  --t: var(--tone-lead_hook);
+}
+.tone-rear_hook {
+  --t: var(--tone-rear_hook);
+}
+.tone-lead_uppercut {
+  --t: var(--tone-lead_uppercut);
+}
+.tone-rear_uppercut {
+  --t: var(--tone-rear_uppercut);
+}
+.tone-slip {
+  --t: var(--tone-slip);
+}
+.tone-duck {
+  --t: var(--tone-duck);
+}
+.tone-roll {
+  --t: var(--tone-roll);
+}
+.tone-free-1 {
+  --t: var(--tone-free-1);
+}
+.tone-free-2 {
+  --t: var(--tone-free-2);
+}
+.tone-free-3 {
+  --t: var(--tone-free-3);
+}
+.tone-free-4 {
+  --t: var(--tone-free-4);
+}
+.tone-free-5 {
+  --t: var(--tone-free-5);
+}
+.tone-free-6 {
+  --t: var(--tone-free-6);
+}
+.tone-free-7 {
+  --t: var(--tone-free-7);
+}
+.tone-free-8 {
+  --t: var(--tone-free-8);
+}
 .icon {
   padding: var(--space-2) var(--space-3);
 }
@@ -2359,7 +2437,7 @@ details.info .body > .grid + p {
 button {
   white-space: nowrap;
 }
-:not(header) > .row > :is(button, a.btn) {
+:not(header) > .row > :is(button, .btn) {
   max-width: 100%;
   white-space: normal;
 } /* a button alone on its line that is still too wide (large text size) wraps its label instead */
@@ -2453,6 +2531,14 @@ header {
 }
 .lfoot button:hover {
   color: var(--text);
+}
+/* Archived's chevron: turns down when the list is open */
+.lfoot .chev {
+  display: inline-flex;
+  transition: transform var(--duration-base);
+}
+.lfoot [aria-expanded='true'] > .chev {
+  transform: rotate(90deg);
 }
 #e2Set .swatches {
   margin-top: 0;
@@ -3214,8 +3300,9 @@ dialog.ask .choice p {
   align-items: center;
   min-height: var(--size-target);
 }
-/* a link that looks like a button (the problem report links in Settings → About) */
-a.btn {
+/* a link or a label that looks like a button (the problem report links in Settings → About, Import JSON's file
+   picker in Settings → Data) */
+:is(a, label).btn {
   display: inline-flex;
   align-items: center;
   color: var(--text);
@@ -3273,6 +3360,12 @@ pre.report {
 /* sound and voice for routines (ui/sound.js sndForm; issue 253), in Settings and as a routine's own alike: the switches
    as rows, then its groups of fields (the voice, counting, how it sounds) 20px apart, as groups in a section are. A
    group's two fields sit side by side where each gets 16rem (Settings on a tablet or computer; never the editor's 30rem panel), else one under the other, 12px apart */
+/* what the voice check found: small, and a long voice name or address breaks */
+#vdiag {
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+  word-break: break-word;
+}
 .sndbox {
   display: flex;
   flex-direction: column;
@@ -4609,6 +4702,9 @@ details.fold > .body {
 }
 .m-0 {
   margin: 0 !important;
+}
+.wrap-any {
+  overflow-wrap: anywhere !important;
 }
 .mt-1 {
   margin-top: var(--space-1) !important;

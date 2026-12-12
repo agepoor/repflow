@@ -66,9 +66,11 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - `core/` only imports from `core/`.
   `ui/` calls into `core/`, never the other way round.
   Pass state into core functions instead of reading globals.
-- No inline code: the Content Security Policy blocks `onclick="…"` and other inline handlers and `<script>` blocks.
+- No inline code or styles: the Content Security Policy blocks `onclick="…"` and other inline handlers, `<script>` blocks and `style="…"` (#61).
   Buttons and fields name an action instead: `data-on="click:startRun"` in `index.html`, `${does('click:startRun', r.id)}` in HTML built in `ui/`; register the action in `ui/main.js` (`plainActs`, or `acts` when it needs the element).
-  See `ui/actions.js`; `test/csp.test.js` fails on inline handlers.
+  See `ui/actions.js`.
+  Styles come from a class (a routine's colour: `rc(r.color)` gives `.rc-blue`); a value worked out in JS is set with `el.style` after the HTML is in the page.
+  `test/csp.test.js` fails on inline handlers and `style="…"`.
 - A new external host (a script, an API, a sign-in domain): add it to the policy in both `firebase.json` (header) and the `<meta>` tag in `index.html` (for GitHub Pages); `test/csp.test.js` checks they match.
 - New or renamed file the app loads: add it to `FILES` in `sw.js`, or the app breaks offline.
   Don't edit `CACHE`: `build.sh` names it after the commit, so every deploy refreshes the offline cache.
@@ -83,7 +85,7 @@ Formatting-only commits go in `.git-blame-ignore-revs` so `git blame` skips them
 - Buttons are one of a few kinds (Quiet, the default; `.primary`, `.strong`, `.ghost`, `.danger`; #255), sized once from `--button-*`: never give a button its own font, padding or weight.
 - Every field and control has a name a screen reader can say: a `<label for>` pointing at its field (ids in HTML built in `ui/` come from what they belong to, e.g. `${b.id}-mode`), or `aria-label` where there's no visible label.
   Something you tap is a `<button>`, not a `div` with a click action, so a keyboard reaches it.
-- Repeated inline styles become classes (the utilities at the end of `styles.css`).
+- Styles that repeat in the templates use the utility classes at the end of `styles.css`.
 - Follow the existing style: Prettier formatting, a short comment at the top of each module saying what it does, comments that explain _why_.
 - Markdown has one sentence per line, so two branches editing the same paragraph rarely touch the same line.
 - Update `README.md` when a user-facing feature changes.
